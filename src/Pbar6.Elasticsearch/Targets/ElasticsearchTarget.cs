@@ -1,0 +1,88 @@
+using Pbar6.Core.Databases.Structure;
+using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Records.Writing;
+using Pbar6.Elasticsearch.Documents;
+using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Requests;
+
+namespace Pbar6.Elasticsearch.Targets;
+
+public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetValueFormat valueFormat) : IRecordTarget, IWarningSource, IChangingStructure
+{
+    private const int LargestRequestLength = 10_000_000;
+
+    private readonly DocumentReader reader = new(index.Client, index.Family, index.Schemas);
+    private readonly ReindexWarnings warnings = new(name, index);
+
+    public string Name => name;
+
+    public ITargetValueFormat ValueFormat => valueFormat;
+
+    public Task<IReadOnlyDictionary<string, StoredRecord>> ReadByIds(IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation) =>
+        reader.ReadByIds(ids, fields, cancellation);
+
+    public Task<IReadOnlyList<string>> FindWarnings(CancellationToken cancellation) => warnings.Find(cancellation);
+
+    public async Task<StructureState> ReadStructure(CancellationToken cancellation)
+    {
+        var family = await index.Family.ReadNow(cancellation);
+        var runningChange = index.Follower.WritesToNextIndex && family.NextByCurrent.Count > 0 ? $"a reindex from {family.NextByCurrent.First().Key} to {family.NextByCurrent.First().Value} is running" : null;
+        return new StructureState(string.Join(',', family.Readable), runningChange);
+    }
+
+    public async Task<IReadOnlyList<WriteReply>> WriteUnchanged(IReadOnlyList<RecordChange> changes, CancellationToken cancellation)
+    {
+        var skipped = new List<WriteReply>();
+        var sent = new List<IndexReply>();
+        var family = await index.Family.ReadNow(cancellation);
+        var request = new BulkRequest(index.Schemas);
+        foreach (var change in changes)
+        {
+            if (!await TryAddToRequest(request, change, family, cancellation)) skipped.Add(new WriteReply(change.Id, WriteOutcome.ChangedBySomeoneElse));
+            if (request.Length < LargestRequestLength) continue;
+            sent.AddRange(await Send(request, cancellation));
+            request = new BulkRequest(index.Schemas);
+        }
+        sent.AddRange(await Send(request, cancellation));
+        return [.. skipped, .. await ConfirmPlace(sent, cancellation)];
+    }
+
+    private async Task<IEnumerable<WriteReply>> ConfirmPlace(IReadOnlyList<IndexReply> replies, CancellationToken cancellation)
+    {
+        var familyAfterWrite = await index.Family.ReadNow(cancellation);
+        foreach (var written in replies.Where(reply => reply.Reply.Outcome == WriteOutcome.Written).GroupBy(reply => reply.Index))
+            await index.Follower.AfterWrite(written.Key, written.Select(reply => reply.Reply.Id).ToList(), familyAfterWrite, cancellation);
+        return replies.Select(reply => reply.Reply.Outcome == WriteOutcome.Written && !familyAfterWrite.Readable.Contains(reply.Index)
+            ? new WriteReply(reply.Reply.Id, WriteOutcome.ChangedBySomeoneElse)
+            : reply.Reply);
+    }
+
+    private async Task<bool> TryAddToRequest(BulkRequest request, RecordChange change, IndexFamily family, CancellationToken cancellation)
+    {
+        if (change.Kind == ChangeKind.Add)
+        {
+            request.Add(change.Id, change.NewValues, await index.Family.FindPlaceForNewRecords(family, cancellation));
+            return true;
+        }
+        if (!family.Readable.Contains(((IndexPosition)change.Seen!.ChangeMarker).Index)) return false;
+        if (change.Kind == ChangeKind.Remove) request.Remove(change.Seen);
+        else if (change.FieldsToDrop.Count > 0) return await TryAddReplacement(request, change, cancellation);
+        else request.Update(change);
+        return true;
+    }
+
+    private async Task<bool> TryAddReplacement(BulkRequest request, RecordChange change, CancellationToken cancellation)
+    {
+        var current = (await ReadByIds([change.Id], FieldSelection.WholeRecord, cancellation)).GetValueOrDefault(change.Id);
+        if (current is null || !current.ChangeMarker.Equals(change.Seen!.ChangeMarker)) return false;
+        var wholeRecord = (JsonObject)current.Fields.DeepClone();
+        foreach (var fieldName in change.FieldsToDrop) wholeRecord.Remove(fieldName);
+        foreach (var (fieldName, value) in change.NewValues) wholeRecord[fieldName] = value?.DeepClone();
+        request.Replace(current, wholeRecord);
+        return true;
+    }
+
+    private async Task<IEnumerable<IndexReply>> Send(BulkRequest request, CancellationToken cancellation) =>
+        request.Length == 0 ? [] : BulkResponse.ReadReplies(await index.Client.PostBulk(request.Body, cancellation));
+}

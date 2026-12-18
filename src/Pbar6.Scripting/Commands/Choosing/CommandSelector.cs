@@ -1,0 +1,17 @@
+using Pbar6.Scripting.Commands.Output;
+
+namespace Pbar6.Scripting.Commands.Choosing;
+
+public sealed class CommandSelector(IServiceProvider services, IEnumerable<CommandEntry> entries, CommandArguments arguments, ICommandOutput output)
+{
+    private const string Help = "help";
+
+    public Task<int> Execute(CancellationToken cancellation)
+    {
+        var name = arguments.CommandName ?? Help;
+        var chosen = entries.FirstOrDefault(entry => entry.Name == name) ?? (name == Help ? null : entries.FirstOrDefault(entry => entry.IsFallback));
+        if (chosen is not null) return chosen.Create(services).Execute(cancellation);
+        foreach (var entry in entries) output.Show($"  {entry.Name,-12} {entry.Description}");
+        return Task.FromResult(name == Help ? ExitCode.Success : ExitCode.Problem);
+    }
+}

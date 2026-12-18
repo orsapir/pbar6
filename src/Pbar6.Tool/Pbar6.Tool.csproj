@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Scripting\Pbar6.Scripting.csproj" />
+    <ProjectReference Include="..\Pbar6.Oracle\Pbar6.Oracle.csproj" />
+    <ProjectReference Include="..\Pbar6.Laptop\Pbar6.Laptop.csproj" />
+    <ProjectReference Include="..\Pbar6.Files\Pbar6.Files.csproj" />
+  </ItemGroup>
+</Project>

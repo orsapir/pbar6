@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="$(OracleDriverVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Scripting\Pbar6.Scripting.csproj" />
+  </ItemGroup>
+</Project>

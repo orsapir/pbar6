@@ -1,0 +1,92 @@
+using Microsoft.Extensions.Logging;
+using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Formats;
+using Pbar6.Core.Problems;
+using Pbar6.Core.Records.Reading;
+using Pbar6.Core.Rehearsing;
+using Pbar6.Core.Runs;
+using Pbar6.Core.Scripts;
+using Pbar6.Core.Storage;
+
+namespace Pbar6.Core.Execution;
+
+public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, ExecutionSettings settings, ILogger<RunOpener> logger)
+{
+    private readonly ReflowScript script = assembled.Script;
+
+    private const int SampleRecords = 4_000;
+
+    public async Task<RunInfo> OpenOrJoin(RunRequest request, CancellationToken cancellation)
+    {
+        await storage.Schema.EnsureCreated(cancellation);
+        var run = request.Name is null ? await storage.Runs.FindNewest(script.Name, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
+        if (run is not null)
+        {
+            if (run.IsActive) return EnsureSameVersion(run);
+            if (request.Name is not null) return run;
+            if (run.State is RunState.NeedsDecision or RunState.Stopped && !request.StartNew) throw UnfinishedRun(run);
+        }
+        return await StartNewRun(request, cancellation);
+    }
+
+    private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
+    {
+        var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(records, cancellation) : KeyRange.Everything;
+        var plan = await script.Source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
+        if (plan.RecordCount == 0) throw new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.");
+        plan.EnsureCovers(scope);
+        var formats = await LearnFormatsFromSamples(plan, cancellation);
+        var runName = request.Name ?? $"{script.Name}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
+        logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks", runName, plan.RecordCount, plan.Ranges.Count);
+        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, plan), cancellation);
+    }
+
+    private async Task<KeyRange> FindScopeOfFirst(int records, CancellationToken cancellation)
+    {
+        var rest = KeyRange.Everything;
+        for (var missing = records; missing > 0;)
+        {
+            var page = await script.Source.ReadNext(rest, settings.LimitFor(Math.Min(missing, settings.RecordsPerBatch)), cancellation);
+            if (page.Count == 0) return KeyRange.Everything;
+            missing -= page.Count;
+            rest = rest with { AfterId = page[^1].Id };
+        }
+        return new KeyRange(null, rest.AfterId);
+    }
+
+    private async Task<FormatProfile> LearnFormatsFromSamples(SourcePlan plan, CancellationToken cancellation)
+    {
+        var profile = new FormatProfile();
+        var recordsToRepeat = script.Computation.MostSampleRecords;
+        await foreach (var sample in new SourceSampler(script.Source, settings).ReadFromEverywhere(plan, SampleRecords, cancellation))
+        {
+            await EnsureSafeToRepeat(sample.Take(recordsToRepeat).ToList(), cancellation);
+            recordsToRepeat = Math.Max(0, recordsToRepeat - sample.Count);
+            foreach (var target in script.Targets)
+            {
+                var stored = await target.ReadByIds(sample.Select(record => record.Id).ToList(), FieldSelection.WholeRecord, cancellation);
+                profile.Learn(target.Name, stored.Values.Select(record => record.Fields));
+            }
+        }
+        return profile;
+    }
+
+    private async Task EnsureSafeToRepeat(IReadOnlyList<SourceRecord> sample, CancellationToken cancellation)
+    {
+        var unsafeIds = await script.Computation.FindIdsUnsafeToRepeat(sample, cancellation);
+        if (unsafeIds.Count > 0)
+            throw new UserDecisionNeededException($"""
+                This script reads a field that it also changes, so doing a record twice would change it twice (for example record {unsafeIds[0]}).
+                Compute the new value from another field, or select only records that are not done yet.
+                """);
+    }
+
+    private RunInfo EnsureSameVersion(RunInfo run) => run.ScriptVersion == script.Version
+        ? run
+        : throw new UserDecisionNeededException($"Run {run.Name} is still working with another version of this script. Use 'update' to bring this version into it.");
+
+    private static UserDecisionNeededException UnfinishedRun(RunInfo run) => new($"""
+        Run {run.Name} is not finished. {run.Reason}
+        Use 'update', 'retry', 'accept' or 'undo', or start over with 'run --new'.
+        """);
+}

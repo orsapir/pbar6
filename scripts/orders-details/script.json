@@ -1,0 +1,10 @@
+{
+  "description": "Adds customer and product details to every order",
+  "owner": "platform team",
+  "variants": {
+    "archive": {
+      "orders-db": "archive-db",
+      "orders": "archive-orders"
+    }
+  }
+}

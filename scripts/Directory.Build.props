@@ -1,0 +1,23 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ContainerRepository>pbar6/$(MSBuildProjectName)</ContainerRepository>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Scripting/Pbar6.Scripting.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Oracle/Pbar6.Oracle.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Hermetic/Pbar6.Hermetic.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Files/Pbar6.Files.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Pbar6.Scripting" />
+    <Using Include="Pbar6.Hermetic" />
+    <Using Include="Pbar6.Scripting.Connections" Static="true" />
+    <Using Include="Pbar6.Files.FileConnections" Static="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="script.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

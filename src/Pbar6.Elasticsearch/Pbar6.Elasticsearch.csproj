@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Core\Pbar6.Core.csproj" />
+  </ItemGroup>
+</Project>

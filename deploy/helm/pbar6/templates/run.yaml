@@ -1,0 +1,26 @@
+{{- if eq .Values.mode "run" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "pbar6.labels" . | nindent 4 }}
+spec:
+  parallelism: {{ .Values.pods }}
+  backoffLimit: {{ .Values.replacementsForDeadPods }}
+  podFailurePolicy:
+    rules:
+      - action: FailJob
+        onExitCodes:
+          containerName: worker
+          operator: In
+          values: [2, 3]
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  template:
+    metadata:
+      labels: {{- include "pbar6.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "run" "--name" .Release.Name) .Values.arguments)) | nindent 6 }}
+{{- end }}

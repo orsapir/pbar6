@@ -1,0 +1,58 @@
+using Pbar6.Core.Execution;
+using Pbar6.Core.Problems;
+using Pbar6.Core.Scripts;
+using Pbar6.Laptop.Simulation;
+using Pbar6.Laptop.Simulation.Probing;
+using Pbar6.Laptop.Simulation.Scenarios;
+using Pbar6.Scripting.Flows;
+using Pbar6.TestData.Orders;
+using Pbar6.Tests.Running;
+using Pbar6.Tests.World;
+
+namespace Pbar6.Tests.Suites.Project;
+
+public static class SimulationTests
+{
+    private const int SampleSize = 120;
+
+    private static readonly IScenario[] Scenarios = [new NormalRun(), new RunTwice(), new UndoneRun(), new DyingWorker(), new LiveChanges(), new MissingRecords()];
+
+    public static IReadOnlyList<TestCase> All { get; } =
+    [
+        new("every simulated situation ends right for a good script, and no database changes", GoodScriptPasses),
+        new("the simulation finds a script that can't be repeated", UnrepeatableScriptIsFound),
+        new("odd values show what a script does with them", OddValuesAreShown),
+    ];
+
+    private static async Task GoodScriptPasses()
+    {
+        await using var world = await TestWorld.Create(SampleSize * 2);
+        var sample = await TakeSample(world, TestWorld.FillCountry());
+        foreach (var scenario in Scenarios)
+        {
+            var result = await scenario.Play(sample, CancellationToken.None);
+            Expect.That(result.IsRight, $"'{scenario.Name}' to end right, but: {result.Details}");
+        }
+        await Verify.NothingChanged(world);
+    }
+
+    private static async Task UnrepeatableScriptIsFound()
+    {
+        await using var world = await TestWorld.Create(SampleSize);
+        var counter = 0;
+        var sample = await TakeSample(world, TestWorld.Define(flow => flow.Set(order => order.Note, _ => $"note {Interlocked.Increment(ref counter)}")));
+        await Expect.Throws<UserDecisionNeededException>(() => new RunTwice().Play(sample, CancellationToken.None));
+    }
+
+    private static async Task OddValuesAreShown()
+    {
+        await using var world = await TestWorld.Create(SampleSize);
+        var sample = await TakeSample(world, TestWorld.Define(flow => flow.Set(order => order.Risk, order => order.Amount > 500 ? "high" : "normal")));
+        var findings = await new ValueProber().Probe(sample, CancellationToken.None);
+        Expect.That(findings.Any(finding => finding is { Field: "AMOUNT", OddValue: "very large" } && finding.Outcome.Contains("high")), "the risk of a very large amount");
+        Expect.That(findings.Any(finding => finding is { Field: "AMOUNT", OddValue: "empty" } && finding.Outcome.Contains("AMOUNT does not fit")), $"what an empty amount does, but there is {string.Join("; ", findings.Where(finding => finding.Field == "AMOUNT"))}");
+    }
+
+    private static Task<SimulationSample> TakeSample(TestWorld world, FlowDefinition<Order> definition) =>
+        new SampleTaker(new AssembledScript(world.CreateScript(definition)), new ExecutionSettings { RecordsPerChunk = 20 }).Take(SampleSize, CancellationToken.None);
+}

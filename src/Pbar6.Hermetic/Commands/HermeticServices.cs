@@ -1,0 +1,46 @@
+using Microsoft.Extensions.DependencyInjection;
+using Pbar6.Hermetic.Building;
+using Pbar6.Hermetic.Checking;
+using Pbar6.Hermetic.Checking.Chains;
+using Pbar6.Hermetic.Commands.Judging;
+using Pbar6.Hermetic.Commands.Looking;
+using Pbar6.Hermetic.Storage;
+using Pbar6.Hermetic.Storage.Tables;
+using Pbar6.Scripting.Assembling;
+using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.DataSources;
+using Pbar6.Scripting.Hosting;
+using Pbar6.Scripting.Variants;
+using Pbar6.Sql.Storage;
+
+namespace Pbar6.Hermetic.Commands;
+
+public static class HermeticServices
+{
+    public static IServiceCollection AddChain<TCommon>(this IServiceCollection services, ChainDefinition<TCommon> definition) where TCommon : class
+    {
+        services.AddTaskStorage();
+        services.AddSingleton(provider => Connect(definition, provider));
+        services.AddSingleton(provider => new HermeticSchema(provider.GetRequiredService<TaskDatabase>().Database));
+        services.AddSingleton<IDifferenceLog>(provider => new SqlDifferenceLog(provider.GetRequiredService<TaskDatabase>().Database));
+        services.AddSingleton<IDifferenceRules>(provider => new SqlDifferenceRules(provider.GetRequiredService<TaskDatabase>().Database));
+        services.AddSingleton<IFormatMemory>(provider => new SqlFormatMemory(provider.GetRequiredService<TaskDatabase>().Database));
+        services.AddSingleton<ChainInspector>();
+        services.AddSingleton<OpenGroups>();
+        services.AddSingleton<SummaryPrinter>();
+        services.AddCommand<CheckCommand>();
+        services.AddCommand<WatchCommand>();
+        services.AddCommand<DiffsCommand>();
+        services.AddCommand<TraceCommand>();
+        services.AddCommand<ProposeCommand>();
+        return services.AddCommand<ApproveCommand>();
+    }
+
+    private static Chain Connect<TCommon>(ChainDefinition<TCommon> definition, IServiceProvider provider) where TCommon : class
+    {
+        var variant = provider.GetRequiredService<VariantChoice>();
+        var chain = definition.Connect(provider.GetRequiredService<PlatformConnections>());
+        provider.GetRequiredService<SourceNames>().EnsureAllUsed();
+        return variant.Name is null ? chain : chain with { Name = $"{chain.Name}@{variant.Name}" };
+    }
+}

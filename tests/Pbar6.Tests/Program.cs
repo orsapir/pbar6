@@ -1,0 +1,16 @@
+using Microsoft.Extensions.Logging;
+using Pbar6.Scripting.Configuration;
+using Pbar6.Scripting.Hosting;
+using Pbar6.Tests.Running;
+using Pbar6.Tests.Suites.Damage;
+using Pbar6.Tests.Suites.Project;
+using Pbar6.Tests.Suites.Running;
+using Pbar6.Tests.Suites.Sources;
+
+IReadOnlyList<TestCase>[] suites =
+[
+    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, SpeedTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
+    RehearsalTests.All, ReindexTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, CrashTests.All, KilledProcessTests.All, ArchitectureTests.All,
+];
+using var loggers = LoggerFactory.Create(logging => logging.AddPbar6Logging(new LoggingSettings()));
+return await new TestRunner(loggers.CreateLogger<TestRunner>()).Run(TestSelection.Choose(suites.SelectMany(suite => suite).ToList(), args));

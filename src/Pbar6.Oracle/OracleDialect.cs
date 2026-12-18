@@ -1,0 +1,85 @@
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using Oracle.ManagedDataAccess.Client;
+using Pbar6.Sql.Dialects;
+
+namespace Pbar6.Oracle;
+
+public sealed class OracleDialect : SqlDialect
+{
+    private const int WholeLongText = -1;
+    private const string UtcNow = "sys_extract_utc(systimestamp)";
+
+    public override string NumberType => "number(19)";
+
+    public override string ShortTextType => "varchar2(400 char)";
+
+    public override string LongTextType => "clob";
+
+    public override string ColumnType(Type type) =>
+        type == typeof(string) ? ShortTextType
+        : type == typeof(DateTime) ? "timestamp(3)"
+        : type == typeof(bool) ? "number(1)"
+        : type == typeof(double) || type == typeof(decimal) ? "number"
+        : NumberType;
+
+    public override string CurrentTimeInMilliseconds =>
+        $"((trunc({UtcNow}) - date '1970-01-01') * 86400000 + to_number(to_char({UtcNow}, 'SSSSS')) * 1000 + to_number(to_char({UtcNow}, 'FF3')))";
+
+    public override string SkipRowsLockedByOthers => " for update skip locked";
+
+    public override IsolationLevel SnapshotIsolation => IsolationLevel.Serializable;
+
+    public override void Configure(DbCommand command)
+    {
+        var oracleCommand = (OracleCommand)command;
+        oracleCommand.BindByName = true;
+        oracleCommand.InitialLOBFetchSize = WholeLongText;
+        foreach (OracleParameter parameter in oracleCommand.Parameters) OracleParameterTypes.Apply(parameter, [parameter.Value]);
+    }
+
+    public override string EqualsIncludingNull(string column, string parameter) => $"decode({column}, {parameter}, 1, 0) = 1";
+
+    public override string LimitRows(string select, int rows) => $"select * from ({select}) where rownum <= {rows}";
+
+    public override string Remainder(string dividend, int divisor) => $"mod({dividend}, {divisor})";
+
+    public override string CreateTableIfMissing(string table, string columns) => $"""
+        declare
+          already_there exception;
+          pragma exception_init(already_there, -955);
+        begin
+          execute immediate 'create table {table} ({columns})';
+        exception
+          when already_there then null;
+        end;
+        """.ReplaceLineEndings("\n");
+
+    public override bool IsUniqueViolation(DbException problem) => ListNumbers(problem).Contains(OracleProblems.UniqueConstraintViolated);
+
+    public override bool IsTransient(DbException problem) => problem.IsTransient || ListNumbers(problem).Any(OracleProblems.Transient.Contains);
+
+    public override object ToParameter(JsonNode? value, Type type)
+    {
+        if (AsStored(value) is not { } stored) return DBNull.Value;
+        if (type == typeof(bool)) return stored.GetValue<bool>() ? 1m : 0m;
+        if (type == typeof(DateTime)) return DateTime.Parse(stored.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+        if (type == typeof(string)) return stored.GetValue<string>();
+        return decimal.Parse(stored.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    public override JsonNode? FromColumn(object value, Type type) => value switch
+    {
+        DBNull => null,
+        DateTime time => JsonValue.Create(time.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture)),
+        string text => JsonValue.Create(text),
+        _ when type == typeof(bool) => JsonValue.Create(Convert.ToInt32(value, CultureInfo.InvariantCulture) != 0),
+        _ when type == typeof(long) => JsonValue.Create(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+        _ => JsonValue.Create(Convert.ToDecimal(value, CultureInfo.InvariantCulture)),
+    };
+
+    public override JsonNode? AsStored(JsonNode? value) => value is JsonValue text && text.TryGetValue<string>(out var content) && content.Length == 0 ? null : value;
+
+    private static IEnumerable<int> ListNumbers(DbException problem) => problem is OracleException oracleProblem ? oracleProblem.Errors.Cast<OracleError>().Select(error => error.Number).Append(oracleProblem.Number) : [];
+}

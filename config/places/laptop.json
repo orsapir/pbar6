@@ -1,0 +1,57 @@
+{
+  "$schema": "../pbar6.schema.json",
+  "dataSources": {
+    "orders-db": {
+      "type": "sqlite",
+      "connection": "laptop-data/orders.db"
+    },
+    "crm": {
+      "type": "sqlite",
+      "connection": "laptop-data/orders.db"
+    },
+    "archive-db": {
+      "type": "sqlite",
+      "connection": "laptop-data/archive.db"
+    },
+    "search": {
+      "type": "elasticsearch",
+      "connection": "http://localhost:9201"
+    },
+    "risk": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    },
+    "delivery": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    }
+  },
+  "indices": {
+    "orders": {
+      "dataSource": "search",
+      "readAlias": "read-orders",
+      "idField": "orderId",
+      "namePattern": "orders-{version}-{yyyy}-{mm}",
+      "renamedFields": {
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    },
+    "archive-orders": {
+      "dataSource": "search",
+      "readAlias": "archive-read-orders",
+      "idField": "orderId",
+      "namePattern": "archive-orders-{version}-{yyyy}-{mm}",
+      "renamedFields": {
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    }
+  }
+}

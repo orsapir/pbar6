@@ -1,0 +1,57 @@
+{
+  "$schema": "../pbar6.schema.json",
+  "dataSources": {
+    "orders-db": {
+      "type": "oracle",
+      "secretFile": "laptop-secrets/oracle-demo-orders"
+    },
+    "crm": {
+      "type": "oracle",
+      "secretFile": "laptop-secrets/oracle-demo-orders"
+    },
+    "archive-db": {
+      "type": "oracle",
+      "secretFile": "laptop-secrets/oracle-demo-archive"
+    },
+    "search": {
+      "type": "elasticsearch",
+      "connection": "http://localhost:9200"
+    },
+    "risk": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    },
+    "delivery": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    }
+  },
+  "indices": {
+    "orders": {
+      "dataSource": "search",
+      "readAlias": "demo-read-orders",
+      "idField": "orderId",
+      "namePattern": "demo-orders-{version}-{yyyy}-{mm}",
+      "renamedFields": {
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    },
+    "archive-orders": {
+      "dataSource": "search",
+      "readAlias": "demo-archive-read-orders",
+      "idField": "orderId",
+      "namePattern": "demo-archive-orders-{version}-{yyyy}-{mm}",
+      "renamedFields": {
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+using Pbar6.Core.Databases.Sources;
+using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Records.Reading;
+using Pbar6.Core.Records.Writing;
+using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Requests;
+using Pbar6.Elasticsearch.Schemas;
+
+namespace Pbar6.Elasticsearch.Documents;
+
+public sealed class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false) : IRecordSource
+{
+    private const int MostDocumentsPerSearch = 10_000;
+
+    private readonly DocumentReader reader = new(client, indices, schemas);
+
+    public async Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation)
+    {
+        var borders = new List<string>();
+        var documents = 0L;
+        var lastId = scope.AfterId;
+        while (true)
+        {
+            var wanted = (int)Math.Min(MostDocumentsPerSearch, recordsPerRange - documents % recordsPerRange);
+            var hits = await Search(new KeyRange(lastId, scope.UpToId), wanted, withFields: false, cancellation);
+            documents += hits.Count;
+            if (hits.Count > 0) lastId = ReadId(hits[^1]);
+            if (hits.Count < wanted) break;
+            if (documents % recordsPerRange == 0) borders.Add(lastId!);
+        }
+        if (borders.Count > 0 && borders[^1] == lastId) borders.RemoveAt(borders.Count - 1);
+        string?[] edges = [scope.AfterId, .. borders, scope.UpToId];
+        return new SourcePlan(edges.Zip(edges.Skip(1), (after, upTo) => new KeyRange(after, upTo)).ToList(), documents);
+    }
+
+    public async Task<IReadOnlyList<SourceRecord>> ReadNext(KeyRange range, BatchLimit limit, CancellationToken cancellation)
+    {
+        var records = new List<SourceRecord>();
+        var bytes = 0L;
+        foreach (var hit in await Search(range, Math.Min(limit.Records, MostDocumentsPerSearch), withFields: true, cancellation))
+        {
+            records.Add(ToSourceRecord(reader.ReadDocument(hit)));
+            bytes += hit.ToJsonString().Length * (long)sizeof(char);
+            if (bytes >= limit.Bytes) break;
+        }
+        return records;
+    }
+
+    public async Task<IReadOnlyList<SourceRecord>> ReadByIds(IReadOnlyCollection<string> ids, CancellationToken cancellation) =>
+        (await reader.ReadByIds(ids, FieldSelection.WholeRecord, cancellation)).Values.Select(ToSourceRecord).ToList();
+
+    public async Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) =>
+        (await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault();
+
+    private async Task<IReadOnlyList<JsonObject>> Search(KeyRange range, int size, bool withFields, CancellationToken cancellation)
+    {
+        var startsFromBeginning = range.AfterId is null;
+        if (refreshFirst && startsFromBeginning) await client.Refresh(alias, cancellation);
+        var limits = new JsonObject();
+        if (range.AfterId is not null) limits["gt"] = sortField.ToValue(range.AfterId);
+        if (range.UpToId is not null) limits["lte"] = sortField.ToValue(range.UpToId);
+        var request = new JsonObject
+        {
+            ["size"] = size,
+            ["sort"] = new JsonArray(new JsonObject { [sortField.Name] = "asc" }),
+            ["seq_no_primary_term"] = true,
+            ["track_total_hits"] = false,
+            ["query"] = limits.Count == 0 ? new JsonObject { ["match_all"] = new JsonObject() } : new JsonObject { ["range"] = new JsonObject { [sortField.Name] = limits } },
+        };
+        if (!withFields) request["_source"] = false;
+        var response = await client.Post($"{alias}/_search", request, cancellation);
+        return response["hits"]!["hits"]!.AsArray().Select(hit => hit!.AsObject()).ToList();
+    }
+
+    private static string ReadId(JsonObject hit) => hit["_id"]!.GetValue<string>();
+
+    private static SourceRecord ToSourceRecord(StoredRecord record) => new(record.Id, record.Fields, record.ChangeMarker);
+}

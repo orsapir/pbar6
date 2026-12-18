@@ -1,0 +1,24 @@
+---
+name: new-reflow
+description: Creates a pbar6 script that fills or repairs data, such as a reflow or a backfill. Use it when someone wants only the script. Use do-reflow when Claude should do everything up to production.
+---
+
+# Create a reflow script
+
+1. Find out the source, the target, the fields to change and the rule for each field. Ask when one of them is unclear.
+2. Run `pbar6 settings` for the names of data sources and indices. Run `pbar6 list` and read a similar script in `scripts`. When an old script does the same with other data sources, add a variant to its `script.json` and stop here.
+3. Create the folder. Never write the files by hand.
+   - Tables to an index: `pbar6 new NAME --table DB/TABLE --join DB/TABLE --index INDEX --owner WHO --about TEXT`
+   - An index through APIs: `pbar6 new NAME --index INDEX --ask API/PATH --owner WHO --about TEXT`
+   - A table and its index together: `pbar6 new NAME --dataset DATASET --owner WHO --about TEXT`
+4. Edit `Program.cs`: keep only the wanted fields and write the rules. Keep only the needed properties in the row records. Write `?` behind a type that can be empty.
+5. Run `try`, `rehearse` and `simulate`. Show the person the values before and after, fields that would become empty, failures and odd values. Fix the script until they agree.
+6. Run `pbar6 check`.
+
+Rules:
+- Every script is one folder in `scripts`. Never change `src` for one script.
+- Never write a real index name in a script. Names, versions and renamed fields belong in the settings.
+- No comments in the code. Use names that explain themselves.
+- Do not compute a field from its own old value. pbar6 refuses that, because a record can be done twice.
+- Use `AllowNewFormat` only when the person says that the format should change.
+- `Update` changes existing records. `.Upsert()` also adds missing ones. `.InsertMissing()` only adds.

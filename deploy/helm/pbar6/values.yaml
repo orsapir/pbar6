@@ -1,0 +1,20 @@
+mode: run
+
+image: ""
+
+settings: ""
+
+arguments: []
+
+pods: 4
+replacementsForDeadPods: 1000
+minutesBetweenChecks: 5
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+secrets: []

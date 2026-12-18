@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/scripts/">
+    <Project Path="scripts/orders-apis/orders-apis.csproj" />
+    <Project Path="scripts/orders-details/orders-details.csproj" />
+    <Project Path="scripts/orders-hermetic/orders-hermetic.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Pbar6.Core/Pbar6.Core.csproj" />
+    <Project Path="src/Pbar6.Elasticsearch/Pbar6.Elasticsearch.csproj" />
+    <Project Path="src/Pbar6.Files/Pbar6.Files.csproj" />
+    <Project Path="src/Pbar6.Grafana/Pbar6.Grafana.csproj" />
+    <Project Path="src/Pbar6.Hermetic/Pbar6.Hermetic.csproj" />
+    <Project Path="src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
+    <Project Path="src/Pbar6.LaptopServer/Pbar6.LaptopServer.csproj" />
+    <Project Path="src/Pbar6.Oracle/Pbar6.Oracle.csproj" />
+    <Project Path="src/Pbar6.Scripting/Pbar6.Scripting.csproj" />
+    <Project Path="src/Pbar6.Sql/Pbar6.Sql.csproj" />
+    <Project Path="src/Pbar6.TestData/Pbar6.TestData.csproj" />
+    <Project Path="src/Pbar6.Tool/Pbar6.Tool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pbar6.Tests/Pbar6.Tests.csproj" />
+  </Folder>
+</Solution>

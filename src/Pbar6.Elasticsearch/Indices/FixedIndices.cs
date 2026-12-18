@@ -1,0 +1,6 @@
+namespace Pbar6.Elasticsearch.Indices;
+
+public sealed class FixedIndices(IReadOnlyList<string> indices) : IIndexFinder
+{
+    public Task<IReadOnlyList<string>> FindIndices(CancellationToken cancellation) => Task.FromResult(indices);
+}

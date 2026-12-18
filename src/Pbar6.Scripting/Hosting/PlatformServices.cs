@@ -1,0 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+using Pbar6.Scripting.Assembling;
+using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Configuration;
+using Pbar6.Scripting.Configuration.Loading;
+using Pbar6.Scripting.Connecting;
+using Pbar6.Scripting.DataSources;
+using Pbar6.Scripting.Variants;
+
+namespace Pbar6.Scripting.Hosting;
+
+public static class PlatformServices
+{
+    public static IServiceCollection AddPlatform(this IServiceCollection services)
+    {
+        services.AddSingleton(_ => SettingsFiles.Load());
+        services.AddSingleton(provider => provider.GetRequiredService<LoadedSettings>().Settings);
+        services.AddSingleton(provider => provider.GetRequiredService<PlatformSettings>().Execution.ToExecutionSettings());
+        services.AddSingleton(provider => VariantChoice.Read(provider.GetRequiredService<CommandArguments>(), ScriptDescription.Load(AppContext.BaseDirectory)));
+        services.AddSingleton(provider => provider.GetRequiredService<VariantChoice>().Names);
+        services.AddSingleton<DataSourceCatalog>();
+        services.AddSingleton<PlatformConnections>();
+        services.AddSingleton<GrafanaConnector>();
+        services.AddSingleton<ICommandOutput, LoggedOutput>();
+        services.AddSingleton<CommandSelector>();
+        return services.AddDataSourceTypes();
+    }
+}

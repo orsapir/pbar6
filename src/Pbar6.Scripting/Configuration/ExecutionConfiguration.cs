@@ -1,0 +1,55 @@
+using System.ComponentModel;
+using Pbar6.Core.Execution;
+
+namespace Pbar6.Scripting.Configuration;
+
+public sealed record ExecutionConfiguration
+{
+    private static readonly ExecutionSettings Defaults = new();
+
+    [Description("Most records per second of the whole run, all pods together. Empty means no limit")]
+    public int? MaxRecordsPerSecond { get; init; }
+
+    [Description("Most batches that one process works on at the same time")]
+    public int ParallelBatches { get; init; } = Defaults.ParallelBatches;
+
+    [Description("True lets a process find the best number of parallel batches itself")]
+    public bool TunesItself { get; init; } = Defaults.TunesItself;
+
+    [Description("Records that are read and written together")]
+    public int RecordsPerBatch { get; init; } = Defaults.RecordsPerBatch;
+
+    [Description("Largest size of a batch in megabytes. Protects the memory")]
+    public int MegabytesPerBatch { get; init; } = (int)(Defaults.BytesPerBatch / Megabyte);
+
+    [Description("Records in one chunk. A chunk is what a worker takes, and what is repeated when it dies")]
+    public int RecordsPerChunk { get; init; } = Defaults.RecordsPerChunk;
+
+    [Description("Seconds until the chunk of a silent worker goes to another one")]
+    public double LeaseSeconds { get; init; } = Defaults.Lease.TotalSeconds;
+
+    [Description("A run stops when more records than this failed, and also more than openPercentBeforeStop")]
+    public int OpenRecordsBeforeStop { get; init; } = Defaults.OpenRecordsBeforeStop;
+
+    [Description("Percent of failed records above which a run stops")]
+    public int OpenPercentBeforeStop { get; init; } = Defaults.OpenPercentBeforeStop;
+
+    [Description("Seconds between two looks at the Grafana panels")]
+    public double SecondsBetweenLoadChecks { get; init; } = Defaults.LoadInterval.TotalSeconds;
+
+    private const int Megabyte = 1_000_000;
+
+    public ExecutionSettings ToExecutionSettings() => Defaults with
+    {
+        MaxRecordsPerSecond = MaxRecordsPerSecond,
+        ParallelBatches = ParallelBatches,
+        TunesItself = TunesItself,
+        RecordsPerBatch = RecordsPerBatch,
+        BytesPerBatch = (long)MegabytesPerBatch * Megabyte,
+        RecordsPerChunk = RecordsPerChunk,
+        Lease = TimeSpan.FromSeconds(LeaseSeconds),
+        OpenRecordsBeforeStop = OpenRecordsBeforeStop,
+        OpenPercentBeforeStop = OpenPercentBeforeStop,
+        LoadInterval = TimeSpan.FromSeconds(SecondsBetweenLoadChecks),
+    };
+}

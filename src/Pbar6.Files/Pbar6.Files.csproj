@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Scripting\Pbar6.Scripting.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,350 @@
+{
+  "type": "object",
+  "properties": {
+    "isProduction": {
+      "description": "True for production. Simulations are refused, and a full run needs a small run first",
+      "type": "boolean"
+    },
+    "taskStorage": {
+      "description": "Name of the data source that holds the task tables of pbar6. They never go into other tables or indices",
+      "type": "string"
+    },
+    "dataSources": {
+      "description": "Every database, search cluster, API or file folder that scripts can use, by name",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "The kind of data source, such as oracle, elasticsearch, api, files or sqlite. \u0027pbar6 sources --types\u0027 lists all",
+            "type": "string"
+          },
+          "connection": {
+            "description": "Address or connection text. Use it only when it holds no password",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secretFile": {
+            "description": "A file that holds the address or connection text. In OpenShift it is a mounted secret",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "User name, when the password is in its own file",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passwordFile": {
+            "description": "A file that holds the password",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxParallelCalls": {
+            "description": "Most calls to an API at the same moment",
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)$"
+          },
+          "maxCallsPerSecond": {
+            "description": "Most calls to an API in one second, from each process",
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)$"
+          },
+          "load": {
+            "description": "Grafana panels that slow a run down when this data source is busy",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "dashboard": {
+                "description": "Link to the Grafana dashboard, copied from the browser",
+                "type": "string"
+              },
+              "slowDown": {
+                "description": "Panel names with the value above which runs get slower",
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                }
+              },
+              "stop": {
+                "description": "Panel names with the value above which runs pause",
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                }
+              }
+            },
+            "required": [
+              "dashboard"
+            ],
+            "additionalProperties": false
+          },
+          "options": {
+            "description": "Extra settings that only this type of data source understands",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "indices": {
+      "description": "Elasticsearch indices by the name that scripts use",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "dataSource": {
+            "description": "Name of the Elasticsearch data source",
+            "type": "string"
+          },
+          "readAlias": {
+            "description": "The alias behind which the readable indices are, such as read-orders",
+            "type": "string"
+          },
+          "idField": {
+            "description": "The field that holds the document ID. Needed when a script reads from the index",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idIsText": {
+            "description": "True when the ID field is text and not a number",
+            "type": "boolean"
+          },
+          "namePattern": {
+            "description": "Pattern of the real names, such as orders-{version}-{yyyy}-{mm}. Only {version} differs between an index and the one that replaces it",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "renamedFields": {
+            "description": "For each schema version, the fields that have another name there. Scripts always use the old name",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "writeBothDuringReindex": {
+            "description": "While a reindex runs, every change is also written to the next index. Needs a name pattern",
+            "type": "boolean"
+          },
+          "refreshBeforeSearch": {
+            "description": "Refreshes the index before it is searched, so documents written a moment ago are found",
+            "type": "boolean"
+          },
+          "indexForNewRecords": {
+            "description": "Index or alias for new records, when several indices are behind the read alias",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "dataSource",
+          "readAlias"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "datasets": {
+      "description": "A table and its index under one name, for scripts that change both with Reflow.Table",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "dataSource": {
+            "description": "Name of the data source with the table",
+            "type": "string"
+          },
+          "table": {
+            "description": "Name of the table",
+            "type": "string"
+          },
+          "index": {
+            "description": "Name of the index that holds the same records",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "dataSource",
+          "table"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "execution": {
+      "description": "How fast and how careful runs work",
+      "type": "object",
+      "properties": {
+        "maxRecordsPerSecond": {
+          "description": "Most records per second of the whole run, all pods together. Empty means no limit",
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "parallelBatches": {
+          "description": "Most batches that one process works on at the same time",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "tunesItself": {
+          "description": "True lets a process find the best number of parallel batches itself",
+          "type": "boolean"
+        },
+        "recordsPerBatch": {
+          "description": "Records that are read and written together",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "megabytesPerBatch": {
+          "description": "Largest size of a batch in megabytes. Protects the memory",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "recordsPerChunk": {
+          "description": "Records in one chunk. A chunk is what a worker takes, and what is repeated when it dies",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "leaseSeconds": {
+          "description": "Seconds until the chunk of a silent worker goes to another one",
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+        },
+        "openRecordsBeforeStop": {
+          "description": "A run stops when more records than this failed, and also more than openPercentBeforeStop",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "openPercentBeforeStop": {
+          "description": "Percent of failed records above which a run stops",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "secondsBetweenLoadChecks": {
+          "description": "Seconds between two looks at the Grafana panels",
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "logging": {
+      "description": "What pbar6 writes to its log",
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "plain for people, json for a log system such as Elasticsearch or Splunk",
+          "type": "string"
+        },
+        "level": {
+          "description": "The least important message that is written: Debug, Information, Warning or Error",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "grafana": {
+      "description": "Login for Grafana, when runs follow the load of a database",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "username": {
+          "description": "User name for Grafana",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "passwordFile": {
+          "description": "A file that holds the password for Grafana",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tokenFile": {
+          "description": "A file that holds a Grafana token, instead of a user name and password",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

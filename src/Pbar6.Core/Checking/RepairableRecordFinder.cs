@@ -1,0 +1,24 @@
+using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Histories;
+using Pbar6.Core.Scripts;
+
+namespace Pbar6.Core.Checking;
+
+public sealed class RepairableRecordFinder(ReflowScript script)
+{
+    public async Task<IReadOnlySet<string>> FindIdsThatNobodyElseChanged(IReadOnlyCollection<Difference> differences, IReadOnlyList<RecordHistory> histories, CancellationToken cancellation)
+    {
+        var historyByPosition = histories.ToDictionary(history => history.Position);
+        var repairable = differences.Select(difference => difference.RecordId).ToHashSet();
+        foreach (var group in differences.GroupBy(difference => difference.Target))
+        {
+            var ids = group.Select(difference => difference.RecordId).Distinct().ToList();
+            var stored = await script.Targets.Single(target => target.Name == group.Key).ReadByIds(ids, FieldSelection.WholeRecord, cancellation);
+            repairable.ExceptWith(ids.Where(id => !stored.TryGetValue(id, out var record)
+                || !historyByPosition.TryGetValue(new HistoryPosition(group.Key, id), out var history)
+                || history.AddedByRun
+                || !history.Fields.All(field => field.Value.IsBackToBefore(record.Fields, field.Key) || field.Value.WasPlanned(record.Fields[field.Key]))));
+        }
+        return repairable;
+    }
+}

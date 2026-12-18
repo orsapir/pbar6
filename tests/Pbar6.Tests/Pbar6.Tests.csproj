@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pbar6.TestData\Pbar6.TestData.csproj" />
+    <ProjectReference Include="..\..\src\Pbar6.Oracle\Pbar6.Oracle.csproj" />
+    <ProjectReference Include="..\..\src\Pbar6.Hermetic\Pbar6.Hermetic.csproj" />
+    <ProjectReference Include="..\..\src\Pbar6.Files\Pbar6.Files.csproj" />
+    <ProjectReference Include="..\..\scripts\orders-country\orders-country.csproj" Aliases="script" />
+  </ItemGroup>
+</Project>

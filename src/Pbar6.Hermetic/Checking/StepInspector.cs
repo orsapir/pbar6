@@ -1,0 +1,60 @@
+using System.Runtime.CompilerServices;
+using Pbar6.Core.Checking;
+using Pbar6.Core.Databases.Sources;
+using Pbar6.Core.Records.Reading;
+using Pbar6.Hermetic.Checking.Chains;
+
+namespace Pbar6.Hermetic.Checking;
+
+public sealed class StepInspector(ChainStep step)
+{
+    private static readonly BatchLimit PageSize = new(1_000, 16_000_000);
+
+    public async IAsyncEnumerable<FoundDifference> Inspect([EnumeratorCancellation] CancellationToken cancellation)
+    {
+        if (step.Left.Listable is { } listableLeft)
+            await foreach (var page in ReadPages(listableLeft, cancellation))
+            {
+                var right = await ReadSameRecords(step.Right, page, cancellation);
+                foreach (var difference in page.SelectMany(left => Compare(left.Id, left, right.GetValueOrDefault(left.Id)))) yield return difference;
+            }
+        if (step.Right.Listable is { } listableRight)
+            await foreach (var page in ReadPages(listableRight, cancellation))
+            {
+                var left = await ReadSameRecords(step.Left, page, cancellation);
+                var notComparedYet = step.Left.Listable is null ? page : page.Where(record => !left.ContainsKey(record.Id));
+                foreach (var difference in notComparedYet.SelectMany(right => Compare(right.Id, left.GetValueOrDefault(right.Id), right))) yield return difference;
+            }
+    }
+
+    public async Task<IReadOnlyList<FoundDifference>> InspectRecord(string id, CancellationToken cancellation)
+    {
+        var left = (await step.Left.Records.ReadByIds([id], cancellation)).SingleOrDefault();
+        var right = (await step.Right.Records.ReadByIds([id], cancellation)).SingleOrDefault();
+        return Compare(id, left, right).ToList();
+    }
+
+    private static async Task<IReadOnlyDictionary<string, SourceRecord>> ReadSameRecords(ChainLink link, IReadOnlyList<SourceRecord> page, CancellationToken cancellation) =>
+        (await link.Records.ReadByIds(page.Select(record => record.Id).ToList(), cancellation)).ToDictionary(record => record.Id);
+
+    private static async IAsyncEnumerable<IReadOnlyList<SourceRecord>> ReadPages(IRecordSource source, [EnumeratorCancellation] CancellationToken cancellation)
+    {
+        var range = KeyRange.Everything;
+        while (await source.ReadNext(range, PageSize, cancellation) is { Count: > 0 } page)
+        {
+            yield return page;
+            range = range with { AfterId = page[^1].Id };
+        }
+    }
+
+    private IEnumerable<FoundDifference> Compare(string id, SourceRecord? left, SourceRecord? right)
+    {
+        if (left is null && right is null) return [];
+        if (right is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnRight, "there", "not there")];
+        if (left is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnLeft, "not there", "there")];
+        var (leftFields, rightFields) = (step.Left.ToCommon(left), step.Right.ToCommon(right));
+        return leftFields
+            .Where(field => ValueMeaning.Differs(field.Value, rightFields[field.Key]))
+            .Select(field => new FoundDifference(step.Name, id, field.Key, PatternDetector.Describe(field.Value, rightFields[field.Key]), ValueMeaning.Show(field.Value), ValueMeaning.Show(rightFields[field.Key])));
+    }
+}

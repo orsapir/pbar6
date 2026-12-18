@@ -1,0 +1,24 @@
+{
+  "$schema": "../pbar6.schema.json",
+  "isProduction": true,
+  "taskStorage": "pbar6-tasks",
+  "dataSources": {
+    "pbar6-tasks": { "type": "oracle", "secretFile": "/secrets/pbar6-tasks/connection" },
+    "orders-db": {
+      "type": "oracle",
+      "secretFile": "/secrets/orders-db/connection",
+      "load": {
+        "dashboard": "https://grafana.example.com/d/orders-db/oracle?var-instance=ORDERS1",
+        "slowDown": { "CPU usage": 70 },
+        "stop": { "CPU usage": 85 }
+      }
+    },
+    "search": { "type": "elasticsearch", "secretFile": "/secrets/search/address", "username": "pbar6", "passwordFile": "/secrets/search/password" }
+  },
+  "grafana": { "username": "pbar6", "passwordFile": "/secrets/grafana/password" },
+  "indices": {
+    "orders": { "dataSource": "search", "readAlias": "read-orders", "idField": "orderId", "namePattern": "orders-{version}-{yyyy}-{mm}" }
+  },
+  "execution": { "maxRecordsPerSecond": 5000, "recordsPerChunk": 45000 },
+  "logging": { "format": "json" }
+}

@@ -1,0 +1,4 @@
+{
+  "description": "Always compares the orders table with the orders index",
+  "owner": "platform team"
+}

@@ -1,0 +1,31 @@
+using Microsoft.Extensions.DependencyInjection;
+using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Configuration;
+using Pbar6.Scripting.Configuration.Loading;
+using Pbar6.Scripting.Hosting;
+using Pbar6.Tool;
+using Pbar6.Tool.Commands.Data;
+using Pbar6.Tool.Commands.Scripts;
+using Pbar6.Tool.Repository;
+using Pbar6.Tool.Templates.Tables;
+
+var choice = PlaceChoice.Read(args);
+if (choice.Place is not null) Environment.SetEnvironmentVariable(SettingsFiles.PlaceVariable, choice.Place);
+
+return await CommandHost.Run([.. choice.OtherWords], services =>
+{
+    services.AddSingleton(_ => RepositoryFolder.Find(Environment.CurrentDirectory));
+    services.AddSingleton<ScriptCatalog>();
+    services.AddSingleton<ProjectRunner>();
+    services.AddSingleton<TableDescriber>();
+    services.AddCommand<ListCommand>();
+    services.AddCommand<NewCommand>();
+    services.AddCommand<CheckCommand>();
+    services.AddCommand<SourcesCommand>();
+    services.AddCommand<SettingsCommand>();
+    services.AddCommand<IndexesCommand>();
+    services.AddCommand<CompareCommand>();
+    services.AddCommand<PanelsCommand>();
+    services.AddCommand<PlaygroundCommand>();
+    services.AddFallbackCommand<RunScriptCommand>();
+}, new LoggingSettings());

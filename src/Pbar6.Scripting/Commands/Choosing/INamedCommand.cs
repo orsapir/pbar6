@@ -1,0 +1,8 @@
+namespace Pbar6.Scripting.Commands.Choosing;
+
+public interface INamedCommand : ICommand
+{
+    static abstract string Name { get; }
+
+    static abstract string Description { get; }
+}

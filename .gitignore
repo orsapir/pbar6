@@ -1,0 +1,8 @@
+bin/
+obj/
+laptop-data/
+laptop-secrets/
+settings.json
+*.user
+.vs/
+.idea/

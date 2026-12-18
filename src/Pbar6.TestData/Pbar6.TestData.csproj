@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Laptop\Pbar6.Laptop.csproj" />
+    <ProjectReference Include="..\Pbar6.Oracle\Pbar6.Oracle.csproj" />
+  </ItemGroup>
+</Project>
