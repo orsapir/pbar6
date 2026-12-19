@@ -2,12 +2,14 @@ using Pbar6.Oracle;
 using Pbar6.Sql.Access;
 using Pbar6.TestData;
 using Pbar6.TestData.Indices;
+using Pbar6.TestData.Topics;
 
 namespace Pbar6.LaptopServer.Playgrounds;
 
 public sealed class RealPlayground : IPlayground
 {
     private const string SearchAddress = "http://localhost:9200/";
+    private const string KafkaAddress = "localhost:9092";
     private const string IndexPrefix = "demo";
     private const string NormalRefreshInterval = "1s";
     private const string UserPrefix = "PBAR6_DEMO_";
@@ -33,6 +35,13 @@ public sealed class RealPlayground : IPlayground
         var index = new ElasticsearchOrderIndex(http, prefix.Length == 0 ? IndexPrefix : $"{IndexPrefix}-{prefix.TrimEnd('-')}", NormalRefreshInterval);
         await index.DeleteAll();
         return index;
+    }
+
+    public async Task<(string Address, string Topic)> CreateEmptyTopic(string topic)
+    {
+        var name = $"{IndexPrefix}.{topic}";
+        await RealTopics.CreateEmpty(KafkaAddress, name);
+        return (KafkaAddress, name);
     }
 
     public void Dispose() => http.Dispose();

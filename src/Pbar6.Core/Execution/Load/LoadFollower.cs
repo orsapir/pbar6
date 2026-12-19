@@ -3,11 +3,11 @@ using Pbar6.Core.Execution.Tuning;
 
 namespace Pbar6.Core.Execution.Load;
 
-public sealed class LoadFollower(ILoadSignals sources, SpeedGovernor governor, SpeedLimiter limiter, ILogger<LoadFollower> logger, ExecutionSettings settings) : IRunCompanion
+public sealed class LoadFollower(IEnumerable<ILoadSignals> sources, SpeedGovernor governor, SpeedLimiter limiter, ILogger<LoadFollower> logger, ExecutionSettings settings) : IRunCompanion
 {
     public async Task Accompany(CancellationToken cancellation)
     {
-        var signals = sources.FindAll();
+        var signals = sources.SelectMany(source => source.FindAll()).ToList();
         if (signals.Count == 0 || settings.MaxRecordsPerSecond is null) return;
         while (true)
         {

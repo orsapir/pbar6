@@ -2,6 +2,7 @@ using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Execution.Steps;
 using Pbar6.Core.Execution.Tuning;
+using Pbar6.Core.Problems;
 using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Storage.WorkStorage;
 
@@ -25,15 +26,26 @@ public sealed class ChunkProcessor(
     {
         await observer.Reached(ExecutionPoint.ChunkClaimed);
         leases.EnsureHeld(chunk);
-        var starts = await retry.Run(() => queue.CountStart(chunk, cancellation), cancellation);
-        var caution = new CarefulMode(settings, starts);
+        var caution = new CarefulMode(settings, await retry.Run(() => queue.ReadStarts(chunk, cancellation), cancellation) + 1);
+        var startIsCounted = false;
 
         while (signal.MayContinue)
         {
             StepProgress? progress;
             using (caution.IsActive ? await gate.EnterAlone(cancellation) : await gate.EnterShared(cancellation))
             {
-                progress = await ProcessNextBatch(chunk, caution, cancellation);
+                if (!signal.MayContinue) return;
+                try
+                {
+                    if (!startIsCounted) await retry.Run(() => queue.CountStart(chunk, cancellation), cancellation);
+                    startIsCounted = true;
+                    progress = await ProcessNextBatch(chunk, caution, cancellation);
+                }
+                catch (Exception problem) when (problem is not ChunkLostException)
+                {
+                    signal.RequestStop();
+                    throw;
+                }
             }
             if (progress is null) return;
             chunk = chunk with { ReachedId = progress.ReachedId };

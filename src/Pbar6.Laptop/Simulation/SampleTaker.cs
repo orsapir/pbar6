@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
 using Pbar6.Core.Problems;
@@ -21,6 +22,8 @@ public sealed class SampleTaker(AssembledScript assembled, ExecutionSettings set
         var stored = new Dictionary<string, IReadOnlyDictionary<string, JsonObject>>();
         foreach (var target in script.Targets)
             stored[target.Name] = (await target.ReadByIds(sample.Select(record => record.Id).ToList(), FieldSelection.WholeRecord, cancellation)).ToDictionary(record => record.Key, record => record.Value.Fields);
-        return new SimulationSample(script, sample, stored);
+        var examples = new Dictionary<string, IReadOnlyList<JsonObject>>();
+        foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) examples[target.Name] = await target.ReadExamples(cancellation);
+        return new SimulationSample(script, sample, stored, examples);
     }
 }

@@ -12,6 +12,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Compare data sources all the time | [docs/checks.md](docs/checks.md) |
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |
 | Change a schema without breaking old scripts | [docs/schema-changes.md](docs/schema-changes.md) |
+| Send to Kafka, or keep its messages | [docs/kafka.md](docs/kafka.md) |
 | Run it on OpenShift | [docs/openshift.md](docs/openshift.md) |
 | Know which server versions work | [docs/versions.md](docs/versions.md) |
 | Add a new type of data source | [docs/new-data-source-type.md](docs/new-data-source-type.md) |
@@ -76,11 +77,11 @@ Terminal 2 uses a script:
 dotnet run --project tests\Pbar6.Tests
 ```
 
-Words after `--` select tests by name, and `--part 1/4` runs a quarter of them. With `PBAR6_TEST_DATABASES=real` they run on an Oracle and an Elasticsearch on this computer.
+Words after `--` select tests by name, and `--part 1/4` runs a quarter of them. With `PBAR6_TEST_DATABASES=real` they run on an Oracle, an Elasticsearch and a Kafka on this computer.
 
 ## Not done yet
 
-- Kafka: writing to topics, watching the consumer lag, and the message store.
+- Kafka messages in Avro or Protobuf. Only JSON works.
 - Replacing whole records and deleting records.
 - Building a new index from zero and switching the alias.
 - The Helm chart has never been installed, and Grafana was only tested with made-up answers.

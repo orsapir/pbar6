@@ -14,7 +14,7 @@ public sealed class NewCommand(ScriptCatalog catalog, TableDescriber describer, 
 
     public static string Name => "new";
 
-    public static string Description => "Creates a script folder: pbar6 new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX, or --index INDEX --ask API/PATH, or --dataset NAME";
+    public static string Description => "Creates a script folder: pbar6 new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX (or --topic TOPIC), or --index INDEX --ask API/PATH, or --dataset NAME";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

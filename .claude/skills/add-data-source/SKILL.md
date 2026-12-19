@@ -1,6 +1,6 @@
 ---
 name: add-data-source
-description: Adds a database, Elasticsearch cluster, API, index or a whole new place such as load or production to the pbar6 settings, or changes one. Use it when someone gives connection details, when an address changes, or when a script must run on another environment.
+description: Adds a database, Elasticsearch cluster, Kafka, API, index, topic or a whole new place such as load or production to the pbar6 settings, or changes one. Use it when someone gives connection details, when an address changes, or when a script must run on another environment.
 ---
 
 # Add a data source or a place
@@ -9,6 +9,7 @@ description: Adds a database, Elasticsearch cluster, API, index or a whole new p
 2. Add one entry to `dataSources` in `config/places/PLACE.json`. The editor help is in `config/pbar6.schema.json`.
 3. For a connection with a password, write only the path of a secret file: `"secretFile": "/secrets/NAME/connection"`. Ask the person to create this file. On OpenShift it comes from a Secret, see `docs/openshift.md`.
 4. For an index, also add an entry to `indices`: `dataSource`, `readAlias`, `idField`, `names`, `schemas`, and `dateField` when scripts add documents. `docs/reindex.md` explains them.
+   For a Kafka topic, add an entry to `topics`. `docs/kafka.md` explains it.
 5. Run `pbar6 sources --on PLACE`. Every data source must answer. When its version is not supported, read `docs/versions.md`.
 6. For an index, run `pbar6 indexes NAME --on PLACE`. It must say that all documents belong where they are. When it does not, `names` or `dateField` is wrong.
 7. Run `pbar6 check --on PLACE`.

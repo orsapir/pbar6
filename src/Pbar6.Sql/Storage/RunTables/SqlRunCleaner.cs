@@ -12,7 +12,9 @@ public sealed class SqlRunCleaner(SqlDatabase database) : IRunCleaner
     public async Task<long> ForgetOldValues(long runId, CancellationToken cancellation)
     {
         await MarkAsForgotten(runId, cancellation);
-        return await DeleteInParts("PBAR6_HISTORY", "RECORD_ID", runId, cancellation) + await DeleteInParts("PBAR6_ANSWER", "QUESTION_KEY", runId, cancellation);
+        return await DeleteInParts("PBAR6_HISTORY", "RECORD_ID", runId, cancellation)
+            + await DeleteInParts("PBAR6_ANSWER", "QUESTION_KEY", runId, cancellation)
+            + await DeleteInParts("PBAR6_SENT", "RECORD_ID", runId, cancellation);
     }
 
     private Task MarkAsForgotten(long runId, CancellationToken cancellation) => database.Change(async session =>

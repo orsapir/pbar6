@@ -9,6 +9,7 @@ description: Creates a pbar6 script that fills or repairs data, such as a reflow
 2. Run `pbar6 settings` for the names of data sources and indices. Run `pbar6 list` and read a similar script in `scripts`. When an old script does the same with other data sources, add a variant to its `script.json` and stop here.
 3. Create the folder. Never write the files by hand.
    - Tables to an index: `pbar6 new NAME --table DB/TABLE --join DB/TABLE --index INDEX --owner WHO --about TEXT`
+   - Tables to a Kafka topic: the same with `--topic TOPIC` instead of `--index INDEX`. Read `docs/kafka.md` first
    - An index through APIs: `pbar6 new NAME --index INDEX --ask API/PATH --owner WHO --about TEXT`
    - A table and its index together: `pbar6 new NAME --dataset DATASET --owner WHO --about TEXT`
 4. Edit `Program.cs`: keep only the wanted fields and write the rules. Keep only the needed properties in the row records. Write `?` behind a type that can be empty.
@@ -21,4 +22,5 @@ Rules:
 - No comments in the code. Use names that explain themselves.
 - Do not compute a field from its own old value. pbar6 refuses that, because a record can be done twice.
 - Use `AllowNewFormat` only when the person says that the format should change.
+- Messages in Kafka can't be taken back. Tell the person before the first run, and ask if the consumers accept the same ID twice.
 - `Update` changes existing records. `.Upsert()` also adds missing ones. `.InsertMissing()` only adds.

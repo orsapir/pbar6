@@ -8,7 +8,7 @@ using Pbar6.Grafana;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World.Helpers;
 
-namespace Pbar6.Tests.Suites.Running;
+namespace Pbar6.Tests.Suites.Speed;
 
 public static class SpeedTests
 {
@@ -86,7 +86,7 @@ public static class SpeedTests
     private static async Task UnknownLoadMeansSlow()
     {
         var limiter = new SpeedLimiter(1_000_000);
-        var follower = new LoadFollower(new MadeUpSignals(CreateSignal(_ => throw new HttpRequestException("Grafana is down"))), new SpeedGovernor(1_000), limiter, NullLogger<LoadFollower>.Instance, new ExecutionSettings { MaxRecordsPerSecond = 1_000 });
+        var follower = new LoadFollower([new MadeUpSignals(CreateSignal(_ => throw new HttpRequestException("Grafana is down")))], new SpeedGovernor(1_000), limiter, NullLogger<LoadFollower>.Instance, new ExecutionSettings { MaxRecordsPerSecond = 1_000 });
         using var stopping = new CancellationTokenSource();
         var following = follower.Accompany(stopping.Token);
         await Task.Delay(50);

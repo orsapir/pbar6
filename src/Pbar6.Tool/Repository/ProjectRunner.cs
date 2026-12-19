@@ -39,7 +39,7 @@ public sealed class ProjectRunner(RepositoryFolder repository)
 
     private async Task<T> RunCopy<T>(string projectPath, IEnumerable<string> arguments, Func<ProcessStartInfo, Task<T>> work)
     {
-        await using var copy = new TemporaryCopy(Path.Combine(Path.GetDirectoryName(projectPath)!, OutputFolder));
+        await using var copy = await TemporaryCopy.Create(Path.Combine(Path.GetDirectoryName(projectPath)!, OutputFolder));
         return await work(DescribeDotnet([Path.Combine(copy.Path, Path.GetFileNameWithoutExtension(projectPath) + ".dll"), .. arguments]));
     }
 

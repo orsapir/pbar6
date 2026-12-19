@@ -21,6 +21,7 @@ public static class SqlStorageServices
         services.AddSingleton<IWorkerRegistry>(provider => new SqlWorkerRegistry(FindDatabase(provider)));
         services.AddSingleton<IHistoryRepository>(provider => new SqlHistoryRepository(FindDatabase(provider)));
         services.AddSingleton<IAnswerMemory>(provider => new SqlAnswerMemory(FindDatabase(provider)));
+        services.AddSingleton<ISentMessages>(provider => new SqlSentMessages(FindDatabase(provider)));
         services.AddSingleton<IRunCleaner>(provider => new SqlRunCleaner(FindDatabase(provider)));
         return services.AddSingleton<TaskStorage>();
     }

@@ -6,6 +6,7 @@ using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
 using Pbar6.TestData.Apis;
 using Pbar6.TestData.Orders;
+using Pbar6.TestData.Topics;
 
 namespace Pbar6.LaptopServer;
 
@@ -16,6 +17,8 @@ public sealed class ServeCommand(IPlayground playground, CommandArguments argume
     private const int ArchiveShare = 10;
     private const int DefaultOrderCount = 100_000;
     private const string ReindexPath = "/playground/reindex";
+    private const string OrderTopic = "orders.events";
+    private const int MostEvents = 2_000;
     private const string LosePath = "/playground/lose";
 
     public static string Name => "serve";
@@ -27,6 +30,9 @@ public sealed class ServeCommand(IPlayground playground, CommandArguments argume
         var orderCount = arguments.FindWord(0) is { } text ? int.Parse(text) : DefaultOrderCount;
         var indices = await Fill("orders", "", orderCount, Seed, cancellation);
         await Fill("archive", "archive-", Math.Max(1, orderCount / ArchiveShare), Seed + 1, cancellation);
+
+        var orderEvents = await playground.CreateEmptyTopic(OrderTopic);
+        await OrderEvents.Send(orderEvents.Address, orderEvents.Topic, MadeUpData.CreateOrders(Math.Min(orderCount, MostEvents), Seed));
 
         using var apis = new LocalHttpServer(ApiPort, (path, body) => Answer(indices, path, body));
         apis.Start();

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Pbar6.Core.Databases.Fields.Inspecting;
-using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Formats;
 using Pbar6.Core.Problems;
@@ -34,6 +34,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
         await fields.EnsureUsable(cancellation);
+        foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) await target.EnsureUsable(cancellation);
         var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(records, cancellation) : KeyRange.Everything;
         var plan = await script.Source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
         if (plan.RecordCount == 0) throw new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.");
@@ -59,19 +60,15 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     private async Task<FormatProfile> LearnFormatsFromSamples(SourcePlan plan, CancellationToken cancellation)
     {
-        var profile = new FormatProfile();
+        var teacher = new FormatTeacher(script);
         var recordsToRepeat = script.Computation.MostSampleRecords;
         await foreach (var sample in new SourceSampler(script.Source, settings).ReadFromEverywhere(plan, SampleRecords, cancellation))
         {
             await EnsureSafeToRepeat(sample.Take(recordsToRepeat).ToList(), cancellation);
             recordsToRepeat = Math.Max(0, recordsToRepeat - sample.Count);
-            foreach (var target in script.Targets)
-            {
-                var stored = await target.ReadByIds(sample.Select(record => record.Id).ToList(), FieldSelection.WholeRecord, cancellation);
-                profile.Learn(target.Name, stored.Values.Select(record => record.Fields));
-            }
+            await teacher.LearnFromStored(sample.Select(record => record.Id).ToList(), cancellation);
         }
-        return profile;
+        return await teacher.Finish(cancellation);
     }
 
     private async Task EnsureSafeToRepeat(IReadOnlyList<SourceRecord> sample, CancellationToken cancellation)

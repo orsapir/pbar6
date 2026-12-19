@@ -5,6 +5,7 @@ using Pbar6.Laptop.ElasticsearchStandIn.Faults;
 using Pbar6.Laptop.Sqlite;
 using Pbar6.Sql.Access;
 using Pbar6.TestData.Indices;
+using Pbar6.TestData.Topics;
 
 namespace Pbar6.LaptopServer.Playgrounds;
 
@@ -12,9 +13,11 @@ public sealed class LaptopPlayground : IPlayground
 {
     private const int SearchPort = 9201;
     private const string Folder = "laptop-data";
+    private const string KafkaAddressFile = "kafka-address";
 
     private readonly DocumentStore documents = new();
     private readonly LocalHttpServer search;
+    private readonly SmallBroker broker = new();
 
     public LaptopPlayground()
     {
@@ -22,7 +25,7 @@ public sealed class LaptopPlayground : IPlayground
         search.Start();
     }
 
-    public string Description => $"a SQLite file in {Folder} and a stand-in for Elasticsearch on port {SearchPort}";
+    public string Description => $"a SQLite file in {Folder} and a stand-in for Elasticsearch on port {SearchPort}, and a small Kafka in memory";
 
     public Task<SqlDatabase> CreateEmptyDatabase(string name)
     {
@@ -33,5 +36,15 @@ public sealed class LaptopPlayground : IPlayground
 
     public Task<IOrderIndex> CreateEmptyIndex(string prefix) => Task.FromResult<IOrderIndex>(new StandInOrderIndex(documents, prefix));
 
-    public void Dispose() => search.Dispose();
+    public async Task<(string Address, string Topic)> CreateEmptyTopic(string topic)
+    {
+        await File.WriteAllTextAsync(Path.Combine(Folder, KafkaAddressFile), broker.Address);
+        return (broker.Address, topic);
+    }
+
+    public void Dispose()
+    {
+        broker.Dispose();
+        search.Dispose();
+    }
 }

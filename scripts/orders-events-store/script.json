@@ -1,0 +1,4 @@
+{
+  "description": "Keeps the messages of order-events in a table, longer than Kafka does",
+  "owner": "platform team"
+}

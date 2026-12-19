@@ -1,0 +1,16 @@
+{{- if eq .Values.mode "store" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "pbar6.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.pods }}
+  selector:
+    matchLabels: {{- include "pbar6.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "pbar6.labels" . | nindent 8 }}
+    spec:
+      {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "capture") .Values.arguments)) | nindent 6 }}
+{{- end }}

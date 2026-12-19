@@ -209,6 +209,111 @@
         "additionalProperties": false
       }
     },
+    "topics": {
+      "description": "Kafka topics by the name that scripts use",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "dataSource": {
+            "description": "Name of the Kafka data source",
+            "type": "string"
+          },
+          "topic": {
+            "description": "The real name of the topic",
+            "type": "string"
+          },
+          "keyField": {
+            "description": "The message field that is the Kafka key, such as customerId. Without it, the key is the record ID",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idField": {
+            "description": "The message field that holds the record ID. Without it, the Kafka key is the record ID. Only the message store needs it",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partitioner": {
+            "description": "How a key chooses its partition: murmur2 for Java and Flink, crc32 for C#, or unchecked. Without it, pbar6 finds out from the newest messages",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fieldNames": {
+            "description": "How field names are written in messages: camelCase, snake_case or PascalCase",
+            "type": "string"
+          },
+          "consumers": {
+            "description": "Consumer groups that must not fall behind. Runs that send to this topic slow down for them",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "slowDownAbove": {
+                  "description": "Runs get slower when this group has more unread messages than this",
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)$"
+                },
+                "stopAbove": {
+                  "description": "Runs pause when this group has more unread messages than this",
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "store": {
+            "description": "A table that keeps the messages longer than Kafka does",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "dataSource": {
+                "description": "Name of the SQL data source that holds the table",
+                "type": "string"
+              },
+              "table": {
+                "description": "The table. pbar6 creates it. It must not be a table of somebody else",
+                "type": "string"
+              },
+              "keepDays": {
+                "description": "Messages are deleted after this many days",
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)$"
+              }
+            },
+            "required": [
+              "dataSource",
+              "table"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "dataSource",
+          "topic"
+        ],
+        "additionalProperties": false
+      }
+    },
     "datasets": {
       "description": "A table and its index under one name, for scripts that change both with Reflow.Table",
       "type": "object",

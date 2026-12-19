@@ -12,4 +12,5 @@ public sealed record TaskStorage(
     IWorkerRegistry Workers,
     IHistoryRepository Histories,
     IAnswerMemory Answers,
+    ISentMessages SentMessages,
     IRunCleaner Cleaner);

@@ -10,4 +10,6 @@ public interface IPlayground : IDisposable
     Task<SqlDatabase> CreateEmptyDatabase(string name);
 
     Task<IOrderIndex> CreateEmptyIndex(string prefix);
+
+    Task<(string Address, string Topic)> CreateEmptyTopic(string topic);
 }

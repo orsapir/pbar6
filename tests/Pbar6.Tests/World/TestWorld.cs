@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
+using Pbar6.Core.Execution.Load;
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
@@ -103,8 +104,8 @@ public sealed class TestWorld : IAsyncDisposable
         return new ElasticsearchIndex(Search, Index.ReadAlias, new IndexFamilyReader(Search, Index.ReadAlias, naming), knownSchemas, follower, new SamePlaceForAll(Search, Index.ReadAlias, null));
     }
 
-    public ReflowEngine CreateEngine(AssembledScript script) =>
-        TestServices.CreateForRun(script, databases.Orders, QuickSettings, new SilentObserver()).GetRequiredService<ReflowEngine>();
+    public ReflowEngine CreateEngine(AssembledScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null, ILoadSignals? load = null) =>
+        TestServices.CreateForRun(script, databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver(), load).GetRequiredService<ReflowEngine>();
 
     public ReflowEngine CreateEngine(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
         CreateServices(script, settings, observer).GetRequiredService<ReflowEngine>();

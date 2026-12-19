@@ -106,7 +106,7 @@ public static class CrashTests
         await RestartUntilRunEnds(world, script with { Computation = new KillsProcessOnRecord(script.Computation, "250") }, run, new Random(1), 0, 0);
         var report = await world.ReportOn(run);
         Expect.Equal(RunState.NeedsDecision, report.Run.State, "state");
-        Expect.Equal("250", report.FirstItems.Single().RecordId, "record");
+        Expect.Equal("250", string.Join(", ", report.FirstItems.Select(item => item.RecordId == "250" ? item.RecordId : $"{item.RecordId} ({item.Reason})")), "records put aside");
         await Verify.EveryOrderIs(world, order => order.OrderId == 250 ? order : Verify.WithCountry(order));
     }
 }

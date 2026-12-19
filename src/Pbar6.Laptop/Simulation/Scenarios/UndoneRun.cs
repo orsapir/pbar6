@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Values;
 
 namespace Pbar6.Laptop.Simulation.Scenarios;
@@ -16,6 +17,6 @@ public sealed class UndoneRun : IScenario
                         from record in target.Value
                         where !JsonValues.AreSame(record.Value, world.Targets[target.Key].Find(record.Key)?.Fields)
                         select $"record {record.Key} in {target.Key} is not as before").ToList();
-        return ScenarioResult.From(problems, "Every record is as before");
+        return ScenarioResult.From(problems, sample.Script.Targets.Any(target => target is ISendOnlyTarget) ? "Every stored record is as before. Messages can't be taken back" : "Every record is as before");
     }
 }

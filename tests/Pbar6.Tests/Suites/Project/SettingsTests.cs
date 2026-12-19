@@ -63,7 +63,7 @@ public static class SettingsTests
 
     private static Task TypesAreFound()
     {
-        var types = new ServiceCollection().AddDataSourceTypes().BuildServiceProvider().GetServices<IDataSourceType>().Select(type => type.Name).ToHashSet();
+        var types = new ServiceCollection().AddLogging().AddDataSourceTypes().BuildServiceProvider().GetServices<IDataSourceType>().Select(type => type.Name).ToHashSet();
         Expect.That(types.IsSupersetOf(["oracle", "elasticsearch", "api", "sqlite", "files"]), $"all types, but there is {string.Join(", ", types)}");
         return Task.CompletedTask;
     }
@@ -77,7 +77,7 @@ public static class SettingsTests
         Expect.Equal("orders-db=archive-db", direct.Name, "name of a direct replacement");
         Expect.Equal(null, VariantChoice.Read(new CommandArguments(["run"]), script).Name, "name without a variant");
         using var folder = new SettingsFolder(Shared, Laptop);
-        var catalog = new DataSourceCatalog(folder.Load().Settings, variant.Names, new ServiceCollection().AddDataSourceTypes().BuildServiceProvider().GetServices<IDataSourceType>());
+        var catalog = new DataSourceCatalog(folder.Load().Settings, variant.Names, new ServiceCollection().AddLogging().AddDataSourceTypes().BuildServiceProvider().GetServices<IDataSourceType>());
         catalog.Connect<SqlDatabase>("orders-db");
         Expect.Equal("archive-db", catalog.UsedNames.Single(), "data source that was really used");
         return Task.CompletedTask;

@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Writing;
 
@@ -9,8 +10,12 @@ public class MemoryTarget(string name, MemoryRecords records, ITargetValueFormat
 
     public ITargetValueFormat ValueFormat => valueFormat;
 
-    public static IRecordTarget CreateLike(IRecordTarget target, MemoryRecords records) =>
-        target is ISourceBoundTarget ? new MemorySourceTarget(target.Name, records, target.ValueFormat) : new MemoryTarget(target.Name, records, target.ValueFormat);
+    public static IRecordTarget CreateLike(IRecordTarget target, MemoryRecords records, IReadOnlyList<JsonObject> examples) => target switch
+    {
+        ISourceBoundTarget => new MemorySourceTarget(target.Name, records, target.ValueFormat),
+        ISendOnlyTarget => new SendOnlyTarget(new MemoryTopic(target.Name, records, target.ValueFormat, examples)),
+        _ => new MemoryTarget(target.Name, records, target.ValueFormat),
+    };
 
     public Task<IReadOnlyDictionary<string, StoredRecord>> ReadByIds(IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation) =>
         Task.FromResult<IReadOnlyDictionary<string, StoredRecord>>((from id in ids let record = records.Find(id) where record is not null select new StoredRecord(id, record.Value.Fields, record.Value.Version)).ToDictionary(record => record.Id));

@@ -22,6 +22,7 @@ public sealed class SqlStorageSchema(SqlDatabase database) : IStorageSchema
         yield return ("PBAR6_ATTENTION", $"RUN_ID {number} not null, RECORD_ID {shortText} not null, ITEM_STATE {shortText} not null, REASON {longText} not null, ACCEPTED_BY {shortText}, REMARK {longText}, primary key (RUN_ID, RECORD_ID)");
         yield return ("PBAR6_HISTORY", $"RUN_ID {number} not null, TARGET {shortText} not null, RECORD_ID {shortText} not null, ADDED_BY_RUN {number} not null, FIELDS {longText} not null, primary key (RUN_ID, TARGET, RECORD_ID)");
         yield return ("PBAR6_ANSWER", $"RUN_ID {number} not null, API {shortText} not null, QUESTION_KEY {shortText} not null, ANSWER {longText} not null, primary key (RUN_ID, API, QUESTION_KEY)");
+        yield return ("PBAR6_SENT", $"RUN_ID {number} not null, TOPIC {shortText} not null, RECORD_ID {shortText} not null, BODY {longText} not null, PLACE {shortText} not null, primary key (RUN_ID, TOPIC, RECORD_ID)");
         yield return ("PBAR6_WORKER", $"RUN_ID {number} not null, WORKER {shortText} not null, SEEN_AT {number} not null, primary key (RUN_ID, WORKER)");
     }
 }

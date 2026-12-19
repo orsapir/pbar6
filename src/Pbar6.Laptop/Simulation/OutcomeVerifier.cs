@@ -1,4 +1,5 @@
 using Pbar6.Core.Checking;
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Scripts.Wishes;
 using Pbar6.Core.Values;
@@ -17,7 +18,11 @@ public static class OutcomeVerifier
             var writtenFields = world.Script.Computation.ListWrittenFields(target.Name).ToHashSet();
             foreach (var wish in wishes)
             {
-                if (world.Targets[target.Name].Find(wish.Id) is not { } stored) continue;
+                if (world.Targets[target.Name].Find(wish.Id) is not { } stored)
+                {
+                    if (target is ISendOnlyTarget && wish is WantedRecord) problems.Add($"record {wish.Id} was not sent to {target.Name}");
+                    continue;
+                }
                 if (wish is WantedRecord wanted) problems.AddRange(FindWrongValues(target.Name, wish.Id, wanted.FieldsByTarget[target.Name], stored.Fields, target.ValueFormat.AsStored));
                 if (changedByOthers?.Contains(wish.Id) != true && sample.StoredByTarget[target.Name].TryGetValue(wish.Id, out var before)) problems.AddRange(FindTouchedFields(target.Name, wish.Id, before, stored.Fields, writtenFields));
             }

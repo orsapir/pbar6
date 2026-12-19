@@ -1,9 +1,13 @@
 <Solution>
   <Folder Name="/scripts/">
     <Project Path="scripts/orders-apis/orders-apis.csproj" />
+    <Project Path="scripts/orders-country/orders-country.csproj" />
     <Project Path="scripts/orders-details/orders-details.csproj" />
+    <Project Path="scripts/orders-events-store/orders-events-store.csproj" />
+    <Project Path="scripts/orders-events/orders-events.csproj" />
     <Project Path="scripts/orders-hermetic/orders-hermetic.csproj" />
     <Project Path="scripts/orders-missing/orders-missing.csproj" />
+    <Project Path="scripts/orders-risk/orders-risk.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Pbar6.Core/Pbar6.Core.csproj" />
@@ -11,6 +15,7 @@
     <Project Path="src/Pbar6.Files/Pbar6.Files.csproj" />
     <Project Path="src/Pbar6.Grafana/Pbar6.Grafana.csproj" />
     <Project Path="src/Pbar6.Hermetic/Pbar6.Hermetic.csproj" />
+    <Project Path="src/Pbar6.Kafka/Pbar6.Kafka.csproj" />
     <Project Path="src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
     <Project Path="src/Pbar6.LaptopServer/Pbar6.LaptopServer.csproj" />
     <Project Path="src/Pbar6.Oracle/Pbar6.Oracle.csproj" />

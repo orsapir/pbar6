@@ -22,6 +22,8 @@ public sealed class Flow<TRow>(FlowDefinition<TRow> definition) : FlowBuilder<TR
     public Flow<TRow> Set<TValue>(Expression<Func<TRow, TValue>> property, Func<TRow, TValue> value) =>
         AddRule(FieldRule<TRow>.ForProperty(property, (row, _) => value(row)));
 
+    public Flow<TRow> Send<TResult>(ITargetReference topic, Func<TRow, TResult> message) where TResult : class => Update(topic, message);
+
     public Flow<TRow> Update<TResult>(ITargetReference target, Func<TRow, TResult> fields) where TResult : class =>
         AddRule(target, FieldRule<TRow>.ForEveryPropertyOf((row, _) => fields(row)));
 }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Pbar6.Core.Problems;
 using Pbar6.Scripting.Configuration.Data;
+using Pbar6.Scripting.Configuration.Data.Topics;
 
 namespace Pbar6.Scripting.Configuration;
 
@@ -17,6 +18,9 @@ public sealed record PlatformSettings
 
     [Description("Elasticsearch indices by the name that scripts use")]
     public IReadOnlyDictionary<string, IndexSettings> Indices { get; init; } = new Dictionary<string, IndexSettings>();
+
+    [Description("Kafka topics by the name that scripts use")]
+    public IReadOnlyDictionary<string, TopicSettings> Topics { get; init; } = new Dictionary<string, TopicSettings>();
 
     [Description("A table and its index under one name, for scripts that change both with Reflow.Table")]
     public IReadOnlyDictionary<string, DatasetSettings> Datasets { get; init; } = new Dictionary<string, DatasetSettings>();
@@ -35,6 +39,8 @@ public sealed record PlatformSettings
     public DatasetSettings FindDataset(string name) => Find(Datasets, name, "dataset");
 
     public IndexSettings FindIndex(string name) => Find(Indices, name, "index");
+
+    public TopicSettings FindTopic(string name) => Find(Topics, name, "topic");
 
     private static T Find<T>(IReadOnlyDictionary<string, T> entries, string name, string kind) =>
         entries.TryGetValue(name, out var entry)

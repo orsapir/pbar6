@@ -30,6 +30,8 @@ public sealed class Flow<TRow, TFirst>(FlowDefinition<TRow> definition) : FlowBu
     public Flow<TRow, TFirst> Set<TValue>(Expression<Func<TRow, TValue>> property, Func<TRow, TFirst, TValue> value) =>
         AddRule(FieldRule<TRow>.ForProperty(property, (row, joined) => value(row, (TFirst)joined[0])));
 
+    public Flow<TRow, TFirst> Send<TResult>(ITargetReference topic, Func<TRow, TFirst, TResult> message) where TResult : class => Update(topic, message);
+
     public Flow<TRow, TFirst> Update<TResult>(ITargetReference target, Func<TRow, TFirst, TResult> fields) where TResult : class =>
         AddRule(target, FieldRule<TRow>.ForEveryPropertyOf((row, joined) => fields(row, (TFirst)joined[0])));
 }

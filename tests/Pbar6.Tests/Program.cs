@@ -7,11 +7,13 @@ using Pbar6.Tests.Suites.Project;
 using Pbar6.Tests.Suites.Running;
 using Pbar6.Tests.Suites.Schemas;
 using Pbar6.Tests.Suites.Sources;
+using Pbar6.Tests.Suites.Speed;
+using Pbar6.Tests.Suites.Topics;
 
 IReadOnlyList<TestCase>[] suites =
 [
-    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, IndexNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
-    RehearsalTests.All, ReindexTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, CrashTests.All, KilledProcessTests.All, ArchitectureTests.All,
+    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, SendingTests.All, ConsumerTests.All, MessageStoreTests.All, IndexNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, ManyPodsTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
+    RehearsalTests.All, ReindexTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, CrashTests.All, KilledProcessTests.All, KilledStoreTests.All, ArchitectureTests.All,
 ];
 using var loggers = LoggerFactory.Create(logging => logging.AddPbar6Logging(new LoggingSettings()));
 return await new TestRunner(loggers.CreateLogger<TestRunner>()).Run(TestSelection.Choose(suites.SelectMany(suite => suite).ToList(), args));

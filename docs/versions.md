@@ -11,7 +11,7 @@ You do not have to know your versions. This asks every server:
 | Oracle | 19c and newer | 23.26 | 11.2 to 18c need an older driver, see below |
 | Elasticsearch | 7.0 and newer | 9.5.8 | 6 and older do not work, because they want a type in every request |
 | OpenSearch | Should work, because it comes from Elasticsearch 7.10 | Not tested | |
-| Kafka | Not built yet | | |
+| Kafka | 0.11 and newer should work | 2.8.2 | |
 
 pbar6 reads the version of Elasticsearch and leaves out options that an old server does not know.
 

@@ -24,7 +24,6 @@ public static class ExecutionServices
     public static IServiceCollection AddRunExecution(this IServiceCollection services)
     {
         services.TryAddSingleton<IExecutionObserver, SilentObserver>();
-        services.TryAddSingleton<ILoadSignals, NoLoadSignals>();
         services.AddSingleton<Backoff>();
         services.AddSingleton<RetryPolicy>();
         services.AddSingleton<ReadBackChecker>();

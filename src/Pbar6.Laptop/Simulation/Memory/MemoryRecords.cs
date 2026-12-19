@@ -34,6 +34,11 @@ public sealed class MemoryRecords
         }
     }
 
+    public void Put(string id, JsonObject fields)
+    {
+        lock (synchronization) TryPut(id, fields, records.TryGetValue(id, out var record) ? record.Version : null);
+    }
+
     public bool TryRemove(string id, long expectedVersion)
     {
         lock (synchronization) return HasVersion(id, expectedVersion) && records.Remove(id);

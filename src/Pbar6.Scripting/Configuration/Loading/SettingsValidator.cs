@@ -25,6 +25,12 @@ public static class SettingsValidator
             if (!settings.DataSources.ContainsKey(dataset.DataSource)) yield return $"the dataset '{name}' names the data source '{dataset.DataSource}', which does not exist";
             if (dataset.Index is { } index && !settings.Indices.ContainsKey(index)) yield return $"the dataset '{name}' names the index '{index}', which does not exist";
         }
+        foreach (var (name, topic) in settings.Topics)
+        {
+            if (!settings.DataSources.ContainsKey(topic.DataSource)) yield return $"the topic '{name}' names the data source '{topic.DataSource}', which does not exist";
+            if (topic.Store is { } store && !settings.DataSources.ContainsKey(store.DataSource)) yield return $"the store of the topic '{name}' names the data source '{store.DataSource}', which does not exist";
+            if (topic.Consumers.Count > 0 && settings.Execution.MaxRecordsPerSecond is null) yield return $"the topic '{name}' has 'consumers', so execution needs maxRecordsPerSecond as the highest speed";
+        }
         if (settings.DataSources.Values.Any(source => source.Load is not null) && settings.Execution.MaxRecordsPerSecond is null)
             yield return "a data source has 'load', so execution needs maxRecordsPerSecond as the highest speed";
     }

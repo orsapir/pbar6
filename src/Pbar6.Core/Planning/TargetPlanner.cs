@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Histories;
 using Pbar6.Core.Records.Writing;
@@ -14,6 +15,7 @@ public sealed class TargetPlanner(ReflowScript script)
     public TargetPlan PlanMissingRecord(IRecordTarget target, WantedRecord? wanted, RecordHistory? history)
     {
         if (wanted is null) return TargetPlan.NothingToDo;
+        if (target is ISendOnlyTarget) return new TargetPlan(RecordChange.Add(wanted.Id, AsStored(target, wanted.FieldsByTarget[target.Name])));
         if (mode != WriteMode.UpdateExisting && target is ISourceBoundTarget) return TargetPlan.NothingToDo;
         if (mode == WriteMode.UpdateExisting) return new TargetPlan(RecordIsMissing: wanted.FieldsByTarget[target.Name].Count > 0);
 
@@ -23,6 +25,8 @@ public sealed class TargetPlanner(ReflowScript script)
 
     public TargetPlan PlanExistingRecord(IRecordTarget target, WantedRecord? wanted, StoredRecord seen, RecordHistory? history)
     {
+        if (target is ISendOnlyTarget) return wanted is null ? TargetPlan.NothingToDo : PlanNewerMessage(AsStored(target, wanted.FieldsByTarget[target.Name]), seen);
+
         var isOurAddition = history?.StillHoldsWhatTheRunAdded(seen.Fields) == true;
         if (wanted is null && isOurAddition) return new TargetPlan(RecordChange.Remove(seen));
 
@@ -34,6 +38,13 @@ public sealed class TargetPlanner(ReflowScript script)
 
         var change = RecordChange.Update(seen, newValues, fieldsToDrop);
         return new TargetPlan(change.ChangesNothing ? null : change, updatedHistory, WrittenByThisRun: history is not null && HoldsPlannedValue(history, wantedFields, seen.Fields));
+    }
+
+    private static TargetPlan PlanNewerMessage(JsonObject wantedBody, StoredRecord sent)
+    {
+        var fieldsToDrop = sent.Fields.Select(field => field.Key).Where(name => !wantedBody.ContainsKey(name)).ToList();
+        var change = RecordChange.Update(sent, FindNewValues(wantedBody, sent.Fields), fieldsToDrop);
+        return new TargetPlan(change.ChangesNothing ? null : change, WrittenByThisRun: true);
     }
 
     private JsonObject SelectWantedFields(string target, WantedRecord? wanted, bool isOurAddition)

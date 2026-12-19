@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" Version="$(KafkaClientVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Scripting\Pbar6.Scripting.csproj" />
+  </ItemGroup>
+</Project>

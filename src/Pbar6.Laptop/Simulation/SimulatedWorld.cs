@@ -35,7 +35,7 @@ public sealed class SimulatedWorld : IAsyncDisposable
         Script = sample.Script with
         {
             Source = new MemorySource(Source),
-            Targets = sample.Script.Targets.Select(target => MemoryTarget.CreateLike(target, Targets[target.Name])).ToList(),
+            Targets = sample.Script.Targets.Select(target => MemoryTarget.CreateLike(target, Targets[target.Name], sample.ExamplesByTopic.GetValueOrDefault(target.Name, []))).ToList(),
         };
         Storage = StartProcess(new SilentObserver()).GetRequiredService<TaskStorage>();
     }

@@ -1,5 +1,4 @@
 using Pbar6.Core.Databases.Fields.Inspecting;
-using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Execution.Steps.Reading;
@@ -45,10 +44,8 @@ public sealed class Rehearsal(AssembledScript assembled, FieldInspector fields, 
 
     private async Task<FormatProfile> LearnFormats(IReadOnlyList<IReadOnlyList<SourceRecord>> pages, CancellationToken cancellation)
     {
-        var profile = new FormatProfile();
-        foreach (var page in pages)
-            foreach (var target in script.Targets)
-                profile.Learn(target.Name, (await target.ReadByIds(page.Select(record => record.Id).ToList(), FieldSelection.WholeRecord, cancellation)).Values.Select(record => record.Fields));
-        return profile;
+        var teacher = new FormatTeacher(script);
+        foreach (var page in pages) await teacher.LearnFromStored(page.Select(record => record.Id).ToList(), cancellation);
+        return await teacher.Finish(cancellation);
     }
 }

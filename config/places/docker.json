@@ -26,6 +26,10 @@
       "type": "api",
       "connection": "http://localhost:9202",
       "maxParallelCalls": 20
+    },
+    "kafka": {
+      "type": "kafka",
+      "connection": "localhost:9092"
     }
   },
   "indices": {
@@ -71,6 +75,17 @@
           "country": "geo.country",
           "kind": "channel"
         }
+      }
+    }
+  },
+  "topics": {
+    "order-events": {
+      "dataSource": "kafka",
+      "topic": "demo.orders.events",
+      "store": {
+        "dataSource": "orders-db",
+        "table": "ORDER_EVENTS_LOG",
+        "keepDays": 14
       }
     }
   }

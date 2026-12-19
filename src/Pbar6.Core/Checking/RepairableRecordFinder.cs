@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Histories;
 using Pbar6.Core.Scripts;
@@ -12,8 +13,10 @@ public sealed class RepairableRecordFinder(ReflowScript script)
         var repairable = differences.Select(difference => difference.RecordId).ToHashSet();
         foreach (var group in differences.GroupBy(difference => difference.Target))
         {
+            var target = script.Targets.Single(candidate => candidate.Name == group.Key);
+            if (target is ISendOnlyTarget) continue;
             var ids = group.Select(difference => difference.RecordId).Distinct().ToList();
-            var stored = await script.Targets.Single(target => target.Name == group.Key).ReadByIds(ids, FieldSelection.WholeRecord, cancellation);
+            var stored = await target.ReadByIds(ids, FieldSelection.WholeRecord, cancellation);
             repairable.ExceptWith(ids.Where(id => !stored.TryGetValue(id, out var record)
                 || !historyByPosition.TryGetValue(new HistoryPosition(group.Key, id), out var history)
                 || history.AddedByRun

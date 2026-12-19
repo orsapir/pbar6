@@ -23,11 +23,10 @@ public sealed class SqlChunkQueue(SqlDatabase database) : IChunkQueue
         return chunks;
     }, cancellation);
 
-    public Task<int> CountStart(Chunk chunk, CancellationToken cancellation) => database.Change(async session =>
-    {
-        await ChunkFence.UpdateOwnChunk(session, chunk, "STARTS = STARTS + 1");
-        return (int)await session.ReadNumber($"select STARTS from PBAR6_CHUNK where {ChunkFence.Condition}", ChunkFence.Arguments(chunk));
-    }, cancellation);
+    public Task<int> ReadStarts(Chunk chunk, CancellationToken cancellation) => database.Query(async session =>
+        (int)await session.ReadNumber($"select STARTS from PBAR6_CHUNK where {ChunkFence.Condition}", ChunkFence.Arguments(chunk)), cancellation);
+
+    public Task CountStart(Chunk chunk, CancellationToken cancellation) => database.Change(session => ChunkFence.UpdateOwnChunk(session, chunk, "STARTS = STARTS + 1"), cancellation);
 
     public Task<bool> SaveProgress(Chunk chunk, StepProgress progress, int attempts, CancellationToken cancellation) => database.Change(async session =>
     {

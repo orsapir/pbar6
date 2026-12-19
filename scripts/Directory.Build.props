@@ -10,12 +10,15 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Hermetic/Pbar6.Hermetic.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Files/Pbar6.Files.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Kafka/Pbar6.Kafka.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Pbar6.Scripting" />
     <Using Include="Pbar6.Hermetic" />
     <Using Include="Pbar6.Scripting.Connections" Static="true" />
     <Using Include="Pbar6.Files.FileConnections" Static="true" />
+    <Using Include="Pbar6.Kafka.KafkaConnections" Static="true" />
+    <Using Include="Pbar6.Kafka.Storing" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="script.json" CopyToOutputDirectory="PreserveNewest" />

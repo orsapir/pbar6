@@ -6,6 +6,7 @@ using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Data;
+using Pbar6.Scripting.Configuration.Data.Topics;
 using Pbar6.Scripting.DataSources;
 
 namespace Pbar6.Scripting.Assembling;
@@ -17,6 +18,8 @@ public sealed class PlatformConnections(PlatformSettings settings, SourceNames n
     public DatasetSettings FindDataset(string name) => settings.FindDataset(names.Resolve(name));
 
     public IndexSettings FindIndex(string name) => settings.FindIndex(names.Resolve(name));
+
+    public TopicSettings FindTopic(string name) => settings.FindTopic(names.Resolve(name));
 
     public ElasticsearchIndex ConnectIndex(string name)
     {

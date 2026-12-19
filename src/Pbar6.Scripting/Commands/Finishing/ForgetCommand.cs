@@ -15,6 +15,7 @@ public sealed class ForgetCommand(RunFinder finder, TaskStorage storage, IComman
     public async Task<int> Execute(CancellationToken cancellation)
     {
         if (finder.RunName is null) throw new UserDecisionNeededException("Name the run, so the wrong one is not forgotten: forget --name RUN");
+        await storage.Schema.EnsureCreated(cancellation);
         var run = await finder.Find(cancellation);
         var deleted = await storage.Cleaner.ForgetOldValues(run.Id, cancellation);
         output.Show($"Deleted {deleted:N0} saved values of {run.Name}. This run can't be undone any more.");

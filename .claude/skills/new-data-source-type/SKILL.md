@@ -1,6 +1,6 @@
 ---
 name: new-data-source-type
-description: Adds a new type of data source to pbar6, such as Iceberg, PostgreSQL, MongoDB, S3 or Kafka, so that scripts and checks can use it. Use it when someone wants pbar6 to work with a kind of database, file or service that `pbar6 sources --types` does not list. For another server of a type that exists already, use add-data-source.
+description: Adds a new type of data source to pbar6, such as Iceberg, PostgreSQL, MongoDB, S3 or RabbitMQ, so that scripts and checks can use it. Use it when someone wants pbar6 to work with a kind of database, file or service that `pbar6 sources --types` does not list. For another server of a type that exists already, use add-data-source.
 ---
 
 # Add a new type of data source
@@ -14,6 +14,7 @@ A new type is one new project. Nothing that exists has to change, except three l
    | --- | --- | --- |
    | List all records in the order of their IDs | `IRecordSource` | `src/Pbar6.Files/FileRecordSource.cs` |
    | Only answer a question for an ID | `IRecordReader` | `src/Pbar6.Scripting/Apis/ApiRecordReader.cs` |
+   | Only receive messages | `IMessageTopic` | `src/Pbar6.Kafka/Topics/KafkaTopic.cs` |
    | Be changed by scripts | `IRecordTarget` too | `src/Pbar6.Sql/Tables/SqlRecordTarget.cs` |
    | Understand SQL | Nothing of these. Extend `SqlDialect` | all of `src/Pbar6.Oracle` |
 

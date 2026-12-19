@@ -7,9 +7,26 @@ public sealed class TemporaryCopy : IAsyncDisposable
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("pbar6-");
 
-    public TemporaryCopy(string original) => CopyFolder(new DirectoryInfo(original), folder);
+    private TemporaryCopy()
+    {
+    }
 
     public string Path => folder.FullName;
+
+    public static async Task<TemporaryCopy> Create(string original)
+    {
+        var copy = new TemporaryCopy();
+        try
+        {
+            CopyFolder(new DirectoryInfo(original), copy.folder);
+            return copy;
+        }
+        catch
+        {
+            await copy.DisposeAsync();
+            throw;
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

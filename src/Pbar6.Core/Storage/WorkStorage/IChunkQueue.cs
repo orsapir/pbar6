@@ -7,7 +7,9 @@ public interface IChunkQueue
 {
     Task<IReadOnlyList<Chunk>> Claim(RunInfo run, string worker, int count, TimeSpan lease, CancellationToken cancellation);
 
-    Task<int> CountStart(Chunk chunk, CancellationToken cancellation);
+    Task<int> ReadStarts(Chunk chunk, CancellationToken cancellation);
+
+    Task CountStart(Chunk chunk, CancellationToken cancellation);
 
     Task<bool> SaveProgress(Chunk chunk, StepProgress progress, int attempts, CancellationToken cancellation);
 

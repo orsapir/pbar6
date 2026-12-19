@@ -23,6 +23,8 @@ Finished examples are `scripts/orders-details` and `scripts/orders-apis`.
 | `Database("orders-db").Table<Order>("ORDERS")` | A table |
 | `Index<Order>("orders")` | An index, with a record for the fields that you use |
 | `Index("orders")` | An index, as whole documents |
+| `Topic("order-events")` | A Kafka topic, with `.Send`. See [kafka.md](kafka.md) |
+| `Topic("order-events").Stored<Order>()` | The newest stored message of each record |
 | `File<Order>("exports", "orders.jsonl")` | A file with one JSON record in each line |
 | `Api("risk").Post<RiskAnswer>("/score")` | Asks an API about each record, with `.Ask` |
 | `Api("crm").Get<Customer>("/customers/{id}")` | Reads one record by its ID, with `.Join` |
