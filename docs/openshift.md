@@ -75,7 +75,7 @@ Everything that your cluster wants from each pod goes into `company/openshift.ya
 pbar6 never adds or removes pods. The number of pods stays as you set it, and the pods themselves work more or less. So it needs no autoscaler and no extra rights in the cluster.
 
 ```json
-"execution": { "maxRecordsPerSecond": 5000 },
+"execution": { "maxRecordsPerSecond": 100000 },
 "dataSources": {
   "orders-db": {
     "type": "oracle",
@@ -91,7 +91,7 @@ pbar6 never adds or removes pods. The number of pods stays as you set it, and th
 
 | The database is | All pods together |
 | --- | --- |
-| calm | get a fixed step faster: 5% of the highest speed, here 250, up to 5,000 records per second |
+| calm | get a fixed step faster: 5% of the highest speed, here 5,000, up to 100,000 records per second |
 | above 70 | go at half the speed. If it is still above 70 two checks later, half again |
 | above 85 | stand still. They stay alive, and go on by themselves at half the earlier speed when it is below 70 again |
 | unknown, because Grafana does not answer | work at a tenth of the highest speed at most. If they were standing still, they wait until Grafana answers |
