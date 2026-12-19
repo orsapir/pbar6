@@ -84,5 +84,6 @@ Rules:
 - When the person must do something, throw `UserDecisionNeededException` with one sentence that says what. The command then ends with an error and without a list of code lines.
 - Return `ExitCode.Success` only when everything is right. Pull requests and OpenShift look at this number.
 - A command that changes data of a database must use a run, because only a run has checks and undo. When it seems to need its own way to write, stop and ask the person.
+- A command that can change data only shows what it would do, until the person adds an option, as `compare` does with `--repair`.
 - A command that deletes something needs an option that names what it deletes, as `forget --name RUN` does, and its `Description` says that it can't be undone.
 - No comments in the code. Use names that explain themselves.

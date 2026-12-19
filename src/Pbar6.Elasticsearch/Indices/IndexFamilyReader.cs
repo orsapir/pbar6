@@ -13,6 +13,8 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
     private IndexFamily? remembered;
     private TimeSpan rememberedUntil;
 
+    public bool KnowsNames => naming.IsKnown;
+
     public async Task<IReadOnlyList<string>> FindIndices(CancellationToken cancellation) => (await Read(cancellation)).Readable;
 
     public async Task<IndexFamily> Read(CancellationToken cancellation)

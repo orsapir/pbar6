@@ -25,7 +25,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
         if (resource.Length == 0) return (HttpStatusCode.OK, new JsonObject { ["version"] = new JsonObject { ["number"] = version } });
         if (resource == "_bulk") return (HttpStatusCode.OK, bulk.Execute(body));
         if (resource == "_mget") return (HttpStatusCode.OK, multiGet.Execute((JsonObject)JsonNode.Parse(body)!));
-        if (resource.EndsWith(RefreshSuffix, StringComparison.Ordinal)) return Refresh(body);
+        if (resource.EndsWith(RefreshSuffix, StringComparison.Ordinal)) return Refresh(resource[..^RefreshSuffix.Length], body);
         if (resource.EndsWith(SearchSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Execute(resource[..^SearchSuffix.Length], (JsonObject)JsonNode.Parse(body)!));
         if (resource.EndsWith(AliasSuffix, StringComparison.Ordinal)) return DescribeAliases(resource[..^AliasSuffix.Length]);
         if (resource.EndsWith(MappingSuffix, StringComparison.Ordinal)) return DescribeMappings(resource[..^MappingSuffix.Length]);
@@ -49,9 +49,11 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
     private (HttpStatusCode, JsonObject) DescribeMappings(string names) =>
         (HttpStatusCode.OK, new JsonObject(names.Split(',').SelectMany(documents.FindIndices).Distinct().Select(index => KeyValuePair.Create(index, (JsonNode?)new JsonObject { ["mappings"] = documents.DescribeMapping(index) }))));
 
-    private static (HttpStatusCode, JsonObject) Refresh(string body) => body.Length == 0
-        ? (HttpStatusCode.OK, new JsonObject())
-        : (HttpStatusCode.BadRequest, new JsonObject { ["error"] = "a refresh does not support having a body" });
+    private (HttpStatusCode, JsonObject) Refresh(string name, string body)
+    {
+        if (body.Length > 0) return (HttpStatusCode.BadRequest, new JsonObject { ["error"] = "a refresh does not support having a body" });
+        return documents.FindIndices(name).Count == 0 ? (HttpStatusCode.NotFound, new JsonObject { ["error"] = $"no such index [{name}]" }) : (HttpStatusCode.OK, new JsonObject());
+    }
 
     private static JsonObject DescribeIndices(IReadOnlyDictionary<string, IReadOnlyList<string>> aliasesByIndex) =>
         new(aliasesByIndex.Select(index => KeyValuePair.Create(index.Key, (JsonNode?)new JsonObject { ["aliases"] = new JsonObject(index.Value.Select(alias => KeyValuePair.Create(alias, (JsonNode?)new JsonObject()))) })));

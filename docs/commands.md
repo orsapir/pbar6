@@ -19,7 +19,7 @@ What a command can change:
 | `pbar SCRIPT retry` | The same, for the open records | Yes, with `undo`. Not for Kafka |
 | `pbar SCRIPT update` | The same, with the new version of the script | Yes, with `undo`. Not for Kafka |
 | `pbar SCRIPT undo` | Puts the old values back, and removes records that the run added | No, but you can run again |
-| `pbar compare OLD NEW` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
+| `pbar compare OLD NEW --repair` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
 
 `forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
 
@@ -76,11 +76,12 @@ A check never changes the data that it compares.
 | `sources` | Connects to every data source and asks for its version | nothing |
 | `settings` | Shows every setting, what it does and its value. Only `--schema` writes the help file for editors | nothing |
 | `indexes` | Finds the real indices behind a name, and looks at 100 documents of each | nothing |
-| `compare` | Reads both indices completely, and copies every document that differs from OLD to NEW. Deletes documents from NEW that OLD does not have | **YOUR DATA** |
+| `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
 
-Before `compare`:
+About `compare --repair`:
 
-- Use it only before the switch to the new index. After the switch, new documents are only in NEW, and `compare` would delete them.
-- Look twice at the order: OLD first, then NEW.
+- Run `compare` without `--repair` first. It shows how many documents would be added, overwritten and deleted.
+- It works only before the switch to the new index. It refuses when NEW is in use already, when OLD is not in use, and when NEW is not the next version of OLD by the names in the settings.
+- It looks again before every 1,000 documents, and stops when the switch happened. Still, do not switch while it works.

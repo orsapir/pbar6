@@ -19,6 +19,7 @@ return await CommandHost.Run([.. choice.OtherWords], services =>
     services.AddSingleton<ProjectRunner>();
     services.AddSingleton<ScriptFields>();
     services.AddSingleton<TableDescriber>();
+    services.AddSingleton<ComparisonPrinter>();
     services.AddCommand<ListCommand>();
     services.AddCommand<NewCommand>();
     services.AddCommand<CheckCommand>();

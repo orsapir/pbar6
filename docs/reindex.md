@@ -65,11 +65,13 @@ It takes 100 real documents from each index, and compares their index with the o
 
 ## When no script runs
 
-The job compares only the counts, and equal counts do not prove equal data. One more line before the switch makes both indices equal:
+The job compares only the counts, and equal counts do not prove equal data. This line, before the switch, shows what differs and changes nothing:
 
 ```powershell
 .\pbar compare orders-v4-2026-12 orders-v5-2026-12 --index orders --on production
 ```
+
+The same line with `--repair` makes the new index equal to the old one. It also deletes documents that only the new index has, and there is no undo. It refuses after the switch.
 
 ## Rights in Elasticsearch
 

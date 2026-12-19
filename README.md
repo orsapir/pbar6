@@ -48,7 +48,7 @@ Terminal 2 uses a script:
 | `pbar sources` | Connects to every data source and shows its version |
 | `pbar settings` | Explains every setting and shows its value |
 | `pbar indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
-| `pbar compare OLD NEW --index INDEX` | Makes a new index equal to the old one. Also deletes documents there |
+| `pbar compare OLD NEW --index INDEX` | Shows what differs between an old and a new index. `--repair` makes the new one equal |
 | `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar playground` | Starts databases with made-up data |
 

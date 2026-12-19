@@ -1,19 +1,24 @@
 using Pbar6.Core.Problems;
 using Pbar6.Elasticsearch.Documents;
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Reindexing.Comparing;
+using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Configuration.Loading;
 
 namespace Pbar6.Tool.Commands.Data;
 
-public sealed class CompareCommand(PlatformConnections connections, CommandArguments arguments, ICommandOutput output) : INamedCommand
+public sealed class CompareCommand(PlatformConnections connections, ComparisonPrinter printer, CommandArguments arguments) : INamedCommand
 {
+    private const string RepairOption = "repair";
+
     private static readonly TimeSpan TimeForWritesToArrive = TimeSpan.FromSeconds(5);
 
     public static string Name => "compare";
 
-    public static string Description => "Makes a new index equal to the old one: pbar compare OLD NEW --index orders";
+    public static string Description => $"Shows what differs between the old and the new index: pbar compare OLD NEW --index orders. --{RepairOption} makes NEW equal to OLD, which also deletes documents in NEW and can't be undone";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
@@ -22,8 +27,28 @@ public sealed class CompareCommand(PlatformConnections connections, CommandArgum
         var settings = connections.FindIndex(name);
         var idField = settings.IdField ?? throw new UserDecisionNeededException($"The index '{name}' needs an 'idField' in the settings.");
         var index = connections.ConnectIndex(name);
-        var result = await new IndexComparison(index.Client, index.Schemas, new SortField(idField, !settings.IdIsText), TimeForWritesToArrive).CompareAndRepair(oldIndex, newIndex, cancellation);
-        output.Show(result.AreEqual ? $"EQUAL: {result.Documents:N0} documents, {result.Repaired:N0} repaired" : $"NOT EQUAL after {result.Repaired:N0} repairs");
+        var comparison = new IndexComparison(index.Client, index.Schemas, new SortField(idField, !settings.IdIsText), TimeForWritesToArrive);
+        var guard = new RepairGuard(index.Family);
+        return arguments.Has(RepairOption)
+            ? await Repair(index, comparison, guard, oldIndex, newIndex, cancellation)
+            : await Compare(comparison, guard, oldIndex, newIndex, $"pbar compare {oldIndex} {newIndex} --index {name}{DescribePlace()} --{RepairOption}", cancellation);
+    }
+
+    private static string DescribePlace() => Environment.GetEnvironmentVariable(SettingsFiles.PlaceVariable) is { } place ? $" --on {place}" : "";
+
+    private async Task<int> Compare(IndexComparison comparison, RepairGuard guard, string oldIndex, string newIndex, string repairCommand, CancellationToken cancellation)
+    {
+        var result = await comparison.Compare(oldIndex, newIndex, cancellation);
+        printer.Print(result, oldIndex, newIndex);
+        if (result.AreEqual) return ExitCode.Success;
+        printer.PrintNextStep(await guard.FindObjection(oldIndex, newIndex, cancellation), repairCommand, newIndex);
+        return ExitCode.Problem;
+    }
+
+    private async Task<int> Repair(ElasticsearchIndex index, IndexComparison comparison, RepairGuard guard, string oldIndex, string newIndex, CancellationToken cancellation)
+    {
+        var result = await new IndexRepair(comparison, new CurrentDocumentCopier(index.Client, index.Schemas), guard).Repair(oldIndex, newIndex, cancellation);
+        printer.Print(result);
         return result.AreEqual ? ExitCode.Success : ExitCode.Problem;
     }
 }

@@ -4,9 +4,8 @@ using Pbar6.Core.Records.Writing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
-using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Naming;
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Reindexing.Comparing;
 using Pbar6.TestData.Indices;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
@@ -85,7 +84,7 @@ public static class ReindexTests
         {
             foreach (var (id, document) in oldCopies) await world.Index.Put(world.Index.NextIndex, id, NewSchema.Convert(document));
             await world.Index.Put(world.Index.NextIndex, "999999", NewSchema.Convert(OrderDocuments.ToOldDocument(world.OriginalOrders["70"] with { OrderId = 999_999 })));
-            Expect.Equal(new ComparisonResult(OrderCount, OrderCount + 1, true), await Compare(world), "result");
+            Expect.Equal(new RepairResult(OrderCount, OrderCount + 1, true), await Repair(world), "result");
             await ExpectEqualIndices(world);
         });
     }
@@ -121,7 +120,7 @@ public static class ReindexTests
     private static async Task RunJobDuringRun(int seed)
     {
         await using var world = await TestWorld.Create(OrderCount, seed);
-        var observer = new RunsJobDuringRun(world.Index, () => seed % 2 == 0 ? Compare(world) : Task.CompletedTask, new Random(seed).Next(1, LatestStart));
+        var observer = new RunsJobDuringRun(world.Index, () => seed % 2 == 0 ? Repair(world) : Task.CompletedTask, new Random(seed).Next(1, LatestStart));
         var engine = world.CreateEngine(CreateScript(world), observer: observer);
         var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
         await observer.Job;
@@ -214,11 +213,7 @@ public static class ReindexTests
         Expect.That((await target.FindWarnings(CancellationToken.None)).Single().Contains("is empty"), "a warning about the index that came back");
     }
 
-    private static Task<ComparisonResult> Compare(TestWorld world)
-    {
-        var comparison = new IndexComparison(world.Search, world.ConnectIndex().Schemas, new SortField("orderId", true), TimeSpan.FromMilliseconds(10));
-        return comparison.CompareAndRepair(world.Index.MainIndex, world.Index.NextIndex, CancellationToken.None);
-    }
+    private static Task<RepairResult> Repair(TestWorld world) => IndexComparisons.CreateRepair(world).Repair(world.Index.MainIndex, world.Index.NextIndex, CancellationToken.None);
 
     private static async Task<TestWorld> CreateWorldWithNextIndex()
     {
