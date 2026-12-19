@@ -28,12 +28,9 @@ public static class PlantedErrorTests
         Expect.Equal("250", report.FirstItems.Single().RecordId, "record");
     }
 
-    private static Task FinishedChunkWithoutWorkIsFound() => SecondPassFindsUnworkedChunk("""
-        insert into PBAR6_FINISHED_CHUNK (RUN_ID, CHUNK_NO, PHASE, AFTER_ID, UP_TO_ID, FINISHED_AT)
-        select RUN_ID, CHUNK_NO, PHASE, AFTER_ID, UP_TO_ID, 0 from PBAR6_CHUNK where CHUNK_NO = 2
-        """, "delete from PBAR6_CHUNK where CHUNK_NO = 2");
+    private static Task FinishedChunkWithoutWorkIsFound() => SecondPassFindsUnworkedChunk("update PBAR6_TASKS set IS_DONE = 1, FINISHED_AT = 0 where TASK_NO = 2");
 
-    private static Task LostChunkIsFound() => SecondPassFindsUnworkedChunk("delete from PBAR6_CHUNK where CHUNK_NO = 2");
+    private static Task LostChunkIsFound() => SecondPassFindsUnworkedChunk("delete from PBAR6_TASKS where TASK_NO = 2");
 
     private static async Task SecondPassFindsUnworkedChunk(params string[] sabotage)
     {

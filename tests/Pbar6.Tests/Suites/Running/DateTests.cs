@@ -8,7 +8,6 @@ using Pbar6.Elasticsearch.Documents.Dates;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Choosing.Dates;
-using Pbar6.Sql.Storage.RunTables;
 using Pbar6.Sql.Tables;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
@@ -28,7 +27,6 @@ public static class DateTests
         new("a table and an index with dates keep the contract of a source", DatedSourcesKeepContract),
         new("a source without a date field refuses dates and says what to do", MissingDateFieldIsExplained),
         new("dates can be typed as a day, a time or milliseconds", DatesAreUnderstood),
-        new("task tables from before the dates still work", OldTaskTablesWork),
         new("production accepts a script after one run of this version passed", PassedVersionIsKnown),
     ];
 
@@ -93,17 +91,6 @@ public static class DateTests
         Expect.Equal(new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero), Read("--until", "2026-12-02").Until!.Value, "a day");
         foreach (var words in new string[][] { ["--from", "yesterday"], ["--from", "1796126400"], ["--from", "12"], ["--from", "2026-12-02", "--until", "2026-12-01"] })
             await Expect.Throws<UserDecisionNeededException>(() => Task.FromResult(Read(words)));
-    }
-
-    private static async Task OldTaskTablesWork()
-    {
-        await using var world = await TestWorld.Create(20);
-        var run = await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()));
-        await world.ExecuteSql($"drop table {RunRows.DatesTable}");
-        var seen = (await new SqlRunMonitor(world.OrderDatabase).ListNewest(5, CancellationToken.None)).Single();
-        Expect.Equal(TimeWindow.Everything, seen.Run.Window, "dates of an old run");
-        await world.Storage.Schema.EnsureCreated(CancellationToken.None);
-        Expect.Equal(run, await world.Storage.Runs.Get(run.Id, CancellationToken.None), "old run in the new tables");
     }
 
     private static async Task PassedVersionIsKnown()

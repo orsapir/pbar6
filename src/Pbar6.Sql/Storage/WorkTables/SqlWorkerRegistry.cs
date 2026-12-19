@@ -1,5 +1,7 @@
 using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Sql.Access;
+using Pbar6.Sql.Storage.Memory;
+using Pbar6.Sql.Storage.Rows;
 
 namespace Pbar6.Sql.Storage.WorkTables;
 
@@ -9,28 +11,28 @@ public sealed class SqlWorkerRegistry(SqlDatabase database) : IWorkerRegistry
     {
         SqlArgument[] own = [("run_id", runId), ("worker", worker)];
         var now = session.Dialect.CurrentTimeInMilliseconds;
-        var isKnown = await session.Execute($"update PBAR6_WORKER set SEEN_AT = {now} where RUN_ID = :run_id and WORKER = :worker", own) == 1;
-        if (!isKnown) await session.Execute($"insert into PBAR6_WORKER (RUN_ID, WORKER, SEEN_AT) values (:run_id, :worker, {now})", own);
+        SqlArgument[] seen = [.. own, ("kind", MemoryKind.Worker), ("place", MemoryTable.NoPlace)];
+        var isKnown = await session.Execute($"update {MemoryTable.Name} set NUMBER_VALUE = {now} where RUN_ID = :run_id and KIND = :kind and PLACE = :place and ITEM = :worker", seen) == 1;
+        if (!isKnown) await session.Execute($"insert into {MemoryTable.Name} (RUN_ID, KIND, PLACE, ITEM, NUMBER_VALUE) values (:run_id, :kind, :place, :worker, {now})", seen);
         var renewed = new HashSet<long>();
         foreach (var part in SqlIdList.Split(heldChunks.Cast<object>()))
         {
-            var ownHeldChunks = $"RUN_ID = :run_id and WORKER = :worker and CHUNK_NO in ({SqlIdList.Placeholders(part)})";
+            var ownHeldChunks = $"RUN_ID = :run_id and {TaskTable.IsOpen} and WORKER = :worker and TASK_NO in ({SqlIdList.Placeholders(part)})";
             SqlArgument[] held = [.. own, .. SqlIdList.Arguments(part)];
-            await session.Execute($"update PBAR6_CHUNK set LEASE_UNTIL = {now} + :lease where {ownHeldChunks}", [("lease", (long)lease.TotalMilliseconds), .. held]);
-            renewed.UnionWith(await session.Read($"select CHUNK_NO from PBAR6_CHUNK where {ownHeldChunks}", row => row.Number(0), held));
+            await session.Execute($"update {TaskTable.Name} set LEASE_UNTIL = {now} + :lease where {ownHeldChunks}", [("lease", (long)lease.TotalMilliseconds), .. held]);
+            renewed.UnionWith(await session.Read($"select TASK_NO from {TaskTable.Name} where {ownHeldChunks}", row => row.Number(0), held));
         }
         return renewed;
     }, cancellation);
 
     public Task Leave(long runId, string worker, CancellationToken cancellation) => database.Change(async session =>
     {
-        SqlArgument[] own = [("run_id", runId), ("worker", worker)];
-        await session.Execute("update PBAR6_CHUNK set WORKER = null, LEASE_UNTIL = 0 where RUN_ID = :run_id and WORKER = :worker", own);
-        await session.Execute("delete from PBAR6_WORKER where RUN_ID = :run_id and WORKER = :worker", own);
+        await session.Execute($"update {TaskTable.Name} set WORKER = null, LEASE_UNTIL = 0 where RUN_ID = :run_id and {TaskTable.IsOpen} and WORKER = :worker", ("run_id", runId), ("worker", worker));
+        await new MemoryShelf(session, MemoryKind.Worker, runId: runId).Delete([worker]);
     }, cancellation);
 
     public Task<int> CountSeenWithin(long runId, TimeSpan period, CancellationToken cancellation) => database.Query(async session =>
         (int)await session.ReadNumber(
-            $"select count(*) from PBAR6_WORKER where RUN_ID = :run_id and SEEN_AT > {session.Dialect.CurrentTimeInMilliseconds} - :period",
-            ("run_id", runId), ("period", (long)period.TotalMilliseconds)), cancellation);
+            $"select count(*) from {MemoryTable.Name} where RUN_ID = :run_id and KIND = :kind and NUMBER_VALUE > {session.Dialect.CurrentTimeInMilliseconds} - :period",
+            ("run_id", runId), ("kind", MemoryKind.Worker), ("period", (long)period.TotalMilliseconds)), cancellation);
 }

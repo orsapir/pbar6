@@ -16,7 +16,7 @@ Start with load, or the place that is most like production but may break. Use th
 
 ## The database for the task tables
 
-pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. The connection goes into the secret `pbar6-tasks`.
+pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. The connection goes into the secret `pbar6-tasks`. pbar6 creates its three tables there by itself, see `docs/settings.md`.
 
 ## Logins
 

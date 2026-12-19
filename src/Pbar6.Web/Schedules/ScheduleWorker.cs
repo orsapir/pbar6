@@ -23,7 +23,7 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
         var schedules = await store.ReadAll(cancellation);
         if (schedules.Count == 0) return false;
         var now = await store.ReadTime(cancellation);
-        foreach (var schedule in schedules.Where(schedule => schedule.IsActive && schedule.TryAt <= now && schedule.BusyUntil <= now).OrderBy(schedule => schedule.TryAt))
+        foreach (var schedule in schedules.Where(schedule => schedule.IsActive && schedule.TryAt <= now && schedule.IsFreeAt(now)).OrderBy(schedule => schedule.TryAt))
         {
             if (library.ReadAll().All(script => script.Name != schedule.Script) || await IsStillWorking(place, schedule, cancellation)) continue;
             var planned = schedule with { PlannedAt = schedule.PlannedAt ?? schedule.Rhythm.FindNewest(schedule.NextAt, now) };

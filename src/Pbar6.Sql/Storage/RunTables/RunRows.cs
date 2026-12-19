@@ -1,18 +1,21 @@
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
 using Pbar6.Sql.Access;
+using Pbar6.Sql.Dialects;
 
 namespace Pbar6.Sql.Storage.RunTables;
 
 public static class RunRows
 {
-    public const string RunTable = "PBAR6_RUN";
-    public const string DatesTable = "PBAR6_RUN_DATES";
-    public const string Select = $"select {Columns}, FROM_TIME, UNTIL_TIME, CREATED_AT from {RunTable} left join {DatesTable} on RUN_ID = ID";
-    public const string SelectWithoutDates = $"select {Columns}, null as FROM_TIME, null as UNTIL_TIME, CREATED_AT from {RunTable}";
+    public const string Table = "PBAR6_RUNS";
+    public const string Select = $"select ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, PHASE, RUN_STATE, REASON, FORMATS, RECORD_COUNT, SCOPE_UP_TO, STRUCTURE, FROM_TIME, UNTIL_TIME, CREATED_AT from {Table}";
     public const int CreatedAtColumn = 13;
 
-    private const string Columns = "ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, PHASE, RUN_STATE, REASON, FORMATS, RECORD_COUNT, SCOPE_UP_TO, STRUCTURE";
+    public static string Describe(SqlDialect dialect)
+    {
+        var (number, shortText, longText) = (dialect.NumberType, dialect.ShortTextType, dialect.LongTextType);
+        return $"ID {number} not null primary key, NAME {shortText} not null unique, SCRIPT_NAME {shortText} not null, SCRIPT_VERSION {shortText} not null, ACTIVE_SCRIPT {shortText} unique, PHASE {number} not null, RUN_STATE {shortText} not null, REASON {longText}, FORMATS {longText} not null, RECORD_COUNT {number} not null, SCOPE_UP_TO {shortText}, STRUCTURE {shortText}, FROM_TIME {number}, UNTIL_TIME {number}, CREATED_AT {number} not null";
+    }
 
     public static RunInfo Read(SqlRow row) => new(
         row.Number(0), row.Text(1), row.Text(2), row.Text(3), (RunPhase)row.Number(4), Enum.Parse<RunState>(row.Text(5)), row.TextOrNull(6), row.Text(7), row.Number(8), new KeyRange(null, row.TextOrNull(9)), row.TextOrNull(10),

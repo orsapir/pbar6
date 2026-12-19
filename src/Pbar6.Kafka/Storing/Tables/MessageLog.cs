@@ -1,29 +1,32 @@
 using System.Data.Common;
 using Pbar6.Sql.Access;
+using Pbar6.Sql.Storage.Memory;
 
 namespace Pbar6.Kafka.Storing.Tables;
 
 public sealed class MessageLog(SqlDatabase database, string tableName)
 {
     private const int RowsPerDelete = 10_000;
+    private const string Position = "kafka-position";
+    private const string Gap = "kafka-gap";
 
     private readonly string table = MessageTable.EnsureValid(tableName);
 
     public Task EnsureCreated(CancellationToken cancellation) => database.Change(async session =>
     {
-        foreach (var (name, columns) in MessageTable.Describe(table, session.Dialect)) await session.Execute(session.Dialect.CreateTableIfMissing(name, columns));
+        await session.Execute(session.Dialect.CreateTableIfMissing(table, MessageTable.Describe(session.Dialect)));
+        await MemoryTable.CreateIfMissing(session);
     }, cancellation);
 
     public Task<IReadOnlyDictionary<int, long>> ReadPositions(CancellationToken cancellation) => database.Query<IReadOnlyDictionary<int, long>>(async session =>
-        (await session.Read("select PARTITION_NO, NEXT_OFFSET from PBAR6_STORE_POSITION where STORE_TABLE = :store_table", row => (Partition: (int)row.Number(0), Next: row.Number(1)), ("store_table", table))).ToDictionary(position => position.Partition, position => position.Next), cancellation);
+        (await new MemoryShelf(session, Position, table).ReadAll()).ToDictionary(row => int.Parse(row.Item), row => row.NumberValue!.Value), cancellation);
 
     public async Task StartPartition(int partition, long offset, CancellationToken cancellation)
     {
         if ((await ReadPositions(cancellation)).ContainsKey(partition)) return;
         try
         {
-            await database.Change(session => session.Execute("insert into PBAR6_STORE_POSITION (STORE_TABLE, PARTITION_NO, NEXT_OFFSET) values (:store_table, :partition_no, :next_offset)",
-                ("store_table", table), ("partition_no", partition), ("next_offset", offset)), cancellation);
+            await database.Change(session => new MemoryShelf(session, Position, table).Add([new MemoryRow(partition.ToString(), NumberValue: offset)]), cancellation);
         }
         catch (DbException problem) when (database.Dialect.IsUniqueViolation(problem))
         {
@@ -43,13 +46,12 @@ public sealed class MessageLog(SqlDatabase database, string tableName)
     public Task<bool> RecordGap(int partition, long expectedPosition, long firstLeft, CancellationToken cancellation) => database.Change(async session =>
     {
         if (!await TryMove(session, partition, expectedPosition, firstLeft)) return false;
-        await session.Execute($"insert into PBAR6_STORE_GAP (STORE_TABLE, PARTITION_NO, FROM_OFFSET, TO_OFFSET, NOTICED_AT) values (:store_table, :partition_no, :from_offset, :to_offset, {session.Dialect.CurrentTimeInMilliseconds})",
-            ("store_table", table), ("partition_no", partition), ("from_offset", expectedPosition), ("to_offset", firstLeft));
+        await new MemoryShelf(session, Gap, table).Add([new MemoryRow($"{partition}:{expectedPosition}", JsonSerializer.Serialize(new MessageGap(partition, expectedPosition, firstLeft)))]);
         return true;
     }, cancellation);
 
     public Task<IReadOnlyList<MessageGap>> ReadGaps(CancellationToken cancellation) => database.Query<IReadOnlyList<MessageGap>>(async session =>
-        await session.Read("select PARTITION_NO, FROM_OFFSET, TO_OFFSET from PBAR6_STORE_GAP where STORE_TABLE = :store_table order by PARTITION_NO, FROM_OFFSET", row => new MessageGap((int)row.Number(0), row.Number(1), row.Number(2)), ("store_table", table)), cancellation);
+        (await new MemoryShelf(session, Gap, table).ReadAll()).Select(row => JsonSerializer.Deserialize<MessageGap>(row.Body!)!).OrderBy(gap => (gap.Partition, gap.From)).ToList(), cancellation);
 
     public Task<long> Count(CancellationToken cancellation) => database.Query(session => session.ReadNumber($"select count(*) from {table}"), cancellation);
 
@@ -69,7 +71,5 @@ public sealed class MessageLog(SqlDatabase database, string tableName)
         }
     }
 
-    private async Task<bool> TryMove(SqlSession session, int partition, long expectedPosition, long nextPosition) => await session.Execute(
-        "update PBAR6_STORE_POSITION set NEXT_OFFSET = :next_offset where STORE_TABLE = :store_table and PARTITION_NO = :partition_no and NEXT_OFFSET = :expected_offset",
-        ("next_offset", nextPosition), ("store_table", table), ("partition_no", partition), ("expected_offset", expectedPosition)) == 1;
+    private Task<bool> TryMove(SqlSession session, int partition, long expectedPosition, long nextPosition) => new MemoryShelf(session, Position, table).TryMove(partition.ToString(), expectedPosition, nextPosition);
 }

@@ -56,6 +56,20 @@ After a change in the code of the settings, write the help for editors again:
 .\pbar settings --schema
 ```
 
+## The tables of pbar6
+
+pbar6 creates three tables by itself, in the database that `taskStorage` names. It never creates or changes a table of yours.
+
+| Table | What is in it |
+| --- | --- |
+| `PBAR6_RUNS` | One row for each run: script, state, dates |
+| `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
+| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values for `undo`, records that need a decision, workers, schedules, answers of APIs, differences of checks, positions in Kafka |
+
+A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is there too.
+
+`PBAR6_MEMORY` grows the most, because of the old values. `forget` deletes those of a run.
+
 ## The settings that matter most
 
 | Setting | When to change it |

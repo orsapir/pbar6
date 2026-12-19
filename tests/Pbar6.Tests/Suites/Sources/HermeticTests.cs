@@ -83,7 +83,7 @@ public static class HermeticTests
         await world.Index.Remove("70");
         var group = (await Inspect(world)).OpenGroups.Single();
         var rules = new SqlDifferenceRules(world.OrderDatabase);
-        await rules.Propose("orders", group, SqlDifferenceLog.HarmlessVerdict, "a test order", CancellationToken.None);
+        await rules.Propose("orders", group, DifferenceRule.HarmlessVerdict, "a test order", CancellationToken.None);
         Expect.That(!(await Inspect(world)).IsHermetic, "a proposal alone not to close the group");
         await rules.Approve("orders", group, "Dana", CancellationToken.None);
         Expect.That((await Inspect(world)).IsHermetic, "the approved rule to close the group");

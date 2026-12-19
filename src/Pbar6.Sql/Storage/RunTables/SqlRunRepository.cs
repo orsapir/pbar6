@@ -12,7 +12,7 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 {
     private const string SelectRun = RunRows.Select;
     private const int MostAttemptsToGetNumber = 20;
-    private const string NoChunkIsWaiting = "not exists (select 1 from PBAR6_CHUNK where RUN_ID = :run_id)";
+    private const string NoChunkIsWaiting = $"not exists (select 1 from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsOpen})";
 
     public Task<RunInfo?> FindByName(string name, CancellationToken cancellation) =>
         FindFirst($"{SelectRun} where NAME = :name", ("name", name), cancellation);
@@ -21,7 +21,7 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
         FindFirst($"{SelectRun} where SCRIPT_NAME = :script_name order by ID desc", ("script_name", scriptName), cancellation);
 
     public Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation) => database.Query(async session =>
-        await session.ReadNumber("select count(*) from PBAR6_RUN where SCRIPT_NAME = :script_name and SCRIPT_VERSION = :script_version and RUN_STATE in (:passed, :forgotten)",
+        await session.ReadNumber($"select count(*) from {RunRows.Table} where SCRIPT_NAME = :script_name and SCRIPT_VERSION = :script_version and RUN_STATE in (:passed, :forgotten)",
             ("script_name", scriptName), ("script_version", scriptVersion), ("passed", nameof(RunState.Passed)), ("forgotten", nameof(RunState.Forgotten))) > 0, cancellation);
 
     public async Task<RunInfo> Get(long runId, CancellationToken cancellation) =>
@@ -40,7 +40,7 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
     public Task<bool> TryStartPhase(RunInfo run, RunPhase next, IReadOnlyList<KeyRange> ranges, string? structure, CancellationToken cancellation) => database.Change(async session =>
     {
         var moved = await session.Execute(
-            $"update PBAR6_RUN set PHASE = :next_phase, STRUCTURE = :structure where ID = :run_id and PHASE = :phase and {session.Dialect.EqualsIncludingNull("STRUCTURE", ":old_structure")} and RUN_STATE = :running and {NoChunkIsWaiting}",
+            $"update {RunRows.Table} set PHASE = :next_phase, STRUCTURE = :structure where ID = :run_id and PHASE = :phase and {session.Dialect.EqualsIncludingNull("STRUCTURE", ":old_structure")} and RUN_STATE = :running and {NoChunkIsWaiting}",
             ("next_phase", (int)next), ("structure", structure), ("old_structure", run.Structure), ("run_id", run.Id), ("phase", (int)run.Phase), ("running", nameof(RunState.Running)));
         if (moved == 1) await ChunkInserter.InsertRanges(session, run.Id, next, ranges);
         return moved == 1;
@@ -48,12 +48,12 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 
     public Task<bool> TryComplete(RunInfo run, RunState finalState, string? reason, CancellationToken cancellation) => database.Change(async session =>
         await session.Execute(
-            $"update PBAR6_RUN set RUN_STATE = :final_state, REASON = :reason, ACTIVE_SCRIPT = null where ID = :run_id and PHASE = :phase and RUN_STATE = :running and {NoChunkIsWaiting}",
+            $"update {RunRows.Table} set RUN_STATE = :final_state, REASON = :reason, ACTIVE_SCRIPT = null where ID = :run_id and PHASE = :phase and RUN_STATE = :running and {NoChunkIsWaiting}",
             ("final_state", finalState.ToString()), ("reason", reason), ("run_id", run.Id), ("phase", (int)run.Phase), ("running", nameof(RunState.Running))) == 1, cancellation);
 
     public Task Stop(long runId, string reason, CancellationToken cancellation) => database.Change(session =>
         session.Execute(
-            "update PBAR6_RUN set RUN_STATE = :stopped, REASON = :reason, ACTIVE_SCRIPT = null where ID = :run_id and RUN_STATE = :running",
+            $"update {RunRows.Table} set RUN_STATE = :stopped, REASON = :reason, ACTIVE_SCRIPT = null where ID = :run_id and RUN_STATE = :running",
             ("stopped", nameof(RunState.Stopped)), ("reason", reason), ("run_id", runId), ("running", nameof(RunState.Running))), cancellation);
 
     private async Task<bool> TryInsert(NewRun run, CancellationToken cancellation)
@@ -74,14 +74,12 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 
     private static async Task Insert(SqlSession session, NewRun run)
     {
-        var runId = await session.ReadNumber("select max(ID) from PBAR6_RUN") + 1;
+        var runId = await session.ReadNumber($"select max(ID) from {RunRows.Table}") + 1;
         await session.Execute(
-            $"insert into PBAR6_RUN (ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, ACTIVE_SCRIPT, PHASE, RUN_STATE, FORMATS, RECORD_COUNT, SCOPE_UP_TO, CREATED_AT) values (:run_id, :name, :script_name, :script_version, :active_script, :phase, :run_state, :formats, :record_count, :scope_up_to, {session.Dialect.CurrentTimeInMilliseconds})",
+            $"insert into {RunRows.Table} (ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, ACTIVE_SCRIPT, PHASE, RUN_STATE, FORMATS, RECORD_COUNT, SCOPE_UP_TO, FROM_TIME, UNTIL_TIME, CREATED_AT) values (:run_id, :name, :script_name, :script_version, :active_script, :phase, :run_state, :formats, :record_count, :scope_up_to, :from_time, :until_time, {session.Dialect.CurrentTimeInMilliseconds})",
             ("run_id", runId), ("name", run.Name), ("script_name", run.ScriptName), ("script_version", run.ScriptVersion), ("active_script", run.ScriptName),
-            ("phase", (int)RunPhase.Work), ("run_state", nameof(RunState.Running)), ("formats", run.FormatProfile), ("record_count", run.Plan.RecordCount), ("scope_up_to", run.Scope.UpToId));
-        if (!run.Window.IsEverything)
-            await session.Execute($"insert into {RunRows.DatesTable} (RUN_ID, FROM_TIME, UNTIL_TIME) values (:run_id, :from_time, :until_time)",
-                ("run_id", runId), ("from_time", run.Window.From?.ToUnixTimeMilliseconds()), ("until_time", run.Window.Until?.ToUnixTimeMilliseconds()));
+            ("phase", (int)RunPhase.Work), ("run_state", nameof(RunState.Running)), ("formats", run.FormatProfile), ("record_count", run.Plan.RecordCount), ("scope_up_to", run.Scope.UpToId),
+            ("from_time", run.Window.From?.ToUnixTimeMilliseconds()), ("until_time", run.Window.Until?.ToUnixTimeMilliseconds()));
         await ChunkInserter.InsertRanges(session, runId, RunPhase.Work, run.Plan.Ranges);
     }
 

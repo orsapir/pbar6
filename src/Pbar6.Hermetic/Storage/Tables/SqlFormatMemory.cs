@@ -1,13 +1,16 @@
 using Pbar6.Core.Formats;
 using Pbar6.Sql.Access;
+using Pbar6.Sql.Storage.Memory;
 
 namespace Pbar6.Hermetic.Storage.Tables;
 
 public sealed class SqlFormatMemory(SqlDatabase database) : IFormatMemory
 {
+    private const string Kind = "format";
+
     public Task<FormatProfile?> Find(string chain, string link, CancellationToken cancellation) => database.Query(async session =>
-        (await session.Read("select FORMATS from PBAR6_LINK_FORMAT where CHAIN = :chain and LINK = :link", row => FormatProfile.FromJson(row.Text(0)), ("chain", chain), ("link", link))).FirstOrDefault(), cancellation);
+        await new MemoryShelf(session, Kind, chain).Find(link) is { } row ? FormatProfile.FromJson(row.Body!) : null, cancellation);
 
     public Task Save(string chain, string link, FormatProfile profile, CancellationToken cancellation) => database.Change(session =>
-        session.Execute("insert into PBAR6_LINK_FORMAT (CHAIN, LINK, FORMATS) values (:chain, :link, :formats)", ("chain", chain), ("link", link), ("formats", profile.ToJson())), cancellation);
+        new MemoryShelf(session, Kind, chain).Add([new MemoryRow(link, profile.ToJson())]), cancellation);
 }

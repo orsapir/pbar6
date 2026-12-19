@@ -28,6 +28,7 @@ Rules, which the tests check:
 - Write to `ICommandOutput` or the log, never to the console.
 
 Rules that only you can keep:
+- pbar6 has three tables, and that is a wish of the team. Never add one. Something new to remember gets its own `KIND` in `PBAR6_MEMORY`, with `MemoryShelf` in `src/Pbar6.Sql/Storage/Memory`.
 - A new column in the task tables must also work for runs that started before the change.
 - A new setting needs a default that keeps the old behavior.
 - Nothing is ever skipped in silence. A record that cannot be done gets a reason that a person understands.

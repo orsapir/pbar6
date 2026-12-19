@@ -8,4 +8,6 @@ public sealed record Schedule(
     public string ScriptName => Variant is null ? Script : $"{Script}@{Variant}";
 
     public string RunName => $"{ScriptName}-{NextAt.UtcDateTime:yyyyMMdd-HHmmss}-s{Id}";
+
+    public bool IsFreeAt(DateTimeOffset now) => BusyUntil is null || BusyUntil <= now;
 }

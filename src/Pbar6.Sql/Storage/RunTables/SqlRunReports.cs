@@ -2,6 +2,7 @@ using Pbar6.Core.Runs;
 using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Storage.RunStorage;
 using Pbar6.Sql.Access;
+using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Rows;
 
 namespace Pbar6.Sql.Storage.RunTables;
@@ -16,32 +17,29 @@ public sealed class SqlRunReports(SqlDatabase database, IRunRepository runs) : I
         return await database.Query(async session =>
         {
             SqlArgument id = ("run_id", runId);
+            SqlArgument attention = ("kind", MemoryKind.Attention);
             SqlArgument open = ("open", nameof(AttentionState.Open));
             var items = new List<AttentionItem>();
             await session.ReadWhile(
-                "select RECORD_ID, REASON, ITEM_STATE, ACCEPTED_BY, REMARK from PBAR6_ATTENTION where RUN_ID = :run_id order by RECORD_ID",
-                row => { items.Add(ReadItem(row)); return items.Count < MostItemsShown; }, id);
+                $"select ITEM, BODY, STATE, REMARK from {MemoryTable.Name} where RUN_ID = :run_id and KIND = :kind order by ITEM",
+                row => { items.Add(ReadItem(row)); return items.Count < MostItemsShown; }, id, attention);
             return new RunReport(
                 run,
                 await ReadCounts(session, id),
-                await session.ReadNumber("select count(*) from PBAR6_CHUNK where RUN_ID = :run_id", id),
-                await session.ReadNumber("select count(*) from PBAR6_FINISHED_CHUNK where RUN_ID = :run_id", id),
-                await session.ReadNumber("select count(*) from PBAR6_ATTENTION where RUN_ID = :run_id and ITEM_STATE = :open", id, open),
+                await session.ReadNumber($"select count(*) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsOpen}", id),
+                await session.ReadNumber($"select count(*) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished}", id),
+                await session.ReadNumber($"select count(*) from {MemoryTable.Name} where RUN_ID = :run_id and KIND = :kind and STATE = :open", id, attention, open),
                 items,
-                (int)await session.ReadNumber("select count(*) from PBAR6_WORKER where RUN_ID = :run_id", id));
+                (int)await session.ReadNumber($"select count(*) from {MemoryTable.Name} where RUN_ID = :run_id and KIND = :kind", id, ("kind", MemoryKind.Worker)));
         }, cancellation);
     }
 
-    private static async Task<Dictionary<RunPhase, RecordCounts>> ReadCounts(SqlSession session, SqlArgument runId)
-    {
-        var counts = new Dictionary<RunPhase, RecordCounts>();
-        foreach (var table in (string[])["PBAR6_CHUNK", "PBAR6_FINISHED_CHUNK"])
-        {
-            var rows = await session.Read($"select PHASE, {CountColumns.Sums} from {table} where RUN_ID = :run_id group by PHASE", row => (Phase: (RunPhase)row.Number(0), Counts: CountColumns.Read(row, 1)), runId);
-            foreach (var row in rows) counts[row.Phase] = counts.GetValueOrDefault(row.Phase, RecordCounts.None) + row.Counts;
-        }
-        return counts;
-    }
+    private static async Task<Dictionary<RunPhase, RecordCounts>> ReadCounts(SqlSession session, SqlArgument runId) =>
+        (await session.Read($"select PHASE, {CountColumns.Sums} from {TaskTable.Name} where RUN_ID = :run_id group by PHASE", row => (Phase: (RunPhase)row.Number(0), Counts: CountColumns.Read(row, 1)), runId)).ToDictionary(row => row.Phase, row => row.Counts);
 
-    private static AttentionItem ReadItem(SqlRow row) => new(row.Text(0), row.Text(1), Enum.Parse<AttentionState>(row.Text(2)), row.TextOrNull(3), row.TextOrNull(4));
+    private static AttentionItem ReadItem(SqlRow row)
+    {
+        var acceptance = Acceptance.FromJson(row.TextOrNull(3));
+        return new AttentionItem(row.Text(0), row.Text(1), Enum.Parse<AttentionState>(row.Text(2)), acceptance?.By, acceptance?.Comment);
+    }
 }
