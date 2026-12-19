@@ -12,5 +12,5 @@ public static class IndexComparisons
 
     public static RepairGuard CreateGuard(TestWorld world) => new(world.ConnectIndex().Family);
 
-    public static IndexRepair CreateRepair(TestWorld world) => new(Create(world), new CurrentDocumentCopier(world.Search, world.ConnectIndex().Schemas), CreateGuard(world));
+    public static IndexRepair CreateRepair(TestWorld world) => new(Create(world), new CurrentDocumentCopier(world.Search, world.ConnectIndex().Family, world.ConnectIndex().Schemas), CreateGuard(world));
 }

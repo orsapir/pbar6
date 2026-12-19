@@ -90,7 +90,8 @@ public sealed class AgingWorld : IAsyncDisposable
             new IndexNameRule(new IndexNamePattern(Inner.Index.NameKind("{version}", "{kind}", 0).Replace("-{kind}-0", "-{kind}-{yyyy}"))),
         ]);
         var schemas = new IndexSchemas(naming, NewSchema.Schemas);
-        return new ElasticsearchIndex(Inner.Search, Inner.Index.ReadAlias, new IndexFamilyReader(Inner.Search, Inner.Index.ReadAlias, naming), schemas,
-            new NextIndexFollower(new CurrentDocumentCopier(Inner.Search, schemas), schemas), new PlaceByDocument(naming, new DocumentHomeFinder(naming, "createdAt", new CalculatedNameParts([]), TimeProvider.System), Inner.Index.ReadAlias));
+        var family = new IndexFamilyReader(Inner.Search, Inner.Index.ReadAlias, naming);
+        return new ElasticsearchIndex(Inner.Search, Inner.Index.ReadAlias, family, schemas,
+            new NextIndexFollower(new CurrentDocumentCopier(Inner.Search, family, schemas), schemas), new PlaceByDocument(naming, new DocumentHomeFinder(naming, "createdAt", new CalculatedNameParts([]), TimeProvider.System), Inner.Index.ReadAlias));
     }
 }

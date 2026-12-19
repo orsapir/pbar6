@@ -4,6 +4,7 @@ using Pbar6.Core.Records.Writing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
+using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Reindexing.Comparing;
 using Pbar6.TestData.Indices;
@@ -32,6 +33,8 @@ public static class ReindexTests
         new("the comparison repairs what a blind reindex job overwrote", ComparisonRepairsBlindJob),
         new($"the reindex job switches and deletes the index during {JobRuns} runs, and every document is right", JobDuringRunLosesNothing),
         new("an index that was deleted a moment ago is never read as empty", DeletedIndexIsNotEmpty),
+        new("an old index that came back empty hides no document", ReturnedIndexHidesNothing),
+        new("an old index that came back empty deletes nothing from the new one", ReturnedIndexDeletesNothing),
         new("a write after the switch goes to nobody and does not bring the old index back", LateWriteIsRepeated),
         new("a write that meets the switch is done again in the new index", WriteDuringSwitchIsRepeated),
         new("a script works on an index whose new schema renamed fields, also when undone", RenamedFieldsAreFound),
@@ -142,6 +145,31 @@ public static class ReindexTests
         await Expect.Throws<TransientProblemException>(() => target.ReadByIds(["70"], FieldSelection.WholeRecord, CancellationToken.None));
         await Task.Delay(TimeSpan.FromSeconds(1.1));
         Expect.Equal(1, (await target.ReadByIds(["70"], FieldSelection.WholeRecord, CancellationToken.None)).Count, "documents found under the new name");
+    }
+
+    private static async Task ReturnedIndexHidesNothing()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var target = CreateScript(world).Targets[0];
+        await target.ReadByIds(["70"], FieldSelection.WholeRecord, CancellationToken.None);
+        await SwitchAndBringOldIndexBack(world);
+        Expect.Equal(1, (await target.ReadByIds(["70"], FieldSelection.WholeRecord, CancellationToken.None)).Count, "documents found");
+    }
+
+    private static async Task ReturnedIndexDeletesNothing()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var index = world.ConnectIndex(writesToNextIndex: true);
+        var familyBeforeSwitch = new IndexFamily([world.Index.MainIndex], new Dictionary<string, string> { [world.Index.MainIndex] = world.Index.NextIndex }, []);
+        await SwitchAndBringOldIndexBack(world);
+        await Expect.Throws<TransientProblemException>(() => index.Follower.AfterWrite(world.Index.MainIndex, ["70"], familyBeforeSwitch, CancellationToken.None));
+        Expect.Equal(OrderCount, (await world.Index.ReadAll(world.Index.NextIndex)).Count, "documents in the new index");
+    }
+
+    private static async Task SwitchAndBringOldIndexBack(TestWorld world)
+    {
+        await SwitchToNewIndex(world);
+        await world.Index.CreateIndexWithoutAlias(world.Index.MainIndex);
     }
 
     private static async Task LateWriteIsRepeated()

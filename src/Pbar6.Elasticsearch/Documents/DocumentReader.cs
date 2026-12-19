@@ -11,10 +11,23 @@ public sealed class DocumentReader(ElasticsearchClient client, IIndexFinder indi
 {
     public async Task<IReadOnlyDictionary<string, StoredRecord>> ReadByIds(IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation)
     {
+        if (ids.Count == 0) return new Dictionary<string, StoredRecord>();
+        var used = await indices.FindIndices(cancellation);
+        while (true)
+        {
+            var records = await ReadFrom(used, ids, fields, cancellation);
+            if (ids.All(records.ContainsKey)) return records;
+            var current = await indices.FindIndicesNow(cancellation);
+            if (current.SequenceEqual(used)) return records;
+            used = current;
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, StoredRecord>> ReadFrom(IReadOnlyList<string> usedIndices, IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation)
+    {
         var records = new Dictionary<string, StoredRecord>();
-        if (ids.Count == 0) return records;
         var requested = new JsonArray();
-        foreach (var index in await indices.FindIndices(cancellation))
+        foreach (var index in usedIndices)
             foreach (var id in ids)
                 requested.Add(DescribeRequestedDocument(index, id, fields));
 

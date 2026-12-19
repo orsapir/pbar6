@@ -9,7 +9,7 @@ using Pbar6.Elasticsearch.Schemas;
 
 namespace Pbar6.Elasticsearch.Reindexing.Following;
 
-public sealed class CurrentDocumentCopier(ElasticsearchClient client, IndexSchemas schemas)
+public sealed class CurrentDocumentCopier(ElasticsearchClient client, IIndexFinder current, IndexSchemas schemas)
 {
     private const int MostRounds = 20;
     private static readonly TimeSpan PauseBetweenRounds = TimeSpan.FromMilliseconds(50);
@@ -23,6 +23,7 @@ public sealed class CurrentDocumentCopier(ElasticsearchClient client, IndexSchem
             if (round > 1) await Task.Delay(PauseBetweenRounds, cancellation);
             var inNewIndex = await Read(open, newIndex, cancellation);
             var inOldIndex = await Read(open, oldIndex, cancellation);
+            if (inNewIndex.Keys.Any(id => !inOldIndex.ContainsKey(id))) await EnsureIsCurrent(oldIndex, cancellation);
             var request = new BulkRequest(schemas);
             foreach (var id in open.ToList())
                 if (!TryAdd(request, newIndex, id, inOldIndex.GetValueOrDefault(id), inNewIndex.GetValueOrDefault(id))) open.Remove(id);
@@ -33,6 +34,11 @@ public sealed class CurrentDocumentCopier(ElasticsearchClient client, IndexSchem
                 if (reply.Outcome == WriteOutcome.Refused) throw new InvalidOperationException($"{newIndex} refused document {reply.Id}: {reply.Reason}");
             }
         }
+    }
+
+    private async Task EnsureIsCurrent(string index, CancellationToken cancellation)
+    {
+        if (!(await current.FindIndicesNow(cancellation)).Contains(index)) throw new TransientProblemException($"{index} was replaced, so it no longer says which documents exist");
     }
 
     private static bool TryAdd(BulkRequest request, string newIndex, string id, StoredRecord? current, StoredRecord? copy)

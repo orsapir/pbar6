@@ -17,6 +17,8 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
 
     public async Task<IReadOnlyList<string>> FindIndices(CancellationToken cancellation) => (await Read(cancellation)).Readable;
 
+    public async Task<IReadOnlyList<string>> FindIndicesNow(CancellationToken cancellation) => (await ReadNow(cancellation)).Readable;
+
     public async Task<IndexFamily> Read(CancellationToken cancellation)
     {
         await reading.WaitAsync(cancellation);

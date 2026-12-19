@@ -107,8 +107,9 @@ public sealed class TestWorld : IAsyncDisposable
     {
         var naming = new IndexNaming([new IndexNameRule(new IndexNamePattern(Index.NamePattern))]);
         var knownSchemas = new IndexSchemas(naming, schemas ?? NewSchema.Schemas);
-        IWriteFollower follower = writesToNextIndex ? new NextIndexFollower(new CurrentDocumentCopier(Search, knownSchemas), knownSchemas) : new NoFollower();
-        return new ElasticsearchIndex(Search, Index.ReadAlias, new IndexFamilyReader(Search, Index.ReadAlias, naming), knownSchemas, follower, new SamePlaceForAll(Search, Index.ReadAlias, null));
+        var family = new IndexFamilyReader(Search, Index.ReadAlias, naming);
+        IWriteFollower follower = writesToNextIndex ? new NextIndexFollower(new CurrentDocumentCopier(Search, family, knownSchemas), knownSchemas) : new NoFollower();
+        return new ElasticsearchIndex(Search, Index.ReadAlias, family, knownSchemas, follower, new SamePlaceForAll(Search, Index.ReadAlias, null));
     }
 
     public ReflowEngine CreateEngine(AssembledScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null, ILoadSignals? load = null) =>

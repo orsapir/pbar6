@@ -28,8 +28,9 @@ public sealed class PlatformConnections(PlatformSettings settings, SourceNames n
         var client = Connect<ElasticsearchClient>(index.DataSource);
         var naming = index.DescribeNaming();
         var schemas = new IndexSchemas(naming, index.Schemas);
-        IWriteFollower follower = index.WriteBothDuringReindex && naming.IsKnown ? new NextIndexFollower(new CurrentDocumentCopier(client, schemas), schemas) : new NoFollower();
-        return new ElasticsearchIndex(client, index.ReadAlias, new IndexFamilyReader(client, index.ReadAlias, naming), schemas, follower, ConnectPlaces(name, index, naming, client));
+        var family = new IndexFamilyReader(client, index.ReadAlias, naming);
+        IWriteFollower follower = index.WriteBothDuringReindex && naming.IsKnown ? new NextIndexFollower(new CurrentDocumentCopier(client, family, schemas), schemas) : new NoFollower();
+        return new ElasticsearchIndex(client, index.ReadAlias, family, schemas, follower, ConnectPlaces(name, index, naming, client));
     }
 
     public DocumentHomeFinder? ConnectHomes(string name)

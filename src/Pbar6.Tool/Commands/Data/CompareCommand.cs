@@ -47,7 +47,7 @@ public sealed class CompareCommand(PlatformConnections connections, ComparisonPr
 
     private async Task<int> Repair(ElasticsearchIndex index, IndexComparison comparison, RepairGuard guard, string oldIndex, string newIndex, CancellationToken cancellation)
     {
-        var result = await new IndexRepair(comparison, new CurrentDocumentCopier(index.Client, index.Schemas), guard).Repair(oldIndex, newIndex, cancellation);
+        var result = await new IndexRepair(comparison, new CurrentDocumentCopier(index.Client, index.Family, index.Schemas), guard).Repair(oldIndex, newIndex, cancellation);
         printer.Print(result);
         return result.AreEqual ? ExitCode.Success : ExitCode.Problem;
     }
