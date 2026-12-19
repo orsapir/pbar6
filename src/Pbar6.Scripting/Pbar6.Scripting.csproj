@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="..\Pbar6.IndexNames\Pbar6.IndexNames.csproj" />
     <ProjectReference Include="..\Pbar6.Core\Pbar6.Core.csproj" />
     <ProjectReference Include="..\Pbar6.Sql\Pbar6.Sql.csproj" />
     <ProjectReference Include="..\Pbar6.Elasticsearch\Pbar6.Elasticsearch.csproj" />

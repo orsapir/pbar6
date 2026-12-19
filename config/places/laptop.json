@@ -69,7 +69,7 @@
           "lastMonths": 3
         },
         {
-          "pattern": "archive-orders-{version}-{kind}-{yyyy}"
+          "pattern": "archive-orders-{version}-{size()}-{yyyy}"
         }
       ],
       "schemas": {

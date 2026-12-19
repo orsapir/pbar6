@@ -13,7 +13,7 @@ Do this before the schema changes on production.
    - Add the new version to `schemas` with its renamed fields: `"v6": { "country": "geo.country" }`. Left is the name that scripts use, right is the new name.
    - Write `"v6": {}` when no field was renamed.
    - Keep the old versions until no index has them.
-   - When the names of the indices change, add a new entry to `names`.
+   - When the names of the indices change, add a new entry to `names`. When the rule itself changes, use the skill `index-names`.
 4. **Change the scripts**, but only for removed fields, other types and table columns. Renamed index fields need no change in a script.
 5. **Test on load.** Ask the person to create the new index there. Then run:
    - `pbar check --on load`: no script may be WRONG

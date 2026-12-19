@@ -1,6 +1,7 @@
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Naming;
+using Pbar6.Elasticsearch.Naming.Calculating;
 using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
@@ -11,7 +12,7 @@ using Pbar6.Scripting.DataSources;
 
 namespace Pbar6.Scripting.Assembling;
 
-public sealed class PlatformConnections(PlatformSettings settings, SourceNames names, DataSourceCatalog dataSources)
+public sealed class PlatformConnections(PlatformSettings settings, SourceNames names, DataSourceCatalog dataSources, CalculatedNameParts calculatedParts)
 {
     public TConnection Connect<TConnection>(string dataSource) where TConnection : class => dataSources.Connect<TConnection>(dataSource);
 
@@ -34,7 +35,7 @@ public sealed class PlatformConnections(PlatformSettings settings, SourceNames n
     public DocumentHomeFinder? ConnectHomes(string name)
     {
         var index = FindIndex(name);
-        return index.DecidesPlaceByDocument ? new DocumentHomeFinder(index.DescribeNaming(), index.DateField, TimeProvider.System) : null;
+        return index.DecidesPlaceByDocument ? new DocumentHomeFinder(index.DescribeNaming(), index.DateField, calculatedParts, TimeProvider.System) : null;
     }
 
     private IPlaceFinder ConnectPlaces(string name, IndexSettings index, IndexNaming naming, ElasticsearchClient client) =>

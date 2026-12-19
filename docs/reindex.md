@@ -47,13 +47,33 @@ return await Reflow.From(Database("orders-db").Table<Order>("ORDERS"))
     .Run(args);
 ```
 
+### When the name needs a calculation
+
+Write a small class in `src/Pbar6.IndexNames`, and use it with brackets: `orders-{version}-{size()}-{yyyy}`. `OrderSize.cs` is the example. It says `large` from an amount of 500, and `small` below:
+
+```csharp
+public string? Calculate(JsonObject document, DateTime utcNow) => document["amount"]?.GetValue<double>() switch
+{
+    null => null,
+    >= SmallestLargeAmount => "large",
+    _ => "small",
+};
+```
+
+- It is found by itself. All scripts use it, and no script has to change.
+- The value is only for the name. It is not saved in the document.
+- `null` or an error puts the document aside with a reason.
+- For completely own rules, one calculation can return the whole rest of the name: `orders-{version}-{place()}`.
+
+Claude Code can read your own code and write this. Say: "Look at our index logic in FOLDER and teach it to pbar6". It uses the skill `index-names`.
+
 ## Are my settings right?
 
 ```powershell
 .\pbar indexes orders --on load
 ```
 
-It takes 100 real documents from each index, and compares their index with the one that the settings would choose.
+It takes 100 real documents from each index, and compares their index with the one that the settings would choose. `--documents 10000` looks at more.
 
 ## When the job runs during a script
 
@@ -87,4 +107,10 @@ Invoke-RestMethod -Method Post http://localhost:9202/playground/reindex
 
 ```powershell
 Invoke-RestMethod -Method Post http://localhost:9202/playground/lose
+```
+
+The archive has calculated names. This brings its lost documents back:
+
+```powershell
+.\pbar orders-missing run --variant archive
 ```

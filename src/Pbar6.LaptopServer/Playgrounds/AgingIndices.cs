@@ -4,7 +4,7 @@ using Pbar6.TestData.Orders;
 
 namespace Pbar6.LaptopServer.Playgrounds;
 
-public sealed class AgingIndices(IOrderIndex index, ILogger<AgingIndices> logger)
+public sealed class AgingIndices(IOrderIndex index, Func<Order, string> groupOfOldOrders, ILogger<AgingIndices> logger)
 {
     private const int MonthsWithOrders = 12;
     private const int MonthsWithOwnIndex = 3;
@@ -52,5 +52,5 @@ public sealed class AgingIndices(IOrderIndex index, ILogger<AgingIndices> logger
 
     private string FindIndex(Order order) => order.CreatedAt >= ThisMonth.AddMonths(1 - MonthsWithOwnIndex)
         ? index.NameMonth(NewSchema.OldVersion, order.CreatedAt.Year, order.CreatedAt.Month)
-        : index.NameKind(NewSchema.OldVersion, order.Kind, order.CreatedAt.Year);
+        : index.NameKind(NewSchema.OldVersion, groupOfOldOrders(order), order.CreatedAt.Year);
 }

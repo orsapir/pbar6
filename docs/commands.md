@@ -74,8 +74,8 @@ A check never changes the data that it compares.
 | `check` | Reads the settings of every place and builds every script. With `--on PLACE`, it also compares them with the real tables and indices | nothing |
 | `fields` | Asks every script for its fields and searches for the one you named | nothing |
 | `sources` | Connects to every data source and asks for its version | nothing |
-| `settings` | Shows every setting, what it does and its value. Only `--schema` writes the help file for editors | nothing |
-| `indexes` | Finds the real indices behind a name, and looks at 100 documents of each | nothing |
+| `settings` | Shows every setting, what it does and its value. `--file FILE` writes them into one file for OpenShift, and `--schema` writes the help for editors | nothing, or files |
+| `indexes` | Finds the real indices behind a name, and looks at 100 documents of each. `--documents NUMBER` looks at more, up to 10,000 | nothing |
 | `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |

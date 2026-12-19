@@ -1,28 +1,51 @@
 # OpenShift
 
-Build the image of a script:
+Each script is one image, and each run is one Helm release. The chart was never installed on a real OpenShift yet, so start on load.
+
+## Once for each place
+
+1. Copy `config/examples/production.json` to `config/places/PLACE.json`, and write your data sources and indices into it.
+2. Create one secret for each data source, with the same name as its folder in `secretFile`. The task tables need one too:
+
+   ```powershell
+   oc create secret generic orders-db --from-file=connection=PATH-TO-THE-FILE
+   ```
+
+   For Oracle the file holds the whole connection string. For Elasticsearch it is `address`, and `password` when there is one.
+
+## Every run
+
+Build the image and send it to your registry:
 
 ```powershell
 dotnet publish scripts\orders-details -t:PublishContainer -p:ContainerRegistry=YOUR-REGISTRY -p:ContainerImageTag=COMMIT
 ```
 
-Write the settings of the place into one file:
+Write the settings of the place into one file. It holds no passwords:
 
 ```powershell
-.\pbar settings --json --on production > settings.json
+.\pbar settings --file settings.json --on production
 ```
 
 Start a small run:
 
 ```powershell
-helm install orders-details-small deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=1 --set "arguments={--first,1000}" --set "secrets={orders-db,search}" --set-file settings=settings.json
+helm install orders-details-small deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=1 --set "arguments={--first,1000}" --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
+```
+
+Look at the result:
+
+```powershell
+oc logs job/orders-details-small
 ```
 
 Start the whole run with 8 pods:
 
 ```powershell
-helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=8 --set "secrets={orders-db,search}" --set-file settings=settings.json
+helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=8 --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
 ```
+
+`secrets` names every secret that the settings use, also `pbar6-tasks` for the task tables, and `grafana` when you use it.
 
 - Every run is its own release, so runs never replace each other.
 - `--set pods=20` with `helm upgrade` adds pods to a run.
@@ -30,6 +53,17 @@ helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/
 - `--set mode=check` starts an always-on check.
 - `--set mode=store` keeps the messages of a Kafka topic. See [kafka.md](kafka.md).
 - With `logging.format` set to `json`, each log line is one JSON object with the run and the worker.
+
+## In a closed network
+
+These must be in your own feed and registry:
+
+| What | Name |
+| --- | --- |
+| NuGet packages | `Oracle.ManagedDataAccess.Core`, `Confluent.Kafka`, `librdkafka.redist`, and the packages that they need |
+| Base image | `mcr.microsoft.com/dotnet/aspnet:10.0` |
+
+Name your copy of the base image when you build: `-p:ContainerBaseImage=YOUR-REGISTRY/dotnet/aspnet:10.0`.
 
 ## Slow down without changing the pods
 

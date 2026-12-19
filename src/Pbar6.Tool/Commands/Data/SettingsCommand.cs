@@ -12,14 +12,21 @@ public sealed class SettingsCommand(RepositoryFolder repository, LoadedSettings 
 
     public static string Name => "settings";
 
-    public static string Description => "Explains every setting and shows its value. Options: --json shows the settings of --on PLACE in one file, --schema writes the help for editors";
+    public static string Description => "Explains every setting and shows its value. Options: --file FILE writes the settings of --on PLACE into one file for OpenShift, --json shows them, --schema writes the help for editors";
 
     public Task<int> Execute(CancellationToken cancellation)
     {
         if (arguments.Has("schema")) WriteSchema();
+        else if (arguments.Find("file") is { } file) WriteAllSettings(file);
         else if (arguments.Has("json")) output.Show(loaded.Json.ToJsonString(SettingsFiles.Format));
         else Explain();
         return Task.FromResult(ExitCode.Success);
+    }
+
+    private void WriteAllSettings(string file)
+    {
+        File.WriteAllText(file, loaded.Json.ToJsonString(SettingsFiles.Format) + "\n");
+        output.Show($"Wrote {Path.GetFullPath(file)}");
     }
 
     private void WriteSchema()

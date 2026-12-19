@@ -15,6 +15,7 @@
     <Project Path="src/Pbar6.Files/Pbar6.Files.csproj" />
     <Project Path="src/Pbar6.Grafana/Pbar6.Grafana.csproj" />
     <Project Path="src/Pbar6.Hermetic/Pbar6.Hermetic.csproj" />
+    <Project Path="src/Pbar6.IndexNames/Pbar6.IndexNames.csproj" />
     <Project Path="src/Pbar6.Kafka/Pbar6.Kafka.csproj" />
     <Project Path="src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
     <Project Path="src/Pbar6.LaptopServer/Pbar6.LaptopServer.csproj" />

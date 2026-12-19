@@ -15,6 +15,7 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | A run did not pass, hangs, or wrote wrong data | `fix-run` |
 | An index or table gets a new schema, or the reindex is planned | `change-schema` |
 | A database, an API, an index or a whole place is new or moved | `add-data-source` |
+| Claude should read your own code and learn how your index names work | `index-names` |
 | A new kind of database or file should work | `new-data-source-type` |
 | Oracle, Elasticsearch, the driver or .NET gets another version | `upgrade-versions` |
 | `pbar` should get a new command or option | `new-command` |

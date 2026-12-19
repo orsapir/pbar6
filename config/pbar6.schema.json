@@ -150,7 +150,7 @@
               "type": "object",
               "properties": {
                 "pattern": {
-                  "description": "The name with {version}, {yyyy}, {mm}, {dd}, {quarter}, or any field of the document, such as orders-{version}-{country}-{yyyy}",
+                  "description": "The name with {version}, {yyyy}, {mm}, {dd}, {quarter}, any field of the document, such as orders-{version}-{country}-{yyyy}, or a calculation from src/Pbar6.IndexNames, such as {size()}",
                   "type": "string"
                 },
                 "lastMonths": {

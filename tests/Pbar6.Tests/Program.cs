@@ -12,7 +12,7 @@ using Pbar6.Tests.Suites.Topics;
 
 IReadOnlyList<TestCase>[] suites =
 [
-    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, SendingTests.All, ConsumerTests.All, MessageStoreTests.All, IndexNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, ManyPodsTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
+    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, SendingTests.All, ConsumerTests.All, MessageStoreTests.All, IndexNameTests.All, CalculatedNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, ManyPodsTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
     RehearsalTests.All, ReindexTests.All, CompareTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, CrashTests.All, KilledProcessTests.All, KilledStoreTests.All, ArchitectureTests.All, CommandTests.All,
 ];
 using var loggers = LoggerFactory.Create(logging => logging.AddPbar6Logging(new LoggingSettings()));

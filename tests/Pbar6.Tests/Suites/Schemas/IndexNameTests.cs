@@ -1,5 +1,7 @@
 using Pbar6.Elasticsearch.Naming;
+using Pbar6.Elasticsearch.Naming.Calculating;
 using Pbar6.Tests.Running;
+using Pbar6.Tests.World.Clocks;
 
 namespace Pbar6.Tests.Suites.Schemas;
 
@@ -11,7 +13,7 @@ public static class IndexNameTests
         new IndexNameRule(new IndexNamePattern("orders-{version}-{customer.kind}-{yyyy}")),
     ]);
 
-    private static readonly DocumentHomeFinder Homes = new(Aging, "createdAt", new FixedClock(new DateTimeOffset(2026, 12, 19, 8, 0, 0, TimeSpan.Zero)));
+    private static readonly DocumentHomeFinder Homes = new(Aging, "createdAt", new CalculatedNameParts([]), new FixedClock(new DateTimeOffset(2026, 12, 19, 8, 0, 0, TimeSpan.Zero)));
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
@@ -33,6 +35,7 @@ public static class IndexNameTests
     {
         Expect.Equal("orders-v4-web-2026", FindName(Create("2026-09-30T23:59:59.999Z", "Web")), "index of September");
         Expect.Equal("orders-v4-north-west-2024", FindName(Create("2024-01-01T00:00:00Z", "north-west")), "index of a value with a hyphen");
+        Expect.Equal("customer_type2", new IndexNamePattern("orders-{version}-{customer_type2}").DocumentFields.Single(), "field with an underscore and a number");
         return Task.CompletedTask;
     }
 
@@ -55,9 +58,4 @@ public static class IndexNameTests
     private static string FindName(JsonObject document) => Homes.Find(document) is { Home: { } home } ? home.NameFor("v4") : "none";
 
     private static JsonObject Create(string time, string kind) => new() { ["createdAt"] = time, ["customer"] = new JsonObject { ["kind"] = kind } };
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

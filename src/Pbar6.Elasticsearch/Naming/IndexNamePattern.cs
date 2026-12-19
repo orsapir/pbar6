@@ -5,6 +5,7 @@ namespace Pbar6.Elasticsearch.Naming;
 public sealed partial class IndexNamePattern
 {
     private const string VersionPlaceholder = "version";
+    private const string CalculationMark = "()";
 
     private static readonly HashSet<string> TimePlaceholders = ["yyyy", "mm", "dd", "quarter"];
 
@@ -29,7 +30,11 @@ public sealed partial class IndexNamePattern
 
     public bool NeedsTime => placeholders.Any(TimePlaceholders.Contains);
 
-    public IEnumerable<string> DocumentFields => placeholders.Where(name => name != VersionPlaceholder && !TimePlaceholders.Contains(name));
+    public IEnumerable<string> DocumentFields => placeholders.Where(name => name != VersionPlaceholder && !TimePlaceholders.Contains(name) && !IsCalculated(name));
+
+    public IEnumerable<string> CalculatedParts => placeholders.Where(IsCalculated).Select(name => name[..^CalculationMark.Length]);
+
+    public bool DependsOnDocument => DocumentFields.Any() || CalculatedParts.Any();
 
     public bool Matches(string index) => expression.IsMatch(index);
 
@@ -42,14 +47,15 @@ public sealed partial class IndexNamePattern
             && placeholders.Where(name => name != VersionPlaceholder).All(name => leftMatch.Groups[NameGroup(name)].Value == rightMatch.Groups[NameGroup(name)].Value);
     }
 
-    public string CreateName(string version, DateTime? time, IReadOnlyDictionary<string, string> documentValues) => Placeholder().Replace(pattern, match => match.Groups["name"].Value switch
+    public string CreateName(string version, DateTime? time, DocumentValues values) => Placeholder().Replace(pattern, match => match.Groups["name"].Value switch
     {
         VersionPlaceholder => version,
         "yyyy" => $"{time:yyyy}",
         "mm" => $"{time:MM}",
         "dd" => $"{time:dd}",
         "quarter" => $"{(time!.Value.Month + 2) / 3}",
-        var field => documentValues[field],
+        var part when IsCalculated(part) => values.Calculated[part[..^CalculationMark.Length]],
+        var field => values.Fields[field],
     });
 
     private string Describe(string placeholder) => placeholder switch
@@ -63,8 +69,10 @@ public sealed partial class IndexNamePattern
 
     private static bool IsPlaceholder(int position) => position % 2 == 1;
 
-    private static string NameGroup(string placeholder) => placeholder.Replace('.', '_');
+    private static bool IsCalculated(string placeholder) => placeholder.EndsWith(CalculationMark, StringComparison.Ordinal);
 
-    [GeneratedRegex(@"\{(?<name>[a-zA-Z.]+)\}")]
+    private static string NameGroup(string placeholder) => placeholder.Replace(".", "__").Replace(CalculationMark, "___");
+
+    [GeneratedRegex(@"\{(?<name>[a-zA-Z_][a-zA-Z0-9_.]*(?:\(\))?)\}")]
     private static partial Regex Placeholder();
 }

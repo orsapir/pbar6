@@ -29,6 +29,17 @@ Then look if it works:
 
 `pbar sources --types` lists the types.
 
+## As many places as you want
+
+A place is one file in `config/places`. Its name is what you write after `--on`, such as `load`, `staging`, `prod1` or `prod2`. Copy `config/examples/production.json` to start a new one.
+
+- Use the same names for data sources and indices in every place. Then every script works everywhere.
+- Put what is the same everywhere into `config/shared.json`, such as the names of the indices.
+- Write `"isProduction": true` into every production place. Then a small run must come first, in each of them.
+- Without `--on`, the place is `laptop`.
+
+On your computer, the files with the connections are read from the same path as on OpenShift. `/secrets/orders-db/connection` is `C:\secrets\orders-db\connection` on Windows.
+
 ## What a setting does
 
 ```powershell

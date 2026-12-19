@@ -10,7 +10,7 @@ public sealed class IndexNaming(IReadOnlyList<IndexNameRule> rules)
 
     public IEnumerable<string> Wildcards => rules.Select(rule => rule.Pattern.Wildcard).Distinct();
 
-    public bool DependsOnDocument => rules.Any(rule => rule.LastMonths is not null || rule.Pattern.DocumentFields.Any());
+    public bool DependsOnDocument => rules.Any(rule => rule.LastMonths is not null || rule.Pattern.DependsOnDocument);
 
     public bool Matches(string index) => FindPattern(index) is not null;
 

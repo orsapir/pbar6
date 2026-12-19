@@ -3,6 +3,7 @@ using Pbar6.Core.Values;
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Naming;
+using Pbar6.Elasticsearch.Naming.Calculating;
 using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Elasticsearch.Schemas;
 using Pbar6.Scripting;
@@ -90,6 +91,6 @@ public sealed class AgingWorld : IAsyncDisposable
         ]);
         var schemas = new IndexSchemas(naming, NewSchema.Schemas);
         return new ElasticsearchIndex(Inner.Search, Inner.Index.ReadAlias, new IndexFamilyReader(Inner.Search, Inner.Index.ReadAlias, naming), schemas,
-            new NextIndexFollower(new CurrentDocumentCopier(Inner.Search, schemas), schemas), new PlaceByDocument(naming, new DocumentHomeFinder(naming, "createdAt", TimeProvider.System), Inner.Index.ReadAlias));
+            new NextIndexFollower(new CurrentDocumentCopier(Inner.Search, schemas), schemas), new PlaceByDocument(naming, new DocumentHomeFinder(naming, "createdAt", new CalculatedNameParts([]), TimeProvider.System), Inner.Index.ReadAlias));
     }
 }

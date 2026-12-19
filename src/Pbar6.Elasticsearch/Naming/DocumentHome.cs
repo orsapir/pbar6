@@ -1,6 +1,6 @@
 namespace Pbar6.Elasticsearch.Naming;
 
-public sealed record DocumentHome(IndexNamePattern Pattern, DateTime? Time, IReadOnlyDictionary<string, string> DocumentValues)
+public sealed record DocumentHome(IndexNamePattern Pattern, DateTime? Time, DocumentValues Values)
 {
-    public string NameFor(string? version) => Pattern.CreateName(version ?? "", Time, DocumentValues);
+    public string NameFor(string? version) => Pattern.CreateName(version ?? "", Time, Values);
 }
