@@ -72,7 +72,7 @@ Then create them with `.\pbar init --on load --create`, or write the statements 
 | --- | --- |
 | `PBAR6_RUNS` | One row for each run: script, state, dates |
 | `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
-| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values when a run keeps them, records that need a decision, workers, schedules, answers of APIs, differences of checks, positions in Kafka |
+| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values when a run keeps them, records that need a decision, workers, schedules, answers of APIs, verdicts about differences, positions in Kafka |
 
 A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is needed there too. `pbar init` shows both.
 

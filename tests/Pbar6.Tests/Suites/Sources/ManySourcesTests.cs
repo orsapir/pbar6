@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
@@ -5,6 +6,7 @@ using Pbar6.Elasticsearch.Documents;
 using Pbar6.Files;
 using Pbar6.Hermetic.Checking;
 using Pbar6.Hermetic.Checking.Chains;
+using Pbar6.Hermetic.Checking.Confirming;
 using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Scripting.Apis;
 using Pbar6.Scripting.Assembling;
@@ -82,7 +84,7 @@ public static class ManySourcesTests
             new ChainLink("api", new ApiRecordReader(new ApiClient("api", new HttpClient(api) { BaseAddress = new Uri("http://api/") }, 10, null), "/orders/{id}"), DescribeDocument),
         ], TimeSpan.FromMilliseconds(-1_000));
         await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
-        return await new ChainInspector(chain, new SqlDifferenceLog(world.OrderDatabase), new SqlFormatMemory(world.OrderDatabase)).Inspect(CancellationToken.None);
+        return await new ChainInspector(chain, new SqlDifferenceLog(world.OrderDatabase), new SqlFormatMemory(world.OrderDatabase), new SecondLook(chain, NullLogger<SecondLook>.Instance)).Inspect(CancellationToken.None);
     }
 
     private static JsonObject DescribeDocument(SourceRecord record) => Describe(record.Fields.Deserialize<Order>(ElasticsearchValueFormat.Default.SerializerOptions)!);

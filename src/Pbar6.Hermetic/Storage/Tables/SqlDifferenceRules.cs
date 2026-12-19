@@ -6,12 +6,14 @@ namespace Pbar6.Hermetic.Storage.Tables;
 
 public sealed class SqlDifferenceRules(SqlDatabase database) : IDifferenceRules
 {
-    public Task Propose(string chain, DifferenceGroup group, string verdict, string reason, CancellationToken cancellation) => database.Change(session =>
-        OpenShelf(session, chain).Replace([new MemoryRow(group.Id, reason, verdict)]), cancellation);
+    public Task<IReadOnlyDictionary<string, DifferenceRule>> Read(string chain, CancellationToken cancellation) => database.Query(session => Read(session, chain), cancellation);
 
-    public Task Approve(string chain, DifferenceGroup group, string approvedBy, CancellationToken cancellation) => database.Change(async session =>
+    public Task Propose(string chain, string group, string verdict, string reason, CancellationToken cancellation) => database.Change(session =>
+        OpenShelf(session, chain).Replace([new MemoryRow(group, reason, verdict)]), cancellation);
+
+    public Task Approve(string chain, string group, string approvedBy, CancellationToken cancellation) => database.Change(async session =>
     {
-        var proposed = await OpenShelf(session, chain).Find(group.Id) ?? throw new UserDecisionNeededException($"Nobody has proposed a verdict for group {group.Id} yet.");
+        var proposed = await OpenShelf(session, chain).Find(group) ?? throw new UserDecisionNeededException($"Nobody has proposed a verdict for group {group} yet.");
         await OpenShelf(session, chain).Replace([proposed with { Remark = approvedBy }]);
     }, cancellation);
 

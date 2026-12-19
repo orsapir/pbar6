@@ -15,7 +15,7 @@ public sealed class ApproveCommand(Chain chain, OpenGroups openGroups, IDifferen
     {
         var group = await openGroups.FindChosen(cancellation);
         await rules.Approve(chain.Name, group, arguments.Require("by"), cancellation);
-        output.Show($"Approved. Group {group.Id} is now a rule.");
+        output.Show($"Approved. Group {group} is now a rule.");
         return ExitCode.Success;
     }
 }

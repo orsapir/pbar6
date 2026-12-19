@@ -5,7 +5,7 @@ description: Judges the open differences of a pbar6 check and proposes a verdict
 
 # Judge differences
 
-1. Run `pbar NAME diffs --json`. Each group has one step, one field and one pattern.
+1. Run `pbar NAME diffs --json`. It compares now, so it can take some time, and a change that is only late can show up too. Each group has one step, one field and one pattern.
 2. For each group, run `pbar NAME trace --id EXAMPLE_ID` for its example record.
 3. Find the cause in the code of the pipeline between the two sources. Say which file and line you looked at.
 4. Propose a verdict: `pbar NAME propose --group ID --verdict VERDICT --reason "SHORT REASON"`

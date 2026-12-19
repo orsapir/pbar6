@@ -1,6 +1,10 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Pbar6.Elasticsearch.Documents;
 using Pbar6.Hermetic.Checking;
 using Pbar6.Hermetic.Checking.Chains;
+using Pbar6.Hermetic.Checking.Confirming;
+using Pbar6.Hermetic.Storage;
+using Pbar6.Hermetic.Storage.InProcess;
 using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Sql.Tables;
@@ -23,21 +27,32 @@ public static class HermeticTests
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
-        new("two sources with the same data in other formats are hermetic", SameDataIsHermetic),
-        .. Faults.Select(fault => new TestCase($"the always-on check finds and names {fault.Key}", () => FaultIsNamed(fault.Value.Damage, fault.Value.Field, fault.Value.Pattern))),
-        new("the always-on check finds records missing on either side", MissingRecordsAreFound),
-        new("the always-on check notices a time that became milliseconds inside one source", NewFormatIsNoticed),
-        new("a fresh difference waits for the allowed delay", FreshDifferenceWaits),
-        new("an approved rule closes its group", ApprovedRuleClosesGroup),
+        .. new[] { false, true }.SelectMany(CreateTests),
+        new("a fresh difference waits for the allowed delay, when differences are saved", FreshDifferenceWaits),
+        new("a change that was only late raises no alarm, and one that stays does", LateChangeIsForgiven),
+        new("a check saves no differences unless the script asks for it", NothingIsSaved),
     ];
 
-    private static async Task SameDataIsHermetic()
+    private static IEnumerable<TestCase> CreateTests(bool saves)
     {
-        await using var world = await TestWorld.Create(OrderCount);
-        Expect.That((await Inspect(world)).IsHermetic, "no differences");
+        var mode = saves ? ", with saved differences" : "";
+        return
+        [
+            new($"two sources with the same data in other formats are hermetic{mode}", () => SameDataIsHermetic(saves)),
+            .. Faults.Select(fault => new TestCase($"the always-on check finds and names {fault.Key}{mode}", () => FaultIsNamed(saves, fault.Value.Damage, fault.Value.Field, fault.Value.Pattern))),
+            new($"the always-on check finds records missing on either side{mode}", () => MissingRecordsAreFound(saves)),
+            new($"the always-on check notices a time that became milliseconds inside one source{mode}", () => NewFormatIsNoticed(saves)),
+            new($"an approved rule closes its group{mode}", () => ApprovedRuleClosesGroup(saves)),
+        ];
     }
 
-    private static async Task FaultIsNamed(Action<JsonObject> damage, string field, string pattern)
+    private static async Task SameDataIsHermetic(bool saves)
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        Expect.That((await Inspect(world, saves)).IsHermetic, "no differences");
+    }
+
+    private static async Task FaultIsNamed(bool saves, Action<JsonObject> damage, string field, string pattern)
     {
         await using var world = await TestWorld.Create(OrderCount);
         foreach (var id in (string[])["70", "420", "900"])
@@ -46,27 +61,27 @@ public static class HermeticTests
             damage(document);
             await world.Index.Put(world.Index.MainIndex, id, document);
         }
-        var group = (await Inspect(world)).OpenGroups.Single();
+        var group = (await Inspect(world, saves)).OpenGroups.Single();
         Expect.Equal((field, pattern, 3L), (group.Field, group.Pattern, group.Records), "group");
     }
 
-    private static async Task MissingRecordsAreFound()
+    private static async Task MissingRecordsAreFound(bool saves)
     {
         await using var world = await TestWorld.Create(OrderCount);
         await world.Index.Remove("70");
         await world.Tables.Delete(420, CancellationToken.None);
-        var patterns = (await Inspect(world)).OpenGroups.Select(group => (group.Pattern, group.ExampleId)).ToHashSet();
+        var patterns = (await Inspect(world, saves)).OpenGroups.Select(group => (group.Pattern, group.ExampleId)).ToHashSet();
         Expect.That(patterns.SetEquals([(PatternDetector.MissingOnRight, "70"), (PatternDetector.MissingOnLeft, "420")]), $"one record missing on each side, but there is {string.Join(", ", patterns)}");
     }
 
-    private static async Task NewFormatIsNoticed()
+    private static async Task NewFormatIsNoticed(bool saves)
     {
         await using var world = await TestWorld.Create(OrderCount);
-        await Inspect(world);
+        await Inspect(world, saves);
         var document = OrderDocuments.ToOldDocument(world.OriginalOrders["70"]);
         document["createdAt"] = DateTimeOffset.Parse(document["createdAt"]!.GetValue<string>()).ToUnixTimeMilliseconds();
         await world.Index.Put(world.Index.MainIndex, "70", document);
-        var groups = (await Inspect(world)).OpenGroups;
+        var groups = (await Inspect(world, saves)).OpenGroups;
         Expect.That(groups.Any(group => group is { Step: "index", Field: "createdAt", Pattern: "new format: whole number" }), $"the time in milliseconds to be noticed, but there is {string.Join("; ", groups)}");
     }
 
@@ -74,22 +89,46 @@ public static class HermeticTests
     {
         await using var world = await TestWorld.Create(OrderCount);
         await world.Index.Remove("70");
-        Expect.That((await Inspect(world, TimeSpan.FromMinutes(15))).IsHermetic, "a fresh difference not to raise an alarm yet");
+        Expect.That((await Inspect(world, true, TimeSpan.FromMinutes(15))).IsHermetic, "a fresh difference not to raise an alarm yet");
     }
 
-    private static async Task ApprovedRuleClosesGroup()
+    private static async Task LateChangeIsForgiven()
     {
         await using var world = await TestWorld.Create(OrderCount);
         await world.Index.Remove("70");
-        var group = (await Inspect(world)).OpenGroups.Single();
-        var rules = new SqlDifferenceRules(world.OrderDatabase);
-        await rules.Propose("orders", group, DifferenceRule.HarmlessVerdict, "a test order", CancellationToken.None);
-        Expect.That(!(await Inspect(world)).IsHermetic, "a proposal alone not to close the group");
-        await rules.Approve("orders", group, "Dana", CancellationToken.None);
-        Expect.That((await Inspect(world)).IsHermetic, "the approved rule to close the group");
+        await world.Index.Remove("420");
+        var delay = TimeSpan.FromSeconds(3);
+        var checking = Inspect(world, false, delay);
+        await Task.Delay(delay / 2);
+        await world.Index.Put(world.Index.MainIndex, "70", OrderDocuments.ToOldDocument(world.OriginalOrders["70"]));
+        var group = (await checking).OpenGroups.Single();
+        Expect.Equal((1L, "420"), (group.Records, group.ExampleId), "only the record that stays missing");
     }
 
-    private static async Task<CheckSummary> Inspect(TestWorld world, TimeSpan? allowedDelay = null)
+    private static async Task NothingIsSaved()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await world.Index.Remove("70");
+        foreach (var (saves, expected) in new[] { (false, 0L), (true, 1L) })
+        {
+            Expect.That(!(await Inspect(world, saves)).IsHermetic, "the missing record to be found");
+            Expect.Equal(expected, await world.OrderDatabase.Query(session => session.ReadNumber("select count(*) from PBAR6_MEMORY where KIND like 'difference%'"), CancellationToken.None), $"saved rows when saving is {saves}");
+        }
+    }
+
+    private static async Task ApprovedRuleClosesGroup(bool saves)
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await world.Index.Remove("70");
+        var group = (await Inspect(world, saves)).OpenGroups.Single();
+        var rules = new SqlDifferenceRules(world.OrderDatabase);
+        await rules.Propose("orders", group.Id, DifferenceRule.HarmlessVerdict, "a test order", CancellationToken.None);
+        Expect.That(!(await Inspect(world, saves)).IsHermetic, "a proposal alone not to close the group");
+        await rules.Approve("orders", group.Id, "Dana", CancellationToken.None);
+        Expect.That((await Inspect(world, saves)).IsHermetic, "the approved rule to close the group");
+    }
+
+    private static async Task<CheckSummary> Inspect(TestWorld world, bool saves, TimeSpan? allowedDelay = null)
     {
         var rowFormat = new SqlValueFormat(world.OrderDatabase.Dialect).SerializerOptions;
         var table = new SqlRecordSource(world.OrderDatabase, TableMappingFactory.Create(typeof(Order), "ORDERS", null));
@@ -99,9 +138,9 @@ public static class HermeticTests
         [
             new ChainLink("table", table, record => ToCommon(record.Fields.Deserialize<Order>(rowFormat)!)),
             new ChainLink("index", index, record => new JsonObject { ["amount"] = record.Fields["amount"]?.DeepClone(), ["createdAt"] = record.Fields["createdAt"]?.DeepClone(), ["kind"] = record.Fields["kind"]?.DeepClone() }),
-        ], allowedDelay ?? TimeSpan.FromMilliseconds(-1_000));
+        ], allowedDelay ?? TimeSpan.FromMilliseconds(-1_000)) { SavesDifferences = saves };
         await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
-        return await new ChainInspector(chain, new SqlDifferenceLog(world.OrderDatabase), new SqlFormatMemory(world.OrderDatabase)).Inspect(CancellationToken.None);
+        return await new ChainInspector(chain, saves ? new SqlDifferenceLog(world.OrderDatabase) : new LatestDifferences(new SqlDifferenceRules(world.OrderDatabase)), new SqlFormatMemory(world.OrderDatabase), new SecondLook(chain, NullLogger<SecondLook>.Instance)).Inspect(CancellationToken.None);
     }
 
     private static JsonObject ToCommon(Order order) => new() { ["amount"] = order.Amount, ["createdAt"] = order.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), ["kind"] = order.Kind };

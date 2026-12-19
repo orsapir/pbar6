@@ -6,13 +6,13 @@ import { showProblem } from '../parts/dialogs.js';
 import { openCommand } from './commandDialog.js';
 
 export function differences(place, script) {
-  const body = h('div', { class: 'panel empty' }, 'Load the differences that the last comparison found.');
-  const button = h('button', { class: 'button', onclick: load }, 'Load differences');
+  const body = h('div', { class: 'panel empty' }, 'Compare now, to see what differs. With a lot of data this takes some time.');
+  const button = h('button', { class: 'button', onclick: load }, 'Show differences');
   return h('section', { class: 'section' }, h('header', { class: 'run-line' }, h('h2', {}, 'Differences'), button), body);
 
   async function load() {
     button.disabled = true;
-    show(body, 'Reading. This can take a few seconds.');
+    show(body, 'Comparing. You can stay here or come back later.');
     try {
       const { id } = await post('/api/jobs', { place, script: script.name, command: 'diffs', inputs: { json: ['yes'] } });
       const { job, lines } = await waitFor(id);
@@ -29,7 +29,7 @@ export function differences(place, script) {
   function render(groups) {
     body.className = groups.length === 0 ? 'panel empty' : 'panel scroll';
     if (groups.length === 0) {
-      show(body, h('h2', {}, 'No open differences'), h('p', {}, 'All data sources agreed in the last comparison, or every difference has a rule.'));
+      show(body, h('h2', {}, 'No open differences'), h('p', {}, 'All data sources agree, or every difference has a rule.'));
       return;
     }
     show(body, h('table', { class: 'table differences' },

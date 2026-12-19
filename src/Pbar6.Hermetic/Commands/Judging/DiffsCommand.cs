@@ -13,7 +13,7 @@ public sealed class DiffsCommand(Chain chain, OpenGroups openGroups, SummaryPrin
 
     public static string Name => "diffs";
 
-    public static string Description => "Shows the open groups of differences. Options: --json";
+    public static string Description => "Shows the groups of differences. It compares now, unless the script saves its differences. Options: --json";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

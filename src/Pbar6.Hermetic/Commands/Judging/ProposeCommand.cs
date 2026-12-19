@@ -20,7 +20,7 @@ public sealed class ProposeCommand(Chain chain, OpenGroups openGroups, IDifferen
         if (!Verdicts.Contains(verdict)) throw new UserDecisionNeededException($"The verdict must be one of: {string.Join(", ", Verdicts)}.");
         var group = await openGroups.FindChosen(cancellation);
         await rules.Propose(chain.Name, group, verdict, arguments.Require("reason"), cancellation);
-        output.Show($"Proposed '{verdict}' for group {group.Id}. A person approves it with 'approve --group {group.Id} --by NAME'.");
+        output.Show($"Proposed '{verdict}' for group {group}. A person approves it with 'approve --group {group} --by NAME'.");
         return ExitCode.Success;
     }
 }

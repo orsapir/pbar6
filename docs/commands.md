@@ -80,7 +80,7 @@ Dates, for `run`, `try` and `rehearse`: `--from 2026-12-01 --until 2026-12-08`. 
 | `fields` | The same as above | nothing |
 | `check` | Compares all data sources once, and puts equal differences into one group | own tables |
 | `watch` | Does that every 5 minutes. `--minutes` changes it | own tables |
-| `diffs` | Shows the saved groups. `--json` is for programs | nothing |
+| `diffs` | Compares now and shows the groups of differences. When the script saves its differences, it shows the last comparison instead. `--json` is for programs | nothing |
 | `trace` | Reads one record from every data source and shows them together. Needs `--id` | nothing |
 | `propose` | Saves a verdict for a group: harmless, bad or unsure. Claude Code can do this | own tables |
 | `approve` | Turns the verdict into a rule. Only a person does this | own tables |

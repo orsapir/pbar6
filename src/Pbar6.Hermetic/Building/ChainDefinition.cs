@@ -10,6 +10,7 @@ public sealed class ChainDefinition<TCommon>(string name) where TCommon : class
     public string Name => name;
     public List<Func<PlatformConnections, ChainLink>> Links { get; } = [];
     public TimeSpan AllowedDelay { get; set; } = DefaultDelay;
+    public bool SavesDifferences { get; set; }
 
-    public Chain Connect(PlatformConnections connections) => new(name, Links.Select(connect => connect(connections)).ToList(), AllowedDelay);
+    public Chain Connect(PlatformConnections connections) => new(name, Links.Select(connect => connect(connections)).ToList(), AllowedDelay) { SavesDifferences = SavesDifferences };
 }

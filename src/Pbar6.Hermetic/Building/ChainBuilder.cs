@@ -19,5 +19,11 @@ public sealed class ChainBuilder<TCommon>(ChainDefinition<TCommon> definition) w
         return this;
     }
 
+    public ChainBuilder<TCommon> SaveDifferences()
+    {
+        definition.SavesDifferences = true;
+        return this;
+    }
+
     public Task<int> Run(string[] arguments) => HermeticCommandLine.Run(definition, arguments);
 }

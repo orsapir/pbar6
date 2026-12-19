@@ -34,6 +34,18 @@ public sealed class StepInspector(ChainStep step)
         return Compare(id, left, right).ToList();
     }
 
+    public async Task<IReadOnlyList<FoundDifference>> InspectRecords(IEnumerable<string> ids, CancellationToken cancellation)
+    {
+        var found = new List<FoundDifference>();
+        foreach (var part in ids.Chunk(PageSize.Records))
+        {
+            var left = (await step.Left.Records.ReadByIds(part, cancellation)).ToDictionary(record => record.Id);
+            var right = (await step.Right.Records.ReadByIds(part, cancellation)).ToDictionary(record => record.Id);
+            found.AddRange(part.SelectMany(id => Compare(id, left.GetValueOrDefault(id), right.GetValueOrDefault(id))));
+        }
+        return found;
+    }
+
     private static async Task<IReadOnlyDictionary<string, SourceRecord>> ReadSameRecords(ChainLink link, IReadOnlyList<SourceRecord> page, CancellationToken cancellation) =>
         (await link.Records.ReadByIds(page.Select(record => record.Id).ToList(), cancellation)).ToDictionary(record => record.Id);
 

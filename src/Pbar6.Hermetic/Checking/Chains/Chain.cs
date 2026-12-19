@@ -18,5 +18,7 @@ public sealed record Chain
 
     public TimeSpan AllowedDelay { get; }
 
+    public bool SavesDifferences { get; init; }
+
     public IEnumerable<ChainStep> Steps => Links.Zip(Links.Skip(1), (left, right) => new ChainStep(left, right));
 }

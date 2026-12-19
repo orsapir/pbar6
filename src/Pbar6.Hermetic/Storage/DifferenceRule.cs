@@ -1,4 +1,4 @@
-namespace Pbar6.Hermetic.Storage.Tables;
+namespace Pbar6.Hermetic.Storage;
 
 public sealed record DifferenceRule(string Verdict, string Reason, string? ApprovedBy)
 {
