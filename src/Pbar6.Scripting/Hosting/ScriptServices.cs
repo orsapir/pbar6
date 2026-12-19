@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
-using Pbar6.Core.Execution;
 using Pbar6.Core.Execution.Load;
+using Pbar6.Core.Execution;
+using Pbar6.Core.Records.Reading;
 using Pbar6.Scripting.Assembling;
+using Pbar6.Scripting.Commands.Choosing.Dates;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Finishing;
 using Pbar6.Scripting.Commands.Output;
@@ -22,8 +24,9 @@ public static class ScriptServices
     public static IServiceCollection AddScript<TRow>(this IServiceCollection services, FlowDefinition<TRow> definition) where TRow : class
     {
         services.AddSingleton(provider => ScriptIdentity.OfRunningProgram(provider.GetRequiredService<VariantChoice>().Name));
+        services.AddSingleton(provider => TimeWindowChoice.Read(provider.GetRequiredService<CommandArguments>()));
         services.AddSingleton<ScriptAssembler>();
-        services.AddSingleton(provider => provider.GetRequiredService<ScriptAssembler>().Assemble(definition));
+        services.AddSingleton(provider => provider.GetRequiredService<ScriptAssembler>().Assemble(definition).During(provider.GetRequiredService<TimeWindow>()));
         services.AddSingleton<ILoadSignals, GrafanaLoadSignals>();
         services.AddRunExecution();
         return services.AddTaskStorage().AddScriptCommands();

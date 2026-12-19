@@ -12,6 +12,10 @@ public static class CommonInputs
 
     public static readonly CommandInput OtherSources = new("use", "Use other data sources", InputKind.List) { IsRare = true, Hint = "One per line, such as orders-db=archive-db" };
 
+    public static readonly CommandInput From = new("from", "From", InputKind.Time);
+
+    public static readonly CommandInput Until = new("until", "Until", InputKind.Time);
+
     public static readonly CommandInput By = new("by", "Your name", InputKind.Text) { IsRequired = true, ChoicesFrom = FromUser };
 
     public static readonly CommandInput Group = new("group", "Group", InputKind.Text) { IsRequired = true, Hint = "The ID in brackets from the list of differences" };

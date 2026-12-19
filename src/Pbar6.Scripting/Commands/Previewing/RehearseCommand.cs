@@ -12,7 +12,7 @@ public sealed class RehearseCommand(Rehearsal rehearsal, AssembledScript assembl
 
     public static string Name => "rehearse";
 
-    public static string Description => "Computes records from everywhere in the source, writes nothing, and shows what would change. Options: --records";
+    public static string Description => "Computes records from everywhere in the source, writes nothing, and shows what would change. Options: --records, --from, --until";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

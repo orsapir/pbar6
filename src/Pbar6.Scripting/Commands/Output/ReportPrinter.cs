@@ -11,6 +11,7 @@ public sealed class ReportPrinter(ICommandOutput output)
         var work = report.CountsOf(report.Run.State == RunState.Undone ? RunPhase.Undo : RunPhase.Work);
         output.Show($"Run {report.Run.Name}: {DescribeState(report.Run.State)}");
         if (!report.Run.IsWholeSource) output.Show($"  A small run: only the records up to ID {report.Run.Scope.UpToId}. Start the full one with 'run'.");
+        if (!report.Run.Window.IsEverything) output.Show($"  Only records {report.Run.Window}");
         if (report.Run.Reason is not null) output.Show(report.Run.Reason);
         ShowCount("read", work.Read);
         ShowCount("written", work.Written);

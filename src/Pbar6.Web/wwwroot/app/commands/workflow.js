@@ -64,7 +64,7 @@ export function workflow(place, script, showRuns) {
 
   function open(step) {
     const form = commandsOf(script.kind).find(candidate => candidate.name === step.command);
-    openCommand({ place, script: script.name, variants: script.variants, variant: variant.value, form: { ...form, title: step.title }, values: step.inputs });
+    openCommand({ place, script: script.name, variants: script.variants, variant: variant.value, hasDates: script.hasDates, form: { ...form, title: step.title }, values: step.inputs });
   }
 
   function isPossible(step) {

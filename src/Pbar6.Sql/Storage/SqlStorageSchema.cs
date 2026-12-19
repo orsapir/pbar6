@@ -2,6 +2,7 @@ using Pbar6.Core.Storage;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Dialects;
 using Pbar6.Sql.Storage.Rows;
+using Pbar6.Sql.Storage.RunTables;
 
 namespace Pbar6.Sql.Storage;
 
@@ -17,6 +18,7 @@ public sealed class SqlStorageSchema(SqlDatabase database) : IStorageSchema
     {
         var (number, shortText, longText) = (dialect.NumberType, dialect.ShortTextType, dialect.LongTextType);
         yield return ("PBAR6_RUN", $"ID {number} not null primary key, NAME {shortText} not null unique, SCRIPT_NAME {shortText} not null, SCRIPT_VERSION {shortText} not null, ACTIVE_SCRIPT {shortText} unique, PHASE {number} not null, RUN_STATE {shortText} not null, REASON {longText}, FORMATS {longText} not null, RECORD_COUNT {number} not null, SCOPE_UP_TO {shortText}, STRUCTURE {shortText}, CREATED_AT {number} not null");
+        yield return (RunRows.DatesTable, $"RUN_ID {number} not null primary key, FROM_TIME {number}, UNTIL_TIME {number}");
         yield return ("PBAR6_CHUNK", $"RUN_ID {number} not null, CHUNK_NO {number} not null, PHASE {number} not null, AFTER_ID {shortText}, UP_TO_ID {shortText}, REACHED_ID {shortText}, ONLY_IDS {longText}, WORKER {shortText}, LEASE_NO {number} default 0 not null, LEASE_UNTIL {number} default 0 not null, STARTS {number} default 0 not null, {CountColumns.Definitions(number)}, primary key (RUN_ID, CHUNK_NO)");
         yield return ("PBAR6_FINISHED_CHUNK", $"RUN_ID {number} not null, CHUNK_NO {number} not null, PHASE {number} not null, AFTER_ID {shortText}, UP_TO_ID {shortText}, ONLY_IDS {longText}, WORKER {shortText}, SCRIPT_VERSION {shortText}, FINISHED_AT {number} not null, {CountColumns.Definitions(number)}, primary key (RUN_ID, CHUNK_NO)");
         yield return ("PBAR6_ATTENTION", $"RUN_ID {number} not null, RECORD_ID {shortText} not null, ITEM_STATE {shortText} not null, REASON {longText} not null, ACCEPTED_BY {shortText}, REMARK {longText}, primary key (RUN_ID, RECORD_ID)");

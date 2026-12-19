@@ -2,17 +2,27 @@ using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Records.Writing;
+using Pbar6.Elasticsearch.Documents.Dates;
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
 
 namespace Pbar6.Elasticsearch.Documents;
 
-public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false) : IRecordSource
+public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false, SearchDates? dates = null) : IDatedSource
 {
     private const int MostDocumentsPerSearch = 10_000;
 
     private readonly DocumentReader reader = new(client, indices, schemas);
+    private readonly SearchDates chosenDates = dates ?? SearchDates.Everything;
+
+    protected SortField Order => sortField;
+
+    protected bool RefreshesFirst => refreshFirst;
+
+    public IDatedSource UseDateField(string field) => With(chosenDates with { Field = field });
+
+    public IDatedSource During(TimeWindow window) => With(chosenDates.During(alias, window));
 
     public async Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation)
     {
@@ -52,20 +62,34 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
     public async Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) =>
         (await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault();
 
+    protected virtual IDatedSource With(SearchDates otherDates) => new ElasticsearchRecordSource(client, indices, alias, schemas, sortField, refreshFirst, otherDates);
+
+    private JsonObject CreateQuery(KeyRange range)
+    {
+        var limits = new JsonObject();
+        if (range.AfterId is not null) limits["gt"] = sortField.ToValue(range.AfterId);
+        if (range.UpToId is not null) limits["lte"] = sortField.ToValue(range.UpToId);
+        var ids = limits.Count == 0 ? null : new JsonObject { ["range"] = new JsonObject { [sortField.Name] = limits } };
+        return (ids, chosenDates.ToQuery(schemas)) switch
+        {
+            (null, null) => new JsonObject { ["match_all"] = new JsonObject() },
+            ({ } onlyIds, null) => onlyIds,
+            (null, { } onlyDates) => onlyDates,
+            var (both, wantedDates) => new JsonObject { ["bool"] = new JsonObject { ["filter"] = new JsonArray(both, wantedDates) } },
+        };
+    }
+
     private async Task<IReadOnlyList<JsonObject>> Search(KeyRange range, int size, bool withFields, CancellationToken cancellation)
     {
         var startsFromBeginning = range.AfterId is null;
         if (refreshFirst && startsFromBeginning) await client.Refresh(alias, cancellation);
-        var limits = new JsonObject();
-        if (range.AfterId is not null) limits["gt"] = sortField.ToValue(range.AfterId);
-        if (range.UpToId is not null) limits["lte"] = sortField.ToValue(range.UpToId);
         var request = new JsonObject
         {
             ["size"] = size,
             ["sort"] = new JsonArray(new JsonObject { [sortField.Name] = "asc" }),
             ["seq_no_primary_term"] = true,
             ["track_total_hits"] = false,
-            ["query"] = limits.Count == 0 ? new JsonObject { ["match_all"] = new JsonObject() } : new JsonObject { ["range"] = new JsonObject { [sortField.Name] = limits } },
+            ["query"] = CreateQuery(range),
         };
         if (!withFields) request["_source"] = false;
         var response = await client.Post($"{alias}/_search", request, cancellation);

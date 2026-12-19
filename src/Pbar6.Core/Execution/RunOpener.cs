@@ -3,6 +3,7 @@ using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Formats;
+using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Rehearsing;
@@ -24,8 +25,8 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         var run = request.Name is null ? await storage.Runs.FindNewest(script.Name, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
         if (run is not null)
         {
-            if (run.IsActive) return EnsureSameVersion(run);
-            if (request.Name is not null) return run;
+            if (run.IsActive) return EnsureSameVersion(EnsureSameDates(run, request));
+            if (request.Name is not null) return EnsureSameDates(run, request);
             if (run.State is RunState.NeedsDecision or RunState.Stopped && !request.StartNew) throw UnfinishedRun(run);
         }
         return await retry.Run(() => StartNewRun(request, cancellation), cancellation);
@@ -34,23 +35,24 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
         await fields.EnsureUsable(cancellation);
+        var source = script.During(request.Window).Source;
         foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) await target.EnsureUsable(cancellation);
-        var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(records, cancellation) : KeyRange.Everything;
-        var plan = await script.Source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
-        if (plan.RecordCount == 0) throw new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.");
+        var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(source, records, cancellation) : KeyRange.Everything;
+        var plan = await source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
+        if (plan.RecordCount == 0) throw request.Window.IsEverything ? new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.") : new NoRecordsInDatesException(request.Window);
         plan.EnsureCovers(scope);
-        var formats = await LearnFormatsFromSamples(plan, cancellation);
+        var formats = await LearnFormatsFromSamples(source, plan, cancellation);
         var runName = request.Name ?? $"{script.Name}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
-        logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks", runName, plan.RecordCount, plan.Ranges.Count);
-        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, plan), cancellation);
+        logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks, {Dates}", runName, plan.RecordCount, plan.Ranges.Count, request.Window);
+        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan), cancellation);
     }
 
-    private async Task<KeyRange> FindScopeOfFirst(int records, CancellationToken cancellation)
+    private async Task<KeyRange> FindScopeOfFirst(IRecordSource source, int records, CancellationToken cancellation)
     {
         var rest = KeyRange.Everything;
         for (var missing = records; missing > 0;)
         {
-            var page = await script.Source.ReadNext(rest, settings.LimitFor(Math.Min(missing, settings.RecordsPerBatch)), cancellation);
+            var page = await source.ReadNext(rest, settings.LimitFor(Math.Min(missing, settings.RecordsPerBatch)), cancellation);
             if (page.Count == 0) return KeyRange.Everything;
             missing -= page.Count;
             rest = rest with { AfterId = page[^1].Id };
@@ -58,11 +60,11 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         return new KeyRange(null, rest.AfterId);
     }
 
-    private async Task<FormatProfile> LearnFormatsFromSamples(SourcePlan plan, CancellationToken cancellation)
+    private async Task<FormatProfile> LearnFormatsFromSamples(IRecordSource source, SourcePlan plan, CancellationToken cancellation)
     {
         var teacher = new FormatTeacher(script);
         var recordsToRepeat = script.Computation.MostSampleRecords;
-        await foreach (var sample in new SourceSampler(script.Source, settings).ReadFromEverywhere(plan, SampleRecords, cancellation))
+        await foreach (var sample in new SourceSampler(source, settings).ReadFromEverywhere(plan, SampleRecords, cancellation))
         {
             await EnsureSafeToRepeat(sample.Take(recordsToRepeat).ToList(), cancellation);
             recordsToRepeat = Math.Max(0, recordsToRepeat - sample.Count);
@@ -84,6 +86,10 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     private RunInfo EnsureSameVersion(RunInfo run) => run.ScriptVersion == script.Version
         ? run
         : throw new UserDecisionNeededException($"Run {run.Name} is still working with another version of this script. Use 'update' to bring this version into it.");
+
+    private static RunInfo EnsureSameDates(RunInfo run, RunRequest request) => request.Window.IsEverything || request.Window == run.Window
+        ? run
+        : throw new UserDecisionNeededException($"Run {run.Name} works on other dates: {run.Window}. Wait until it has ended, or leave the dates out to help it.");
 
     private static UserDecisionNeededException UnfinishedRun(RunInfo run) => new($"""
         Run {run.Name} is not finished. {run.Reason}

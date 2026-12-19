@@ -1,3 +1,4 @@
+import { describeDates } from '../commands/dateFields.js';
 import { runButtons } from '../commands/runButtons.js';
 import { get } from '../common/api.js';
 import { h, show } from '../common/dom.js';
@@ -86,6 +87,7 @@ function describeRun(place, run) {
   const list = [
     ['Script', h('a', { href: link(place, 'scripts', run.script) }, run.script)],
     ['Variant', run.variant],
+    ['Dates', describeDates(run.from, run.until)],
     ['Started', time(run.startedAt)],
     [isActive(run) ? 'Working for' : 'Took', end && duration(secondsBetween(run.startedAt, end))],
     ['Name', h('span', { class: 'mono small' }, run.name)],

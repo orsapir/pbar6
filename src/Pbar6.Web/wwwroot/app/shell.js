@@ -6,7 +6,7 @@ import { findPlace, session } from './common/session.js';
 import { askName } from './parts/dialogs.js';
 import { goTo, link, readRoute } from './router.js';
 
-const entries = [['runs', 'Runs', 'runs'], ['scripts', 'Scripts', 'script'], ['tools', 'Tools', 'tools']];
+const entries = [['runs', 'Runs', 'runs'], ['scripts', 'Scripts', 'script'], ['schedules', 'Schedules', 'schedule'], ['tools', 'Tools', 'tools']];
 const menu = h('nav', { class: 'menu', 'aria-label': 'Pages' });
 const placeBox = h('div', { class: 'place' });
 const placeSelect = h('select', { id: 'place', onchange: changePlace });

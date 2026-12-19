@@ -6,6 +6,7 @@ One address for the whole team: see every run, start every command, and create s
 | --- | --- |
 | Runs | Every run of a place, live: progress, speed, time left, workers, and records that need a decision. Stop, continue, retry, accept and undo |
 | Scripts | Every script with its code, its runs, and the way from the first look to the whole run |
+| Schedules | Scripts that start by themselves, every few minutes or at a time of the day |
 | New script | Choose the tables and the index. pbar6 reads the real columns and writes the first version |
 | Tools | Test the data sources, check every script, look at indices, compare two indices |
 
@@ -20,6 +21,30 @@ The page of a script shows its steps, in order. For a reflow: compare the fields
 - The marks of the safe steps are forgotten when the pod of the pages restarts. Runs are remembered.
 
 The steps are in `src/Pbar6.Web/Commands/Catalog/Workflows.cs`.
+
+## Only some dates
+
+The window of `try`, `rehearse` and `run` has "From" and "Until", as a date in your time zone or in milliseconds. "From" counts, "Until" does not.
+
+- The database reads only these records. Give the date column an index, or a large table is still slow.
+- The dates are saved with the run. Every worker, the second pass, "Continue" and "Retry" use the same ones.
+- The script names the date with `.DateField(order => order.CreatedAt)`. For a script that reads an index, `dateField` in the settings is enough.
+- Databases without a time zone are read as UTC.
+
+## Schedules
+
+A schedule belongs to one place. It says which script, how often, and which records: all, or the last hours or days.
+
+- The worker pods start it. Exactly one of them does, and another takes over when it dies.
+- Each worker can start two schedules while it also helps a run. With more long schedules than that, add workers.
+- If the last run of the script is still working, the next one waits for it.
+- After a break, one run covers everything that was missed. So there is no gap in the dates.
+- When a start fails, for example because the database is away, it is tried again after 10 minutes with the same dates. The page shows the reason.
+- No records in the dates is not a failure.
+- In production, a new version of a script needs one passed small run before its schedule works again.
+- Every run keeps its old values for `undo`. A schedule that changes many records every day fills the task tables, so use `forget` for old runs from time to time.
+
+Besides scripts that change data, checks can compare again and again, and message stores can copy new messages.
 
 ## How it works on OpenShift
 

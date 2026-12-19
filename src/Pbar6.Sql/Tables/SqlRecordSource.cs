@@ -1,14 +1,28 @@
-using Pbar6.Core.Databases.Fields;
+using System.Globalization;
 using Pbar6.Core.Databases.Fields.Inspecting;
+using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Databases.Sources;
+using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Tables.Mapping;
 
 namespace Pbar6.Sql.Tables;
 
-public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) : IRecordSource, IInspectableFields
+public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping, ColumnMapping? dateColumn = null, TimeWindow? window = null) : IDatedSource, IInspectableFields
 {
+    private static readonly Type[] DateTypes = [typeof(DateTime), typeof(long)];
+
+    private readonly TimeWindow dates = window ?? TimeWindow.Everything;
+
+    public IDatedSource UseDateField(string field) => mapping.FindColumn(field) is var column && DateTypes.Contains(column.Type)
+        ? new SqlRecordSource(database, mapping, column, dates)
+        : throw new UserDecisionNeededException($"{field} of {mapping.Table} can't be used for dates. It must be a DateTime, or a long with milliseconds.");
+
+    public IDatedSource During(TimeWindow wanted) => dateColumn is not null || wanted.IsEverything
+        ? new SqlRecordSource(database, mapping, dateColumn, wanted)
+        : throw new UserDecisionNeededException($"The script does not say which column of {mapping.Table} holds the date. Add .DateField(row => row.SomeDate) to the script.");
+
     public Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation) => database.QuerySnapshot(async session =>
     {
         var recordCount = await session.ReadNumber($"select count(*) from {mapping.Table}{WhereInRange(scope)}", RangeArguments(scope));
@@ -62,6 +76,8 @@ public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) 
         var conditions = new List<string>();
         if (range.AfterId is not null) conditions.Add($"{mapping.IdColumn.Name} > :after_id");
         if (range.UpToId is not null) conditions.Add($"{mapping.IdColumn.Name} <= :up_to_id");
+        if (dates.From is not null) conditions.Add($"{dateColumn!.Name} >= :from_time");
+        if (dates.Until is not null) conditions.Add($"{dateColumn!.Name} < :until_time");
         return conditions.Count == 0 ? "" : " where " + string.Join(" and ", conditions);
     }
 
@@ -70,6 +86,12 @@ public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) 
         var arguments = new List<SqlArgument>();
         if (range.AfterId is not null) arguments.Add(("after_id", mapping.ToIdParameter(range.AfterId)));
         if (range.UpToId is not null) arguments.Add(("up_to_id", mapping.ToIdParameter(range.UpToId)));
+        if (dates.From is { } from) arguments.Add(("from_time", ToDateParameter(from)));
+        if (dates.Until is { } until) arguments.Add(("until_time", ToDateParameter(until)));
         return [.. arguments];
     }
+
+    private object ToDateParameter(DateTimeOffset time) => dateColumn!.Type == typeof(long)
+        ? time.ToUnixTimeMilliseconds()
+        : database.Dialect.ToParameter(JsonValue.Create(time.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)), typeof(DateTime));
 }

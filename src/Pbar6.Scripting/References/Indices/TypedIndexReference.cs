@@ -1,5 +1,7 @@
 using System.Reflection;
 using Pbar6.Core.Problems;
+using Pbar6.Core.Records.Reading;
+using Pbar6.Elasticsearch.Documents.Dates;
 using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Targets;
 using Pbar6.Scripting.Assembling;
@@ -18,7 +20,7 @@ public sealed record TypedIndexReference<TDocument>(string Index, bool Refreshes
     {
         var index = connections.ConnectIndex(Index);
         var settings = connections.FindIndex(Index);
-        var records = new IndexRecordSource(index, FindSortField(settings, idProperty), RefreshesFirst || settings.RefreshBeforeSearch);
+        var records = new IndexRecordSource(index, FindSortField(settings, idProperty), RefreshesFirst || settings.RefreshBeforeSearch, new SearchDates(settings.DateField, TimeWindow.Everything));
         return new ConnectedSource(Index, records, Format, [new SourceIndexTarget(Index, index, ElasticsearchValueFormat.Default)]);
     }
 

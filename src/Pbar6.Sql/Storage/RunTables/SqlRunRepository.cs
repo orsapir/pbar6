@@ -10,7 +10,7 @@ namespace Pbar6.Sql.Storage.RunTables;
 
 public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 {
-    private const string SelectRun = $"select {RunRows.Columns} from PBAR6_RUN";
+    private const string SelectRun = RunRows.Select;
     private const int MostAttemptsToGetNumber = 20;
     private const string NoChunkIsWaiting = "not exists (select 1 from PBAR6_CHUNK where RUN_ID = :run_id)";
 
@@ -19,6 +19,10 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 
     public Task<RunInfo?> FindNewest(string scriptName, CancellationToken cancellation) =>
         FindFirst($"{SelectRun} where SCRIPT_NAME = :script_name order by ID desc", ("script_name", scriptName), cancellation);
+
+    public Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation) => database.Query(async session =>
+        await session.ReadNumber("select count(*) from PBAR6_RUN where SCRIPT_NAME = :script_name and SCRIPT_VERSION = :script_version and RUN_STATE in (:passed, :forgotten)",
+            ("script_name", scriptName), ("script_version", scriptVersion), ("passed", nameof(RunState.Passed)), ("forgotten", nameof(RunState.Forgotten))) > 0, cancellation);
 
     public async Task<RunInfo> Get(long runId, CancellationToken cancellation) =>
         await FindFirst($"{SelectRun} where ID = :run_id", ("run_id", runId), cancellation) ?? throw new UserDecisionNeededException($"There is no run {runId}.");
@@ -75,6 +79,9 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
             $"insert into PBAR6_RUN (ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, ACTIVE_SCRIPT, PHASE, RUN_STATE, FORMATS, RECORD_COUNT, SCOPE_UP_TO, CREATED_AT) values (:run_id, :name, :script_name, :script_version, :active_script, :phase, :run_state, :formats, :record_count, :scope_up_to, {session.Dialect.CurrentTimeInMilliseconds})",
             ("run_id", runId), ("name", run.Name), ("script_name", run.ScriptName), ("script_version", run.ScriptVersion), ("active_script", run.ScriptName),
             ("phase", (int)RunPhase.Work), ("run_state", nameof(RunState.Running)), ("formats", run.FormatProfile), ("record_count", run.Plan.RecordCount), ("scope_up_to", run.Scope.UpToId));
+        if (!run.Window.IsEverything)
+            await session.Execute($"insert into {RunRows.DatesTable} (RUN_ID, FROM_TIME, UNTIL_TIME) values (:run_id, :from_time, :until_time)",
+                ("run_id", runId), ("from_time", run.Window.From?.ToUnixTimeMilliseconds()), ("until_time", run.Window.Until?.ToUnixTimeMilliseconds()));
         await ChunkInserter.InsertRanges(session, runId, RunPhase.Work, run.Plan.Ranges);
     }
 

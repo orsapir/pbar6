@@ -4,13 +4,14 @@ import { findPlace, loadContents, session } from '../common/session.js';
 import { notice, openDialog, showProblem } from '../parts/dialogs.js';
 import { openJob } from './activity.js';
 import { createField, readField } from './commandFields.js';
+import { createDateFields } from './dateFields.js';
 
 const effects = ['nothing', 'files', 'ownTables', 'yourData'];
 const personInputs = ['by', 'owner'];
 
-export async function openCommand({ place, form, script, variants = [], variant, values = {} }) {
+export async function openCommand({ place, form, script, variants = [], variant, values = {}, hasDates = true }) {
   const sources = await loadContents(place).catch(() => ({ indices: [], topics: [], datasets: [], dataSources: [] }));
-  const inputs = form.inputs.filter(input => !personInputs.includes(input.name));
+  const inputs = form.inputs.filter(input => !personInputs.includes(input.name) && (hasDates || input.kind !== 'time'));
   const rare = inputs.filter(input => input.isRare);
   const effect = h('div');
   const problem = h('div');
@@ -23,7 +24,9 @@ export async function openCommand({ place, form, script, variants = [], variant,
   const body = h('form', { class: 'dialog', novalidate: true, oninput: refresh, onsubmit: start },
     h('header', {}, h('h2', {}, script ? `${form.title}: ${script}` : form.title), h('p', { class: 'quiet' }, form.about)),
     variants.length > 0 && h('div', { class: 'field' }, h('label', { for: 'variant' }, 'Variant'), variantSelect),
-    inputs.filter(input => !rare.includes(input)).map(input => createField(input, sources, values[input.name])),
+    inputs.filter(input => !rare.includes(input) && input.kind !== 'time').map(input => createField(input, sources, values[input.name])),
+    inputs.some(input => input.kind === 'time') && createDateFields(values),
+    !hasDates && form.inputs.some(input => input.kind === 'time') && h('p', { class: 'quiet small' }, 'To choose dates here, add .DateField(row => row.SomeDate) to the script.'),
     rare.length > 0 && h('details', {}, h('summary', {}, 'More options'), rare.map(input => createField(input, sources, values[input.name]))),
     effect, confirmField, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));

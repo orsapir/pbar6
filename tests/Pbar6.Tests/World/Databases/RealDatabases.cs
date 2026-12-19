@@ -9,6 +9,9 @@ namespace Pbar6.Tests.World.Databases;
 
 public sealed class RealDatabases : IWorldDatabases
 {
+    private const int UserIsConnected = 1940;
+    private const int TriesToDropUser = 20;
+
     public const string SearchAddress = "http://localhost:9200/";
 
     private const string PasswordFileVariable = "PBAR6_ORACLE_PASSWORD_FILE";
@@ -45,8 +48,19 @@ public sealed class RealDatabases : IWorldDatabases
 
     public async ValueTask DisposeAsync()
     {
-        OracleConnection.ClearPool(new OracleConnection(connection));
         await index.DeleteAll();
-        await sandbox.DropUser(user);
+        for (var attempt = 1; ; attempt++)
+        {
+            OracleConnection.ClearPool(new OracleConnection(connection));
+            try
+            {
+                await sandbox.DropUser(user);
+                return;
+            }
+            catch (OracleException problem) when (problem.Number == UserIsConnected && attempt < TriesToDropUser)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(300));
+            }
+        }
     }
 }

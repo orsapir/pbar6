@@ -15,7 +15,7 @@ public sealed class ReflowEngine(AssembledScript assembled, RunOpener opener, IR
     public async Task<RunInfo> WorkOn(RunInfo run, CancellationToken cancellation)
     {
         await using var scope = scopes.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<CurrentRun>().Open(run, RememberMessages(run, RememberAnswers(run)));
+        scope.ServiceProvider.GetRequiredService<CurrentRun>().Open(run, RememberMessages(run, RememberAnswers(run)).During(run.Window));
         await scope.ServiceProvider.GetRequiredService<WorkerProcess>().WorkUntilRunEnds(cancellation);
         return await runs.Get(run.Id, CancellationToken.None);
     }

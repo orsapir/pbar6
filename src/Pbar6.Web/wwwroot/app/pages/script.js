@@ -35,7 +35,7 @@ export function scriptPage(place, name, target) {
       const steps = workflow(place, script, found => showRuns(runs, found));
       stop = steps.stop;
       return show(body,
-        h('header', { class: 'page-head' }, h('div', { class: 'words' }, h('h1', {}, script.name), h('p', {}, script.description), h('p', { class: 'small quiet' }, describeCreator(script)))),
+        h('header', { class: 'page-head' }, h('div', { class: 'words' }, h('h1', {}, script.name), h('p', {}, script.description), h('p', { class: 'small quiet' }, describeCreator(script))), h('a', { class: 'button', href: link(place, 'schedules', script.name) }, 'Repeat it on a schedule')),
         steps.element,
         h('details', {}, h('summary', {}, 'All commands of this script'), commandList(script)),
         script.kind === 'check' && differences(place, script),
@@ -49,7 +49,7 @@ export function scriptPage(place, name, target) {
   function commandList(script) {
     return h('ul', { class: 'panel commands' }, commandsOf(script.kind).map(form => h('li', {},
       h('div', {}, h('h3', {}, form.title), h('p', { class: 'small quiet' }, form.about)),
-      h('button', { class: 'button', 'aria-label': `Open: ${form.title}`, onclick: () => openCommand({ place, script: script.name, variants: script.variants, form }) }, 'Open'))));
+      h('button', { class: 'button', 'aria-label': `Open: ${form.title}`, onclick: () => openCommand({ place, script: script.name, variants: script.variants, hasDates: script.hasDates, form }) }, 'Open'))));
   }
 
   function showRuns(runsTarget, found) {

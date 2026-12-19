@@ -11,7 +11,7 @@ namespace Pbar6.Web.Monitoring;
 
 public sealed class RunReader(PlaceCatalog places, SharedAnswers answers)
 {
-    private const int MostRuns = 60;
+    private const int MostRuns = 200;
     private const int MostPoints = 80;
     private const int MostRememberedRuns = 2_000;
 
@@ -20,7 +20,7 @@ public sealed class RunReader(PlaceCatalog places, SharedAnswers answers)
     public Task<IReadOnlyList<RunView>> ReadNewest(string place, CancellationToken cancellation) => answers.Get<IReadOnlyList<RunView>>($"{place}/runs", async () =>
     {
         var runs = await OpenMonitor(place).ListNewest(MostRuns, CancellationToken.None);
-        return (await Describe(place, runs)).Select(RunView.From).ToList();
+        return (await Describe(place, runs)).Select(RunView.Describe).ToList();
     }, cancellation);
 
     public Task<RunDetails> Read(string place, long runId, Func<string, string?> findVersion, CancellationToken cancellation) => answers.Get($"{place}/runs/{runId}", async () =>
@@ -28,7 +28,7 @@ public sealed class RunReader(PlaceCatalog places, SharedAnswers answers)
         var monitor = OpenMonitor(place);
         var run = await monitor.Find(runId, CancellationToken.None) ?? throw new UserDecisionNeededException($"There is no run {runId} on {place}.");
         var overview = (await Describe(place, [run])).Single();
-        var view = RunView.From(overview);
+        var view = RunView.Describe(overview);
         var items = overview.OpenItems > 0 || !run.Run.IsActive ? (await places.Open(place).GetRequiredService<IRunReports>().Create(runId, CancellationToken.None)).FirstItems : [];
         return new RunDetails(view, await monitor.ListWorkers(runId, CancellationToken.None), items, findVersion(view.Script) is not { } version || version == view.Version);
     }, cancellation);

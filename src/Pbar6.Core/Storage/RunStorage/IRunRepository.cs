@@ -9,6 +9,8 @@ public interface IRunRepository
 
     Task<RunInfo?> FindNewest(string scriptName, CancellationToken cancellation);
 
+    Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation);
+
     Task<RunInfo> Get(long runId, CancellationToken cancellation);
 
     Task<RunInfo> CreateOrJoinActive(NewRun run, CancellationToken cancellation);

@@ -17,6 +17,8 @@ public abstract class SqlDialect
 
     public abstract string SelectTableNames { get; }
 
+    public abstract string FromNothing { get; }
+
     public abstract string SkipRowsLockedByOthers { get; }
 
     public abstract IsolationLevel SnapshotIsolation { get; }

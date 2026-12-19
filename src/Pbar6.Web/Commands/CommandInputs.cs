@@ -26,6 +26,7 @@ public sealed class CommandInputs(IReadOnlyDictionary<string, IReadOnlyList<stri
         foreach (var value in given)
         {
             if (value.StartsWith(OptionPrefix, StringComparison.Ordinal)) throw new UserDecisionNeededException($"'{input.Label}' can't start with {OptionPrefix}.");
+            if (input.Kind == InputKind.Time && !value.All(char.IsAsciiDigit)) throw new UserDecisionNeededException($"'{input.Label}' needs a time in milliseconds, but it is '{value}'.");
             if (input.Kind == InputKind.Number && !int.TryParse(value, out _)) throw new UserDecisionNeededException($"'{input.Label}' needs a number, but it is '{value}'.");
         }
         return given;

@@ -1,3 +1,4 @@
+import { describeDates } from '../commands/dateFields.js';
 import { runButtons } from '../commands/runButtons.js';
 import { get } from '../common/api.js';
 import { h, show } from '../common/dom.js';
@@ -60,6 +61,7 @@ function working(place, active) {
     ? h('div', { class: 'panel empty' }, 'No run is working.')
     : h('ul', { class: 'panel run-list' }, active.map(run => h('li', {},
       h('div', { class: 'run-line' }, h('a', { class: 'name', href: link(place, 'runs', run.id) }, nameOf(run)), stateMark(run)),
+      datesOf(run) && h('p', { class: 'quiet' }, datesOf(run)),
       passes(run),
       facts(place, run),
       isAbandoned(run) && h('div', { class: 'run-line' }, h('span', { class: 'quiet' }, 'No worker was seen for a while. Nothing is lost, and any worker can go on.'), h('div', { class: 'buttons' }, runButtons(place, run)))))));
@@ -67,19 +69,28 @@ function working(place, active) {
 
 function waiting(place, runs) {
   const newest = new Map();
-  for (const run of runs) if (!newest.has(run.scriptName)) newest.set(run.scriptName, run);
+  for (const run of runs) if (!newest.has(subjectOf(run))) newest.set(subjectOf(run), run);
   const found = [...newest.values()].filter(run => run.state === 'needsDecision' || run.state === 'stopped');
   return found.length > 0 && section('Waiting for you', found.length, h('ul', { class: 'panel run-list' }, found.map(run => h('li', {},
     h('div', { class: 'run-line' }, h('a', { class: 'name', href: link(place, 'runs', run.id) }, nameOf(run)), stateMark(run)),
+    datesOf(run) && h('p', { class: 'quiet' }, datesOf(run)),
     run.reason && h('p', { class: 'quiet' }, run.reason),
     h('div', { class: 'buttons' }, h('a', { class: 'button', href: link(place, 'runs', run.id) }, 'Look at it'))))));
+}
+
+function subjectOf(run) {
+  return `${run.scriptName}|${run.from ?? ''}|${run.until ?? ''}`;
+}
+
+function datesOf(run) {
+  return describeDates(run.from, run.until);
 }
 
 function table(place, ended) {
   return h('div', { class: 'panel scroll' }, h('table', { class: 'table' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Script'), h('th', {}, 'State'), h('th', { class: 'right' }, 'Records'), h('th', { class: 'right' }, 'Written'), h('th', { class: 'right' }, 'Started'), h('th', { class: 'right' }, 'Took'))),
     h('tbody', {}, ended.map(run => h('tr', { class: 'link', onclick: () => goTo(place, 'runs', run.id) },
-      h('td', {}, h('a', { href: link(place, 'runs', run.id) }, nameOf(run))),
+      h('td', {}, h('a', { href: link(place, 'runs', run.id) }, nameOf(run)), datesOf(run) && h('div', { class: 'small quiet' }, datesOf(run))),
       h('td', {}, stateMark(run)),
       h('td', { class: 'right' }, count(run.records)),
       h('td', { class: 'right' }, count(run.work.written + run.secondPass.written)),

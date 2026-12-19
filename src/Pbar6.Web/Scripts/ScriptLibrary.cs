@@ -33,13 +33,20 @@ public sealed class ScriptLibrary(ScriptCatalog catalog, ScriptVersions versions
 
     private ScriptView Describe(ScriptFolder script) => new(
         script.Name, FindKind(script), script.Description?.Description ?? "", script.Description?.Owner ?? "", script.Description?.Variants?.Keys.ToList() ?? [],
-        Directory.GetFiles(script.Path).Max(File.GetLastWriteTimeUtc), versions.Find(script.Name));
+        HasDates(ReadCode(script)), Directory.GetFiles(script.Path).Max(File.GetLastWriteTimeUtc), versions.Find(script.Name));
 
     private static ScriptKind FindKind(ScriptFolder script)
     {
-        var path = Path.Combine(script.Path, MainFile);
-        var code = File.Exists(path) ? File.ReadAllText(path) : "";
+        var code = ReadCode(script);
         return code.Contains("Hermeticity.") ? ScriptKind.Check : code.Contains("MessageStore.") ? ScriptKind.Store : ScriptKind.Reflow;
+    }
+
+    private static bool HasDates(string code) => code.Contains(".DateField(") || code.Contains("From(Index(") || code.Contains("From(Index<");
+
+    private static string ReadCode(ScriptFolder script)
+    {
+        var path = Path.Combine(script.Path, MainFile);
+        return File.Exists(path) ? File.ReadAllText(path) : "";
     }
 
     private static ScriptFile ReadFile(string path)

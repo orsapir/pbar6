@@ -10,6 +10,7 @@ public sealed class FlowDefinition<TRow>(ISourceReference<TRow> source) where TR
     public ISourceReference<TRow> Source => source;
     public List<ITargetReference> Targets { get; } = [];
     public PropertyInfo? IdProperty { get; set; }
+    public PropertyInfo? DateProperty { get; set; }
     public Func<TRow, bool> IsWanted { get; set; } = _ => true;
     public List<JoinDefinition<TRow>> Joins { get; } = [];
     public List<FieldRule<TRow>> Rules { get; } = [];

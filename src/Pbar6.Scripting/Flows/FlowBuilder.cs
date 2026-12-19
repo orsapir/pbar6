@@ -14,6 +14,8 @@ public abstract class FlowBuilder<TRow, TSelf>(FlowDefinition<TRow> definition)
 
     public TSelf Id(Expression<Func<TRow, object>> property) => Change(() => definition.IdProperty = PropertySelector.Find(property));
 
+    public TSelf DateField(Expression<Func<TRow, object?>> property) => Change(() => definition.DateProperty = PropertySelector.Find(property));
+
     public TSelf Where(Func<TRow, bool> isWanted) => Change(() => definition.IsWanted = isWanted);
 
     public TSelf Upsert() => Change(() => definition.Mode = WriteMode.Upsert);

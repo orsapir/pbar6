@@ -7,15 +7,17 @@ public static class ReflowCommands
         new("try", "Try", "Shows some records before and after.", CommandEffect.Nothing,
         [
             new("records", "Number of records", InputKind.Number) { Suggestion = "5" },
+            CommonInputs.From, CommonInputs.Until,
             new("id", "Only these record IDs", InputKind.List) { Hint = "One per line" },
             new("failed", "Only the records that need a decision", InputKind.Switch),
             CommonInputs.OtherSources,
         ]),
-        new("rehearse", "Rehearse", "Computes records from everywhere in the source, and counts what would change.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "2000" }, CommonInputs.OtherSources]),
+        new("rehearse", "Rehearse", "Computes records from everywhere in the source, and counts what would change.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "2000" }, CommonInputs.From, CommonInputs.Until, CommonInputs.OtherSources]),
         new("simulate", "Simulate", "Plays crashes, live changes and odd values on a copy in memory. Not possible in production.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "300" }, CommonInputs.OtherSources]),
         new("run", "Run", "Starts a run, or helps the one that is active.", CommandEffect.YourData,
         [
             new("first", "Only the first records", InputKind.Number) { Hint = "A small run, such as 1000. Production needs one before the whole run" },
+            CommonInputs.From, CommonInputs.Until,
             new("name", "Name of the run", InputKind.Text) { IsRare = true, Hint = "Leave it empty for a name with the time" },
             new("new", "Start a new run, although the last one was stopped", InputKind.Switch) { IsRare = true },
             new("without-small-run", "Skip the small run that production needs", InputKind.Switch) { IsRare = true },

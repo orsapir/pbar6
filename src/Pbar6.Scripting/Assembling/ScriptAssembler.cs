@@ -1,9 +1,12 @@
-using Pbar6.Core.Databases.Fields;
+using System.Reflection;
 using Pbar6.Core.Databases.Fields.Inspecting;
+using Pbar6.Core.Databases.Fields;
+using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Problems;
 using Pbar6.Core.Scripts;
-using Pbar6.Scripting.Computation;
 using Pbar6.Scripting.Computation.Lookups;
+using Pbar6.Scripting.Computation;
 using Pbar6.Scripting.DataSources;
 using Pbar6.Scripting.Flows;
 
@@ -13,7 +16,7 @@ public sealed class ScriptAssembler(PlatformConnections connections, ScriptIdent
 {
     public AssembledScript Assemble<TRow>(FlowDefinition<TRow> definition) where TRow : class
     {
-        var source = definition.Source.Connect(connections, definition.IdProperty);
+        var source = ChooseDateField(definition.Source.Connect(connections, definition.IdProperty), definition.DateProperty);
         var targets = definition.Targets.Count == 0 ? source.DefaultTargets : definition.Targets.Select(target => target.Connect(connections, source)).ToList();
         var lookups = definition.Joins.Select(join => join.Reference.Connect(connections)).ToList();
         names.EnsureAllUsed();
@@ -21,6 +24,13 @@ public sealed class ScriptAssembler(PlatformConnections connections, ScriptIdent
         var computation = new TypedRecordComputation<TRow>(definition, lookups, targets, source.RowFormat);
         return new AssembledScript(new ReflowScript(identity.Name, identity.Version, source.Records, targets, computation, definition.Mode, fieldsWithNewFormat), DescribeUse(definition, source, lookups, targets));
     }
+
+    private static ConnectedSource ChooseDateField(ConnectedSource source, PropertyInfo? property) => (property, source.Records) switch
+    {
+        (null, _) => source,
+        ({ } date, IDatedSource dated) => source with { Records = dated.UseDateField(source.RowFormat.FindName(date)) },
+        _ => throw new UserDecisionNeededException($"{source.Name} can't be limited to dates. Remove .DateField from the script."),
+    };
 
     private static UsedData DescribeUse<TRow>(FlowDefinition<TRow> definition, ConnectedSource source, IEnumerable<IRowLookup> lookups, IEnumerable<IRecordTarget> targets) where TRow : class => new(
     [

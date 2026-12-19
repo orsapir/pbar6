@@ -4,6 +4,7 @@ import { findPlace } from './common/session.js';
 import { newScriptPage } from './pages/newScript.js';
 import { runPage } from './pages/run.js';
 import { runsPage } from './pages/runs.js';
+import { schedulesPage } from './pages/schedules.js';
 import { scriptPage } from './pages/script.js';
 import { scriptsPage } from './pages/scripts.js';
 import { toolsPage } from './pages/tools.js';
@@ -13,6 +14,7 @@ import { markCurrent } from './shell.js';
 const pages = {
   runs: ({ place, detail, target }) => detail ? runPage(place, Number(detail), target) : runsPage(place, target),
   scripts: ({ place, detail, target }) => detail ? scriptPage(place, detail, target) : scriptsPage(place, target),
+  schedules: ({ place, detail, target }) => schedulesPage(place, detail, target),
   new: ({ place, target }) => newScriptPage(place, target),
   tools: ({ place, target }) => toolsPage(place, target),
 };

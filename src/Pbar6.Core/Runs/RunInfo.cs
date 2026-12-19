@@ -2,7 +2,7 @@ using Pbar6.Core.Records.Reading;
 
 namespace Pbar6.Core.Runs;
 
-public sealed record RunInfo(long Id, string Name, string ScriptName, string ScriptVersion, RunPhase Phase, RunState State, string? Reason, string FormatProfile, long RecordCount, KeyRange Scope, string? Structure)
+public sealed record RunInfo(long Id, string Name, string ScriptName, string ScriptVersion, RunPhase Phase, RunState State, string? Reason, string FormatProfile, long RecordCount, KeyRange Scope, string? Structure, TimeWindow Window)
 {
     public bool IsActive => State is RunState.Running or RunState.ChangingVersion;
 

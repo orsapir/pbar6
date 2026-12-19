@@ -16,8 +16,7 @@ public sealed class ProductionGate(PlatformSettings settings, AssembledScript as
         if (!settings.IsProduction || request.FirstRecords is not null || arguments.Has(SkipOption)) return;
         await storage.Schema.EnsureCreated(cancellation);
         var newest = await storage.Runs.FindNewest(assembled.Script.Name, cancellation);
-        var hasPassedSmallRun = newest is { IsWholeSource: false, State: RunState.Passed } && newest.ScriptVersion == assembled.Script.Version;
-        if (!hasPassedSmallRun && newest?.IsActive != true)
-            throw new UserDecisionNeededException($"This is production, and this version of the script had no small run here. Start with 'run --first 1000' and look at the result. '--{SkipOption}' skips this.");
+        if (newest?.IsActive != true && !await storage.Runs.HasPassed(assembled.Script.Name, assembled.Script.Version, cancellation))
+            throw new UserDecisionNeededException($"This is production, and this version of the script has not passed a small run here. Start with 'run --first 1000' and look at the result. '--{SkipOption}' skips this.");
     }
 }

@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
-using Pbar6.Scripting.Hosting;
 using Pbar6.Scripting.Hosting.Logs;
+using Pbar6.Scripting.Hosting;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Jobs;
 using Pbar6.Web.Monitoring;
 using Pbar6.Web.Places;
+using Pbar6.Web.Schedules;
 using Pbar6.Web.Scripts;
 
 namespace Pbar6.Web.Hosting;
@@ -46,6 +47,7 @@ public static class WebProgram
         application.MapRuns();
         application.MapScripts();
         application.MapJobs();
+        application.MapSchedules();
         application.UseEndpoints(_ => { });
     }
 }

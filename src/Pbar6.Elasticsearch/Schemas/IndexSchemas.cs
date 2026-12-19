@@ -31,6 +31,8 @@ public sealed class IndexSchemas(IndexNaming naming, IReadOnlyDictionary<string,
 
     public string ToStoredName(string index, string commonName) => FindRenamedFields(index).GetValueOrDefault(commonName, commonName);
 
+    public IReadOnlyList<string> ListStoredNames(string commonName) => renamedFieldsByVersion.Values.Select(renamed => renamed.GetValueOrDefault(commonName, commonName)).DefaultIfEmpty(commonName).Distinct().ToList();
+
     private IReadOnlyDictionary<string, string> FindRenamedFields(string index)
     {
         if (!Knows(index)) throw new UserDecisionNeededException(DescribeUnknownVersion(index));

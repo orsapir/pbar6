@@ -19,7 +19,7 @@ public sealed class TryCommand(AssembledScript assembled, FieldInspector fields,
 
     public static string Name => "try";
 
-    public static string Description => "Shows some records before and after, and writes nothing. Options: --records, --id, --failed";
+    public static string Description => "Shows some records before and after, and writes nothing. Options: --records, --id, --failed, --from, --until";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

@@ -44,7 +44,10 @@ What a command can change:
 
 - `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.
 - `RefreshFirst()` in a script refreshes the index, also in `try` and `rehearse`.
+- Schedules are on the web pages, see [ui.md](ui.md#schedules).
 - The first command that looks for a run creates the own tables when they are missing.
+
+Dates, for `run`, `try` and `rehearse`: `--from 2026-12-01 --until 2026-12-08`. The first moment counts, the last one does not. A time (`2026-12-01T14:30`, UTC without a zone) or milliseconds work too. The script must name the date with `.DateField(order => order.CreatedAt)`. The database then reads only these records, so give that column an index. For a script that reads an index, `dateField` in the settings is enough.
 
 ## A check
 

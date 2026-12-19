@@ -14,7 +14,7 @@ public sealed class JoinedTablesChooser : ITemplateChooser
         var joined = new List<DescribedTable>();
         foreach (var text in options.FindAll("join")) joined.Add(await describer.Describe(TableReferenceText.Parse(text)));
         var keys = joined.Select(table => FindKey(source, table)).ToList();
-        var neededColumns = source.Columns.Where(column => column.PropertyName == source.IdProperty || keys.Contains(column.PropertyName) || joined.Count == 0);
+        var neededColumns = source.Columns.Where(column => column.PropertyName == source.IdProperty || column == source.DateColumn || keys.Contains(column.PropertyName) || joined.Count == 0);
         return
         [
             ("Program.cs", CreateProgram(source, joined, keys, ChooseTarget(options))),
@@ -35,7 +35,8 @@ public sealed class JoinedTablesChooser : ITemplateChooser
         var variables = joined.Prepend(source).Select(table => table.Variable).ToList();
         var parameters = variables.Count == 1 ? variables[0] : $"({string.Join(", ", variables)})";
         var fields = ProposeFields(joined.Count == 0 ? [source] : joined);
-        return $"return await Reflow.From({source.Reference.Code})\n{string.Concat(joins)}    .{target}, {parameters} => new\n    {{\n{string.Concat(fields.Select(field => $"        {field},\n"))}    }})\n    .Run(args);\n";
+        var dates = source.DateColumn is { } date ? $"    .DateField({source.Variable} => {source.Variable}.{date.PropertyName})\n" : "";
+        return $"return await Reflow.From({source.Reference.Code})\n{dates}{string.Concat(joins)}    .{target}, {parameters} => new\n    {{\n{string.Concat(fields.Select(field => $"        {field},\n"))}    }})\n    .Run(args);\n";
     }
 
     private static IEnumerable<string> ProposeFields(IReadOnlyList<DescribedTable> tables)

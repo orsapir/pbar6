@@ -30,7 +30,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .field { display: grid; gap: 5px; }
 .field > label, .field > .label { font-weight: 550; }
 .field .hint { color: var(--ink-3); font-size: 13px; }
-input[type="text"], input[type="search"], input[type="number"], select, textarea { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit; }
+input[type="text"], input[type="search"], input[type="number"], input[type="time"], input[type="datetime-local"], select, textarea { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 textarea { min-height: 70px; resize: vertical; }
 ::placeholder { color: var(--ink-3); opacity: 1; }
@@ -73,3 +73,4 @@ dialog::backdrop { background: rgb(12 20 28 / 45%); }
 }
 
 input[type="search"] { max-width: 340px; }
+.buttons.tight { flex-wrap: nowrap; justify-content: flex-end; }
