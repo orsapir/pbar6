@@ -2,6 +2,7 @@ using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Dialects;
+using Pbar6.Sql.Storage.Tables;
 
 namespace Pbar6.Sql.Storage.RunTables;
 
@@ -11,10 +12,29 @@ public static class RunRows
     public const string Select = $"select ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, PHASE, RUN_STATE, REASON, FORMATS, RECORD_COUNT, SCOPE_UP_TO, STRUCTURE, FROM_TIME, UNTIL_TIME, KEEPS_OLD_VALUES, CREATED_AT from {Table}";
     public const int CreatedAtColumn = 14;
 
-    public static string Describe(SqlDialect dialect)
+    public static TableDefinition Describe(SqlDialect dialect)
     {
         var (number, shortText, longText) = (dialect.NumberType, dialect.ShortTextType, dialect.LongTextType);
-        return $"ID {number} not null primary key, NAME {shortText} not null unique, SCRIPT_NAME {shortText} not null, SCRIPT_VERSION {shortText} not null, ACTIVE_SCRIPT {shortText} unique, PHASE {number} not null, RUN_STATE {shortText} not null, REASON {longText}, FORMATS {longText} not null, RECORD_COUNT {number} not null, SCOPE_UP_TO {shortText}, STRUCTURE {shortText}, FROM_TIME {number}, UNTIL_TIME {number}, KEEPS_OLD_VALUES {number} default 0 not null, CREATED_AT {number} not null";
+        return new TableDefinition(Table, "one row for each run",
+        [
+            $"ID {number} not null primary key",
+            $"NAME {shortText} not null unique",
+            $"SCRIPT_NAME {shortText} not null",
+            $"SCRIPT_VERSION {shortText} not null",
+            $"ACTIVE_SCRIPT {shortText} unique",
+            $"PHASE {number} not null",
+            $"RUN_STATE {shortText} not null",
+            $"REASON {longText}",
+            $"FORMATS {longText} not null",
+            $"RECORD_COUNT {number} not null",
+            $"SCOPE_UP_TO {shortText}",
+            $"STRUCTURE {shortText}",
+            $"FROM_TIME {number}",
+            $"UNTIL_TIME {number}",
+            $"KEEPS_OLD_VALUES {number} default 0 not null",
+            $"CREATED_AT {number} not null",
+        ],
+        []);
     }
 
     public static RunInfo Read(SqlRow row) => new(

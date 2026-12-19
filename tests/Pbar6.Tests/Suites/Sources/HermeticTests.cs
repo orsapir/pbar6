@@ -100,7 +100,7 @@ public static class HermeticTests
             new ChainLink("table", table, record => ToCommon(record.Fields.Deserialize<Order>(rowFormat)!)),
             new ChainLink("index", index, record => new JsonObject { ["amount"] = record.Fields["amount"]?.DeepClone(), ["createdAt"] = record.Fields["createdAt"]?.DeepClone(), ["kind"] = record.Fields["kind"]?.DeepClone() }),
         ], allowedDelay ?? TimeSpan.FromMilliseconds(-1_000));
-        await new HermeticSchema(world.OrderDatabase).EnsureCreated(CancellationToken.None);
+        await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
         return await new ChainInspector(chain, new SqlDifferenceLog(world.OrderDatabase), new SqlFormatMemory(world.OrderDatabase)).Inspect(CancellationToken.None);
     }
 

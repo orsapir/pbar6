@@ -48,6 +48,7 @@ All commands work as for a database: `try`, `rehearse`, `simulate`, `run --first
 Know this before you send:
 
 - **There is no undo.** Start with `run --first 1000`.
+- pbar6 never creates a topic. Take the right to create topics away from its user too, because some Kafka servers create a missing topic by themselves.
 - **A message can come twice**, after a worker died or when you run a script again. Consumers must accept the same ID twice.
 - **Live messages go on.** Your pipeline may send a newer version, and the script an older one a moment later. The second pass sends the newest one again when the database has it.
 - **Only JSON.** Avro, Protobuf and a schema registry are not supported.

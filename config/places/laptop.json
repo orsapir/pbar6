@@ -1,5 +1,6 @@
 {
   "$schema": "../pbar6.schema.json",
+  "taskStorage": "orders-db",
   "dataSources": {
     "orders-db": {
       "type": "sqlite",

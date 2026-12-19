@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
+using Pbar6.Laptop.Sqlite;
+using Pbar6.Sql.Storage.Tables;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Hosting;
 using Pbar6.Web.Scripts.Requests;
@@ -19,7 +21,7 @@ public sealed class TestPages : IAsyncDisposable
 
     public HttpClient Browser { get; }
 
-    public static async Task<TestPages> Open(bool isDeployed, bool mayChangeProduction = true, string person = "Dana", GitLabSettings? gitLab = null)
+    public static async Task<TestPages> Open(bool isDeployed, bool mayChangeProduction = true, string person = "Dana", GitLabSettings? gitLab = null, bool hasTables = false)
     {
         var folder = Directory.CreateTempSubdirectory("pbar6-pages-");
         Write(folder, "Pbar6.slnx", "");
@@ -30,6 +32,7 @@ public sealed class TestPages : IAsyncDisposable
         Write(folder, "scripts/orders-old/orders-old.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
         Write(folder, "scripts/orders-old/Program.cs", "return await Reflow.Table<Order>(\"ORDERS\").Run(args);\n");
         Write(folder, "scripts/orders-old/script.json", """{ "description": "An old script", "owner": "Noa" }""");
+        if (hasTables) await TaskTables.ForRuns(SqliteConnector.Connect(Path.Combine(folder.FullName, "pages.db"))).Create(CancellationToken.None);
         var port = FindFreePort();
         var application = WebProgram.Create(new RepositoryFolder(folder.FullName), new WebSettings(port, isDeployed, [], mayChangeProduction, false, true, 2, gitLab));
         await application.StartAsync();

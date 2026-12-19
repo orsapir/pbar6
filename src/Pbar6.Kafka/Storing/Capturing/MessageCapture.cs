@@ -16,13 +16,13 @@ public sealed class MessageCapture(KafkaCluster cluster, TopicSettings settings,
 
     public async Task<long> Run(bool stopAtEnd, CancellationToken cancellation)
     {
-        await retry.Run(() => log.EnsureCreated(cancellation), cancellation);
+        await retry.Run(() => log.EnsureReady(cancellation), cancellation);
         return await Task.Run(() => CopyUntilStopped(stopAtEnd, cancellation), CancellationToken.None);
     }
 
     public async Task<StoreStatus> ReadStatus(CancellationToken cancellation)
     {
-        await log.EnsureCreated(cancellation);
+        await log.EnsureReady(cancellation);
         var positions = await log.ReadPositions(cancellation);
         var waiting = await cluster.Look(consumer => KafkaCluster.FindPartitions(consumer, settings.Topic).Sum(partition =>
         {

@@ -8,7 +8,9 @@ using Pbar6.Core.Storage;
 using Pbar6.Laptop.Simulation.Memory;
 using Pbar6.Laptop.Sqlite;
 using Pbar6.Laptop.Sqlite.Native;
+using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage;
+using Pbar6.Sql.Storage.Tables;
 
 namespace Pbar6.Laptop.Simulation;
 
@@ -50,6 +52,7 @@ public sealed class SimulatedWorld : IAsyncDisposable
 
     public async Task<RunReport> RunToEnd(IExecutionObserver? observer, CancellationToken cancellation, bool keepOldValues = false)
     {
+        await TaskTables.ForRuns(ConnectTasks()).Create(cancellation);
         var engine = StartProcess(observer ?? new SilentObserver()).GetRequiredService<ReflowEngine>();
         var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(StartNew: true) { KeepOldValues = keepOldValues, CostIsAccepted = keepOldValues }, cancellation), cancellation);
         return await Storage.Reports.Create(run.Id, cancellation);
@@ -62,11 +65,13 @@ public sealed class SimulatedWorld : IAsyncDisposable
         Directory.Delete(folder, true);
     }
 
+    private SqlDatabase ConnectTasks() => SqliteConnector.Connect(Path.Combine(folder, "tasks.db"));
+
     private ServiceProvider StartProcess(IExecutionObserver observer)
     {
         var services = new ServiceCollection().AddLogging();
         services.AddSingleton(new AssembledScript(Script)).AddSingleton(SmallSteps).AddSingleton(observer);
-        services.AddSqlTaskStorage(_ => SqliteConnector.Connect(Path.Combine(folder, "tasks.db"))).AddRunExecution();
+        services.AddSqlTaskStorage(_ => ConnectTasks()).AddRunExecution();
         var process = services.BuildServiceProvider();
         processes.Add(process);
         return process;

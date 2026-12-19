@@ -1,6 +1,5 @@
 {
   "$schema": "pbar6.schema.json",
-  "taskStorage": "orders-db",
   "datasets": {
     "ORDERS": { "dataSource": "orders-db", "table": "ORDERS", "index": "orders" }
   },

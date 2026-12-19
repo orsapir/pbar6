@@ -6,6 +6,12 @@ public static class ToolCommands
     [
         new("sources", "Test the data sources", "Connects to every data source and shows its version.", CommandEffect.Nothing, [new("types", "Only list the types that can be used", InputKind.Switch)]),
         new("check", "Check everything", "Checks the settings of every place, builds every script, and compares the fields with this place.", CommandEffect.Nothing, []),
+        new("init", "Set up pbar6's own tables", "Shows which tables pbar6 needs for itself. It creates nothing unless you say so.", CommandEffect.Nothing,
+        [
+            new("create", "Create what is missing", InputKind.Switch) { Effect = CommandEffect.OwnTables },
+            new("only", "Only these tables", InputKind.List) { Hint = "One per line. Leave it empty for all" },
+            new("sql", "Write the statements into this file", InputKind.Text) { Hint = "For your database team, such as pbar6.sql", Effect = CommandEffect.Files },
+        ]),
         new("fields", "Find a field", "Shows which scripts use a field, a table or an index.", CommandEffect.Nothing, [new("field", "Field, table or index", InputKind.Text) { IsWord = true, IsRequired = true }]),
         new("indexes", "Look at an index", "Shows the real indices behind a name, and if their documents are in the right one.", CommandEffect.Nothing,
         [

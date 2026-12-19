@@ -19,7 +19,7 @@ public sealed class WatchCommand(Chain chain, HermeticSchema schema, ChainInspec
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var interval = TimeSpan.FromMinutes(arguments.FindNumber("minutes") ?? DefaultMinutes);
-        await schema.EnsureCreated(cancellation);
+        await schema.EnsureReady(cancellation);
         while (!cancellation.IsCancellationRequested)
         {
             try

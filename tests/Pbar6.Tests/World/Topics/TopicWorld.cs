@@ -60,6 +60,7 @@ public sealed class TopicWorld : IAsyncDisposable
         var inner = await TestWorld.Create(orderCount);
         var world = new TopicWorld(inner, TestWorld.UsesRealDatabases ? null : new SmallBroker());
         if (TestWorld.UsesRealDatabases) await RealTopics.CreateEmpty(world.Address, world.Topic);
+        await MessageTable.ForStore(inner.OrderDatabase, StoreTable).Create(CancellationToken.None);
         await OrderEvents.Send(world.Address, world.Topic, earlierEvents ?? MadeUpData.CreateOrders(40, 99), partitioner);
         return world;
     }

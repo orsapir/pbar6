@@ -16,6 +16,7 @@ description: Adds a database, Elasticsearch cluster, Kafka, API, index, topic or
 
 Rules:
 - Use the same names in every place. Scripts name `orders-db`, and each place says which server that is.
+- For a new place, name a database of its own in `taskStorage`, and use `pbar init --on PLACE` as `CLAUDE.md` says. Never create a table without a yes.
 - Never write a password into a file of this repository, and never ask for one in the chat.
 - A production place needs `"isProduction": true`.
 - For production, use a database user that may only read while a script is being written.

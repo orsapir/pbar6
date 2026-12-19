@@ -60,7 +60,7 @@ Besides scripts that change data, checks can compare again and again, and messag
 
 ## Deploy it
 
-1. Create the secrets of the place, as in [openshift.md](openshift.md#once-for-each-place).
+1. Create the own tables of pbar6 and the secrets of the place, as in [openshift.md](openshift.md#once-for-each-place). The pages create no tables.
 2. Build one image. It holds the pages, all scripts, and the settings in `config`:
 
    ```powershell

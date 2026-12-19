@@ -12,11 +12,7 @@ public sealed class MessageLog(SqlDatabase database, string tableName)
 
     private readonly string table = MessageTable.EnsureValid(tableName);
 
-    public Task EnsureCreated(CancellationToken cancellation) => database.Change(async session =>
-    {
-        await session.Execute(session.Dialect.CreateTableIfMissing(table, MessageTable.Describe(session.Dialect)));
-        await MemoryTable.CreateIfMissing(session);
-    }, cancellation);
+    public Task EnsureReady(CancellationToken cancellation) => MessageTable.ForStore(database, table).EnsureReady(cancellation);
 
     public Task<IReadOnlyDictionary<int, long>> ReadPositions(CancellationToken cancellation) => database.Query<IReadOnlyDictionary<int, long>>(async session =>
         (await new MemoryShelf(session, Position, table).ReadAll()).ToDictionary(row => int.Parse(row.Item), row => row.NumberValue!.Value), cancellation);

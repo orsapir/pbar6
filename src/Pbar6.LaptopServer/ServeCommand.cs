@@ -4,6 +4,7 @@ using Pbar6.Laptop;
 using Pbar6.LaptopServer.Playgrounds;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Sql.Storage.Tables;
 using Pbar6.TestData.Apis;
 using Pbar6.TestData.Orders;
 using Pbar6.TestData.Topics;
@@ -47,6 +48,7 @@ public sealed class ServeCommand(IPlayground playground, CommandArguments argume
         var orders = AgingIndices.SpreadOverMonths(MadeUpData.CreateOrders(orderCount, seed).ToList());
         var database = await playground.CreateEmptyDatabase(databaseName);
         await new OrderTables(database, database).CreateAndFill(orders, cancellation);
+        await TaskTables.ForRuns(database).Create(cancellation);
         var indices = new AgingIndices(await playground.CreateEmptyIndex(indexPrefix), groupOfOldOrders, loggers.CreateLogger<AgingIndices>());
         await indices.Fill(orders);
         return indices;

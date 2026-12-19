@@ -81,7 +81,7 @@ public static class ManySourcesTests
             new ChainLink("file", new FileRecordSource(new FileFolder(folder.Path), "orders.jsonl", "orderId"), DescribeDocument),
             new ChainLink("api", new ApiRecordReader(new ApiClient("api", new HttpClient(api) { BaseAddress = new Uri("http://api/") }, 10, null), "/orders/{id}"), DescribeDocument),
         ], TimeSpan.FromMilliseconds(-1_000));
-        await new HermeticSchema(world.OrderDatabase).EnsureCreated(CancellationToken.None);
+        await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
         return await new ChainInspector(chain, new SqlDifferenceLog(world.OrderDatabase), new SqlFormatMemory(world.OrderDatabase)).Inspect(CancellationToken.None);
     }
 

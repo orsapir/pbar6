@@ -32,7 +32,7 @@ public static class KilledStoreTests
             using var broker = new SmallBroker();
             await OrderEvents.Send(broker.Address, Topic, MadeUpData.CreateOrders(EventCount, 5));
             var log = new MessageLog(SqliteConnector.Connect(Path.Combine(folder, "events.db")), Table);
-            await log.EnsureCreated(CancellationToken.None);
+            await MessageTable.ForStore(SqliteConnector.Connect(Path.Combine(folder, "events.db")), Table).Create(CancellationToken.None);
             var settings = WriteSettings(folder, broker.Address);
             for (var kill = 1; kill <= Kills; kill++) await KillInTheMiddle(settings, log, EventCount * kill / (Kills + 1) / 2);
             using var last = StartStore(settings, "--once");

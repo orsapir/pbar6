@@ -39,6 +39,8 @@ public sealed class SqliteDialect : SqlDialect
 
     public override bool IsUniqueViolation(DbException problem) => problem is SqliteException { IsUniqueViolation: true };
 
+    public override bool IsMissingTable(DbException problem) => problem is SqliteException { IsMissingTable: true };
+
     public override bool IsTransient(DbException problem) => problem.IsTransient;
 
     public override object ToParameter(JsonNode? value, Type type)

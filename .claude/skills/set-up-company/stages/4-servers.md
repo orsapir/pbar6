@@ -16,14 +16,22 @@ Start with load, or the place that is most like production but may break. Use th
 
 ## The database for the task tables
 
-pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. The connection goes into the secret `pbar6-tasks`. pbar6 creates its three tables there by itself, see `docs/settings.md`.
+pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. The connection goes into the secret `pbar6-tasks`. Name it as `taskStorage` in the file of the place. Never name one of the data sources of the team there.
+
+pbar6 creates nothing by itself. Ask before anything is created:
+
+1. Run `.\pbar init --on PLACE`. It changes nothing, and lists every table that is missing.
+2. Show the person this list, and the database it would go to. When the command warns about other tables in that database, say so first.
+3. Ask: "Shall I create these tables there, or do you want a file for your database team?"
+4. After a yes: `.\pbar init --on PLACE --create`. For only some of them, add `--only TABLE` for each. For the file: `.\pbar init --on PLACE --sql pbar6.sql`.
+5. Run the first command again. It must say that everything is there.
 
 ## Logins
 
 | Server | What is needed |
 | --- | --- |
 | Oracle | A connection text in a file. For production, a user that may only read while scripts are written |
-| Elasticsearch | `username` and `passwordFile`. It needs to read, write and refresh the indices, and to see aliases and mappings |
+| Elasticsearch | `username` and `passwordFile`. It needs to read, write and refresh the indices, and to see aliases and mappings. Ask for a user that may **not** create indices, because Elasticsearch makes a missing index by itself when somebody writes to it |
 | Kafka | `username` and `passwordFile` mean `SASL_SSL` with `SCRAM-SHA-512`. Copy anything else from the other project into `options`, such as `security.protocol`, `sasl.mechanism` and `ssl.ca.location`. See `docs/kafka.md` |
 
 The person writes the files with passwords. Tell them the exact path. `/secrets/orders-db/connection` is `C:\secrets\orders-db\connection` on Windows.

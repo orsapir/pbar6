@@ -10,7 +10,7 @@ public sealed class OpenGroups(Chain chain, HermeticSchema schema, IDifferenceLo
 {
     public async Task<IReadOnlyList<DifferenceGroup>> Read(CancellationToken cancellation)
     {
-        await schema.EnsureCreated(cancellation);
+        await schema.EnsureReady(cancellation);
         return await log.ReadOpenGroups(chain.Name, chain.AllowedDelay, cancellation);
     }
 

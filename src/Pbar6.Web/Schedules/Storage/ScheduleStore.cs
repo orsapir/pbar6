@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
+using Pbar6.Sql.Storage.Tables;
 
 namespace Pbar6.Web.Schedules.Storage;
 
@@ -18,7 +19,7 @@ public sealed class ScheduleStore(SqlDatabase database)
 
     public async Task<long> Add(string script, string? variant, Rhythm rhythm, int? lastHours, string person, CancellationToken cancellation)
     {
-        await database.Change(MemoryTable.CreateIfMissing, cancellation);
+        await TaskTables.ForMemory(database).EnsureReady(cancellation);
         return await database.Change(async session =>
         {
             var shelf = OpenShelf(session);

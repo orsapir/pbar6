@@ -10,6 +10,7 @@ When `company/facts.md` is missing, or a stage of the setup is still open, and t
 
 ## Rules
 
+- **Never create anything in a database, in Elasticsearch or in Kafka without a yes of the person.** No table, column, index, alias, topic or user, and no test data. pbar6 itself creates nothing either. When its own tables are missing, run `pbar init --on PLACE`, show the person the list of what would be created and where, and ask. Only after their yes, run it with `--create`, or give them the file of `--sql pbar6.sql` for their database team.
 - Look for a fitting skill before you start. `docs/claude-code.md` lists them.
 - One script is one folder in `scripts`. Never change `src` for one script.
 - No comments in C# code. Names explain themselves. At most 7 code files in one folder.

@@ -5,7 +5,8 @@ Each script is one image, and each run is one Helm release. The chart was never 
 ## Once for each place
 
 1. Copy `config/examples/production.json` to `config/places/PLACE.json`, and write your data sources and indices into it.
-2. Create one secret for each data source, with the same name as its folder in `secretFile`. The task tables need one too:
+2. Look at the tables that pbar6 needs with `.\pbar init --on PLACE`, and create them with `--create`, or give the file of `--sql pbar6.sql` to your database team. pbar6 creates nothing by itself.
+3. Create one secret for each data source, with the same name as its folder in `secretFile`. The task tables need one too:
 
    ```powershell
    oc create secret generic orders-db --from-file=connection=PATH-TO-THE-FILE

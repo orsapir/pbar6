@@ -97,7 +97,6 @@ public static class DateTests
     {
         await using var world = await TestWorld.Create(20);
         var script = world.CreateScript(TestWorld.FillCountry());
-        await world.Storage.Schema.EnsureCreated(CancellationToken.None);
         Expect.That(!await world.Storage.Runs.HasPassed(script.Name, script.Version, CancellationToken.None), "no passed run at the start");
         await world.RunToEnd(script);
         Expect.That(await world.Storage.Runs.HasPassed(script.Name, script.Version, CancellationToken.None), "the passed run to be known");

@@ -3,6 +3,7 @@ namespace Pbar6.Oracle;
 internal static class OracleProblems
 {
     public const int UniqueConstraintViolated = 1;
+    public const int TableIsMissing = 942;
 
     public static readonly IReadOnlySet<int> BelongToOneRow = new HashSet<int> { UniqueConstraintViolated, 1400, 1401, 1407, 1438, 1722, 1830, 1840, 1843, 2290, 2291, 2292, 12899 };
 

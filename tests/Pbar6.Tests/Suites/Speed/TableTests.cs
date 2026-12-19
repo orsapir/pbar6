@@ -27,7 +27,7 @@ public static class TableTests
     {
         await using var world = await TestWorld.Create(20);
         await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()));
-        await new HermeticSchema(world.OrderDatabase).EnsureCreated(CancellationToken.None);
+        await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
         await new ScheduleStore(world.OrderDatabase).Add("orders", null, new Rhythm(5, null, null, null), null, "Dana", CancellationToken.None);
         var tables = await world.OrderDatabase.Query(session => session.Read(session.Dialect.SelectTableNames, row => row.Text(0)), CancellationToken.None);
         Expect.Equal("PBAR6_MEMORY, PBAR6_RUNS, PBAR6_TASKS", string.Join(", ", tables.Where(table => table.StartsWith("PBAR6", StringComparison.OrdinalIgnoreCase)).Order()), "tables of pbar6");

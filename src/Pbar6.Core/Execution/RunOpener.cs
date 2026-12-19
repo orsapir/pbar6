@@ -22,7 +22,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     public async Task<RunInfo> OpenOrJoin(RunRequest request, CancellationToken cancellation)
     {
-        await storage.Schema.EnsureCreated(cancellation);
+        await storage.Schema.EnsureReady(cancellation);
         var run = request.Name is null ? await storage.Runs.FindNewest(script.Name, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
         if (run is not null)
         {

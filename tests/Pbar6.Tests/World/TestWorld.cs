@@ -24,6 +24,7 @@ using Pbar6.Sql.Access;
 using Pbar6.Sql.Tables;
 using Pbar6.TestData.Indices;
 using Pbar6.TestData.Orders;
+using Pbar6.Sql.Storage.Tables;
 using Pbar6.Tests.World.Databases;
 
 namespace Pbar6.Tests.World;
@@ -74,6 +75,7 @@ public sealed class TestWorld : IAsyncDisposable
         var orders = MadeUpData.CreateOrders(orderCount, seed).ToList();
         var world = new TestWorld(UsesRealDatabases && faults is null ? await RealDatabases.Create() : new LocalDatabases(faults ?? new NoFaults()), orders);
         await world.Tables.CreateAndFill(orders, CancellationToken.None);
+        await TaskTables.ForRuns(world.OrderDatabase).Create(CancellationToken.None);
         await world.Index.CreateIndex(world.Index.MainIndex);
         await world.Index.Fill(world.Index.MainIndex, orders);
         return world;

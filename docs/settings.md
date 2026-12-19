@@ -58,7 +58,15 @@ After a change in the code of the settings, write the help for editors again:
 
 ## The tables of pbar6
 
-pbar6 creates three tables by itself, in the database that `taskStorage` names. It never creates or changes a table of yours.
+pbar6 needs three tables in the database that `taskStorage` names. Every place has to name it, and it should be a database user of its own, not one of your data sources.
+
+**pbar6 never creates anything by itself.** Look first, this creates nothing:
+
+```powershell
+.\pbar init --on load
+```
+
+Then create them with `.\pbar init --on load --create`, or write the statements into a file for your database team with `--sql pbar6.sql`. After that, the user of pbar6 needs no right to create tables any more.
 
 | Table | What is in it |
 | --- | --- |
@@ -66,7 +74,7 @@ pbar6 creates three tables by itself, in the database that `taskStorage` names. 
 | `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
 | `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values when a run keeps them, records that need a decision, workers, schedules, answers of APIs, differences of checks, positions in Kafka |
 
-A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is there too.
+A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is needed there too. `pbar init` shows both.
 
 `PBAR6_MEMORY` stays small, unless a run keeps its old values for `undo`. `forget` deletes those of a run.
 

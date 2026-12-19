@@ -102,7 +102,6 @@ public static class ReindexTests
 
     private static async Task<bool> RunWaitsForReindex(TestWorld world)
     {
-        await world.Storage.Schema.EnsureCreated(CancellationToken.None);
         if (await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None) is not { Phase: RunPhase.SecondPass } run) return false;
         var report = await world.ReportOn(run);
         return report.WaitingChunks == 0 && report.CountsOf(RunPhase.SecondPass).Read > 0;

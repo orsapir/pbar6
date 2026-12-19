@@ -43,6 +43,8 @@ public sealed class OracleDialect : SqlDialect
         foreach (OracleParameter parameter in oracleCommand.Parameters) OracleParameterTypes.Apply(parameter, [parameter.Value]);
     }
 
+    public override void ForgetAfterUse(DbCommand command) => ((OracleCommand)command).AddToStatementCache = false;
+
     public override string EqualsIncludingNull(string column, string parameter) => $"decode({column}, {parameter}, 1, 0) = 1";
 
     public override string LimitRows(string select, int rows) => $"select * from ({select}) where rownum <= {rows}";
@@ -61,6 +63,8 @@ public sealed class OracleDialect : SqlDialect
         """.ReplaceLineEndings("\n");
 
     public override bool IsUniqueViolation(DbException problem) => ListNumbers(problem).Contains(OracleProblems.UniqueConstraintViolated);
+
+    public override bool IsMissingTable(DbException problem) => ListNumbers(problem).Contains(OracleProblems.TableIsMissing);
 
     public override bool IsTransient(DbException problem) => problem.IsTransient || ListNumbers(problem).Any(OracleProblems.Transient.Contains);
 

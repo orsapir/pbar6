@@ -25,6 +25,7 @@ return await CommandHost.Run([.. choice.OtherWords], services =>
     services.AddCommand<CheckCommand>();
     services.AddCommand<FieldsCommand>();
     services.AddCommand<SourcesCommand>();
+    services.AddCommand<InitCommand>();
     services.AddCommand<SettingsCommand>();
     services.AddCommand<IndexesCommand>();
     services.AddCommand<CompareCommand>();

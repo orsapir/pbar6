@@ -12,5 +12,7 @@ public sealed class SqliteException(string message, int code) : DbException(mess
 
     public override bool IsTransient => (ErrorCode & PrimaryCodeMask) is Busy or Locked;
 
+    public bool IsMissingTable => Message.Contains("no such table", StringComparison.Ordinal);
+
     public bool IsUniqueViolation => ErrorCode is UniqueConstraint or PrimaryKeyConstraint;
 }

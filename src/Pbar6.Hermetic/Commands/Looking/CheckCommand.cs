@@ -13,7 +13,7 @@ public sealed class CheckCommand(HermeticSchema schema, ChainInspector inspector
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        await schema.EnsureCreated(cancellation);
+        await schema.EnsureReady(cancellation);
         var summary = await inspector.Inspect(cancellation);
         printer.Print(summary);
         return summary.IsHermetic ? ExitCode.Success : ExitCode.NeedsDecision;

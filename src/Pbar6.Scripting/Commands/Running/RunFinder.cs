@@ -14,7 +14,7 @@ public sealed class RunFinder(TaskStorage storage, AssembledScript assembled, Co
 
     public async Task<RunInfo> Find(CancellationToken cancellation)
     {
-        await storage.Schema.EnsureCreated(cancellation);
+        await storage.Schema.EnsureReady(cancellation);
         var run = RunName is { } name ? await storage.Runs.FindByName(name, cancellation) : await storage.Runs.FindNewest(assembled.Script.Name, cancellation);
         return run ?? throw new UserDecisionNeededException("This script has no run yet. Start one with 'run'.");
     }

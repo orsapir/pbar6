@@ -10,6 +10,7 @@ using Pbar6.Laptop.Sqlite;
 using Pbar6.Laptop.Sqlite.Native;
 using Pbar6.TestData.Indices;
 using Pbar6.TestData.Orders;
+using Pbar6.Sql.Storage.Tables;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 
@@ -36,10 +37,11 @@ public static class KilledProcessTests
         Directory.CreateDirectory(folder);
         try
         {
-                        var orderDatabase = SqliteConnector.Connect(Path.Combine(folder, "orders.db"));
+            var orderDatabase = SqliteConnector.Connect(Path.Combine(folder, "orders.db"));
             var tables = new OrderTables(orderDatabase, SqliteConnector.Connect(Path.Combine(folder, "crm.db")));
             var orders = MadeUpData.CreateOrders(OrderCount, 5).ToList();
             await tables.CreateAndFill(orders, CancellationToken.None);
+            await TaskTables.ForRuns(orderDatabase).Create(CancellationToken.None);
             var documents = new DocumentStore();
             var index = new StandInOrderIndex(documents);
             await index.CreateIndex(index.MainIndex);

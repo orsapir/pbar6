@@ -69,7 +69,7 @@ Without old values, this is different:
 - `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.
 - `RefreshFirst()` in a script refreshes the index, also in `try` and `rehearse`.
 - Schedules are on the web pages, see [ui.md](ui.md#schedules).
-- The first command that looks for a run creates the own tables when they are missing.
+- pbar6 never creates a table, an index or a topic by itself. When its own tables are missing, every command stops and names `pbar init`.
 
 Dates, for `run`, `try` and `rehearse`: `--from 2026-12-01 --until 2026-12-08`. The first moment counts, the last one does not. A time (`2026-12-01T14:30`, UTC without a zone) or milliseconds work too. The script must name the date with `.DateField(order => order.CreatedAt)`. The database then reads only these records, so give that column an index. For a script that reads an index, `dateField` in the settings is enough.
 
@@ -104,6 +104,7 @@ A check never changes the data that it compares.
 | `check` | Reads the settings of every place and builds every script. With `--on PLACE`, it also compares them with the real tables and indices | nothing |
 | `fields` | Asks every script for its fields and searches for the one you named | nothing |
 | `sources` | Connects to every data source and asks for its version | nothing |
+| `init` | Shows which tables pbar6 needs for itself, what is missing, and the exact statements. `--create` creates them, `--only TABLE` takes just this one, `--sql FILE` writes them into a file for your database team | nothing, or own tables with `--create`, or files with `--sql` |
 | `settings` | Shows every setting, what it does and its value. `--file FILE` writes them into one file for OpenShift, and `--schema` writes the help for editors | nothing, or files |
 | `indexes` | Finds the real indices behind a name, and looks at 100 documents of each. `--documents NUMBER` looks at more, up to 10,000 | nothing |
 | `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |

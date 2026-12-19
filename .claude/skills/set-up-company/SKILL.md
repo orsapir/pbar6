@@ -68,6 +68,7 @@ Copy the first four from `company/templates` when you need them. They are not in
 - Never use the internet, and never turn off the check of certificates.
 - Do not change `src`, `scripts` or `tests` to get through a stage. When nothing else helps, explain why, and use the skill `change-platform`.
 - Never delete or weaken a test.
+- Never create a table, an index or a topic without a yes for exactly that list. `pbar init` shows the list.
 - Ask before you push, upload a package or an image, or create something in OpenShift. Say what and where.
 - Use load first. Production comes last, and only a person starts something there.
 - When something fails twice for the same reason, stop. Show the exact message and what you tried.

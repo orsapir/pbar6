@@ -27,6 +27,10 @@ public abstract class SqlDialect
     {
     }
 
+    public virtual void ForgetAfterUse(DbCommand command)
+    {
+    }
+
     public abstract string EqualsIncludingNull(string column, string parameter);
 
     public abstract string LimitRows(string select, int rows);
@@ -36,6 +40,8 @@ public abstract class SqlDialect
     public abstract string CreateTableIfMissing(string table, string columns);
 
     public abstract bool IsUniqueViolation(DbException problem);
+
+    public abstract bool IsMissingTable(DbException problem);
 
     public abstract bool IsTransient(DbException problem);
 

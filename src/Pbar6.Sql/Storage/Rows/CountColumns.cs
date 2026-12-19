@@ -13,7 +13,7 @@ public static class CountColumns
 
     public static string Increments => string.Join(", ", Names.Select(name => $"{name} = {name} + :{name}"));
 
-    public static string Definitions(string numberType) => string.Join(", ", Names.Select(name => $"{name} {numberType} default 0 not null"));
+    public static IEnumerable<string> Definitions(string numberType) => Names.Select(name => $"{name} {numberType} default 0 not null");
 
     public static SqlArgument[] Arguments(RecordCounts counts) =>
         [.. Names.Zip(ToValues(counts), (name, value) => new SqlArgument(name, value))];

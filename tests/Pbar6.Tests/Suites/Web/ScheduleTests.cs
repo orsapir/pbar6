@@ -92,7 +92,7 @@ public static class ScheduleTests
 
     private static async Task PagesManageSchedules()
     {
-        await using var pages = await TestPages.Open(isDeployed: true);
+        await using var pages = await TestPages.Open(isDeployed: true, hasTables: true);
         var nightly = new { everyMinutes = 5 };
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-old", rhythm = nightly })).Contains("Type the name of the place"), "a schedule in production to need a confirmation");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-old", rhythm = nightly, lastHours = 24 })).Contains(".DateField("), "dates to need a date field");
