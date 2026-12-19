@@ -188,7 +188,7 @@ public static class ReindexTests
         await using var world = await TestWorld.Create(OrderCount);
         await new ReindexJob(world.Index).Run(world.Index.MainIndex, world.Index.NextIndex, () => Task.CompletedTask);
         var before = await world.Index.ReadAll(world.Index.NextIndex);
-        var run = await world.RunToEnd(CreateScript(world));
+        var run = await world.RunToEnd(CreateScript(world), keepOldValues: true);
         Expect.Equal(RunState.Passed, run.State, "state");
         foreach (var (id, document) in await world.Index.ReadAll(world.Index.NextIndex))
         {

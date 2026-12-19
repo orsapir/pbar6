@@ -64,11 +64,11 @@ pbar6 creates three tables by itself, in the database that `taskStorage` names. 
 | --- | --- |
 | `PBAR6_RUNS` | One row for each run: script, state, dates |
 | `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
-| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values for `undo`, records that need a decision, workers, schedules, answers of APIs, differences of checks, positions in Kafka |
+| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values when a run keeps them, records that need a decision, workers, schedules, answers of APIs, differences of checks, positions in Kafka |
 
 A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is there too.
 
-`PBAR6_MEMORY` grows the most, because of the old values. `forget` deletes those of a run.
+`PBAR6_MEMORY` stays small, unless a run keeps its old values for `undo`. `forget` deletes those of a run.
 
 ## The settings that matter most
 

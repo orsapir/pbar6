@@ -42,7 +42,7 @@ A schedule belongs to one place. It says which script, how often, and which reco
 - When a start fails, for example because the database is away, it is tried again after 10 minutes with the same dates. The page shows the reason.
 - No records in the dates is not a failure.
 - In production, a new version of a script needs one passed small run before its schedule works again.
-- Every run keeps its old values for `undo`. A schedule that changes many records every day fills the task tables, so use `forget` for old runs from time to time.
+- Scheduled runs keep no old values, so they can't be undone and don't fill the task tables.
 
 Besides scripts that change data, checks can compare again and again, and message stores can copy new messages.
 

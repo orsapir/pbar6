@@ -22,6 +22,7 @@ public static class CommandFormTests
         new("a form becomes the words that somebody would type", FormsBecomeWords),
         new("a value can't become another option", ValuesStayValues),
         new("the pages know what changes data", EffectsAreKnown),
+        new("an expensive option explains its cost and needs a second yes", ExpensiveOptionsAreConfirmed),
     ];
 
     private static Task EveryCommandHasForm()
@@ -30,6 +31,15 @@ public static class CommandFormTests
         ExpectForms("a reflow", Catalog.OfScripts[ScriptKind.Reflow], [typeof(RunCommand).Assembly, typeof(SimulateCommand).Assembly], []);
         ExpectForms("a check", Catalog.OfScripts[ScriptKind.Check], [typeof(TraceCommand).Assembly], []);
         ExpectForms("a message store", Catalog.OfScripts[ScriptKind.Store], [typeof(CaptureCommand).Assembly], []);
+        return Task.CompletedTask;
+    }
+
+    private static Task ExpensiveOptionsAreConfirmed()
+    {
+        var inputs = Catalog.OfScripts[ScriptKind.Reflow].Single(form => form.Name == RunCommand.Name).Inputs;
+        var expensive = inputs.Where(input => input.Warning is not null).ToList();
+        Expect.Equal("keep-old-values", string.Join(", ", expensive.Select(input => input.Name)), "expensive options");
+        Expect.Equal("accept-cost", inputs.Single(input => input.Confirms == expensive[0].Name).Name, "the second yes");
         return Task.CompletedTask;
     }
 

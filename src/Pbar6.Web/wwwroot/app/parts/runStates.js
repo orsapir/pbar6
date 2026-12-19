@@ -8,7 +8,7 @@ const runMarks = {
   needsDecision: ['warning', 'alert', 'Needs a decision'],
   stopped: ['warning', 'pause', 'Stopped'],
   undone: ['neutral', 'undo', 'Undone'],
-  forgotten: ['good', 'check', 'Passed, no undo'],
+  forgotten: ['good', 'check', 'Passed, old values deleted'],
 };
 
 const jobMarks = {

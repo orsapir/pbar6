@@ -13,6 +13,7 @@ public sealed class ReportPrinter(ICommandOutput output)
         if (!report.Run.IsWholeSource) output.Show($"  A small run: only the records up to ID {report.Run.Scope.UpToId}. Start the full one with 'run'.");
         if (!report.Run.Window.IsEverything) output.Show($"  Only records {report.Run.Window}");
         if (report.Run.Reason is not null) output.Show(report.Run.Reason);
+        if (report.Run is { KeepsOldValues: true, State: RunState.Passed }) output.Show("  Its old values are kept and need space. 'undo' brings them back, 'forget' deletes them.");
         ShowCount("read", work.Read);
         ShowCount("written", work.Written);
         ShowCount("already right", work.AlreadyRight);
@@ -30,7 +31,7 @@ public sealed class ReportPrinter(ICommandOutput output)
         var secondPass = report.CountsOf(RunPhase.SecondPass);
         if (secondPass.Read == 0) return;
         output.Show($"  second pass: {secondPass.Read:N0} records checked again, {secondPass.PutAside:N0} wrong");
-        if (secondPass.Written > 0) output.Show($"  LOOK: {secondPass.Written:N0} records were written again in the second pass. Their source changed during the run, or something wrote old data over them, for example a reindex job.");
+        if (secondPass.Written > 0) output.Show($"  LOOK: {secondPass.Written:N0} records were written again in the second pass. Their source changed during the run, or something else wrote into the same fields, for example a reindex job or a pipeline with another rule. The log shows some of them.");
     }
 
     private void ShowCount(string name, long count)

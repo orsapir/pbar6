@@ -15,6 +15,7 @@ public sealed class AcceptCommand(RunFinder finder, TaskStorage storage, Command
     {
         var run = await finder.Find(cancellation);
         output.Show($"{await storage.Control.AcceptOpenRecords(run.Id, arguments.Require("by"), arguments.Require("reason"), cancellation):N0} records were accepted.");
+        if (!run.KeepsOldValues) await storage.Cleaner.DeleteTemporaryValues(run.Id, cancellation);
         return ExitCode.Success;
     }
 }

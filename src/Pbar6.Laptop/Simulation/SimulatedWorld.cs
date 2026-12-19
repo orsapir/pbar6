@@ -48,10 +48,10 @@ public sealed class SimulatedWorld : IAsyncDisposable
 
     public TaskStorage Storage { get; }
 
-    public async Task<RunReport> RunToEnd(IExecutionObserver? observer, CancellationToken cancellation)
+    public async Task<RunReport> RunToEnd(IExecutionObserver? observer, CancellationToken cancellation, bool keepOldValues = false)
     {
         var engine = StartProcess(observer ?? new SilentObserver()).GetRequiredService<ReflowEngine>();
-        var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(StartNew: true), cancellation), cancellation);
+        var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(StartNew: true) { KeepOldValues = keepOldValues, CostIsAccepted = keepOldValues }, cancellation), cancellation);
         return await Storage.Reports.Create(run.Id, cancellation);
     }
 

@@ -44,6 +44,8 @@ public sealed class TestWorld : IAsyncDisposable
 
     public static bool UsesRealDatabases { get; } = Environment.GetEnvironmentVariable(DatabasesVariable) == "real";
 
+    public static RunRequest KeepingOldValues { get; } = new() { KeepOldValues = true, CostIsAccepted = true };
+
     public OrderTables Tables { get; }
 
     public IOrderIndex Index => databases.Index;
@@ -113,10 +115,10 @@ public sealed class TestWorld : IAsyncDisposable
     public IServiceProvider CreateServices(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
         TestServices.CreateForRun(new AssembledScript(script), databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver());
 
-    public async Task<RunInfo> RunToEnd(ReflowScript script, ExecutionSettings? settings = null, bool startNew = false)
+    public async Task<RunInfo> RunToEnd(ReflowScript script, ExecutionSettings? settings = null, bool startNew = false, bool keepOldValues = false)
     {
         var engine = CreateEngine(script, settings);
-        return await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(StartNew: startNew), CancellationToken.None), CancellationToken.None);
+        return await engine.WorkOn(await engine.OpenOrJoin((keepOldValues ? KeepingOldValues : new RunRequest()) with { StartNew = startNew }, CancellationToken.None), CancellationToken.None);
     }
 
     public Task<RunReport> ReportOn(RunInfo run) => Storage.Reports.Create(run.Id, CancellationToken.None);

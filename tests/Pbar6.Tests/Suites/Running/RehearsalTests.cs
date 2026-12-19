@@ -81,6 +81,6 @@ public static class RehearsalTests
     private static async Task<RunInfo> RunFirst(TestWorld world, int records)
     {
         var engine = world.CreateEngine(world.CreateScript(TestWorld.FillCountry()));
-        return await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(FirstRecords: records), CancellationToken.None), CancellationToken.None);
+        return await engine.WorkOn(await engine.OpenOrJoin(TestWorld.KeepingOldValues with { FirstRecords = records }, CancellationToken.None), CancellationToken.None);
     }
 }

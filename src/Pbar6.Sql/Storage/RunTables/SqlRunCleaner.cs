@@ -10,13 +10,21 @@ public sealed class SqlRunCleaner(SqlDatabase database) : IRunCleaner
 {
     private const int RowsPerDelete = 20_000;
 
-    private static readonly string[] KindsOfOldValues = [MemoryKind.OldValues, MemoryKind.Answer, MemoryKind.Sent];
+    private static readonly string[] TemporaryKinds = [MemoryKind.OldValues, MemoryKind.Answer];
+    private static readonly string[] AllKinds = [.. TemporaryKinds, MemoryKind.Sent];
 
     public async Task<long> ForgetOldValues(long runId, CancellationToken cancellation)
     {
         await MarkAsForgotten(runId, cancellation);
+        return await DeleteKinds(AllKinds, runId, cancellation);
+    }
+
+    public Task<long> DeleteTemporaryValues(long runId, CancellationToken cancellation) => DeleteKinds(TemporaryKinds, runId, cancellation);
+
+    private async Task<long> DeleteKinds(IEnumerable<string> kinds, long runId, CancellationToken cancellation)
+    {
         var deleted = 0L;
-        foreach (var kind in KindsOfOldValues)
+        foreach (var kind in kinds)
             foreach (var place in await database.Query(session => MemoryShelf.ListPlaces(session, kind, runId), cancellation))
                 deleted += await DeleteInParts(kind, place, runId, cancellation);
         return deleted;

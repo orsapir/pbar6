@@ -76,9 +76,9 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
     {
         var runId = await session.ReadNumber($"select max(ID) from {RunRows.Table}") + 1;
         await session.Execute(
-            $"insert into {RunRows.Table} (ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, ACTIVE_SCRIPT, PHASE, RUN_STATE, FORMATS, RECORD_COUNT, SCOPE_UP_TO, FROM_TIME, UNTIL_TIME, CREATED_AT) values (:run_id, :name, :script_name, :script_version, :active_script, :phase, :run_state, :formats, :record_count, :scope_up_to, :from_time, :until_time, {session.Dialect.CurrentTimeInMilliseconds})",
+            $"insert into {RunRows.Table} (ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, ACTIVE_SCRIPT, PHASE, RUN_STATE, FORMATS, RECORD_COUNT, SCOPE_UP_TO, KEEPS_OLD_VALUES, FROM_TIME, UNTIL_TIME, CREATED_AT) values (:run_id, :name, :script_name, :script_version, :active_script, :phase, :run_state, :formats, :record_count, :scope_up_to, :keeps_old_values, :from_time, :until_time, {session.Dialect.CurrentTimeInMilliseconds})",
             ("run_id", runId), ("name", run.Name), ("script_name", run.ScriptName), ("script_version", run.ScriptVersion), ("active_script", run.ScriptName),
-            ("phase", (int)RunPhase.Work), ("run_state", nameof(RunState.Running)), ("formats", run.FormatProfile), ("record_count", run.Plan.RecordCount), ("scope_up_to", run.Scope.UpToId),
+            ("phase", (int)RunPhase.Work), ("run_state", nameof(RunState.Running)), ("formats", run.FormatProfile), ("record_count", run.Plan.RecordCount), ("scope_up_to", run.Scope.UpToId), ("keeps_old_values", run.KeepsOldValues ? 1 : 0),
             ("from_time", run.Window.From?.ToUnixTimeMilliseconds()), ("until_time", run.Window.Until?.ToUnixTimeMilliseconds()));
         await ChunkInserter.InsertRanges(session, runId, RunPhase.Work, run.Plan.Ranges);
     }

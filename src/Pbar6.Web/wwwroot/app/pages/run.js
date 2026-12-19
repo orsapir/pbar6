@@ -88,6 +88,7 @@ function describeRun(place, run) {
     ['Script', h('a', { href: link(place, 'scripts', run.script) }, run.script)],
     ['Variant', run.variant],
     ['Dates', describeDates(run.from, run.until)],
+    ['Undo', run.state === 'forgotten' || !run.keepsOldValues ? 'Not possible, no old values are kept' : 'Possible, the old values are kept'],
     ['Started', time(run.startedAt)],
     [isActive(run) ? 'Working for' : 'Took', end && duration(secondsBetween(run.startedAt, end))],
     ['Name', h('span', { class: 'mono small' }, run.name)],

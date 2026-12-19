@@ -15,7 +15,7 @@ description: Changes the version of a server or a library that pbar6 works with,
    - **Elasticsearch**: usually nothing. What a server knows is decided in `src/Pbar6.Elasticsearch/Requests/ServerFeatures.cs`.
 4. Run all tests: `dotnet run --project tests/Pbar6.Tests`.
 5. Run the same tests on a real server of the new version. `README.md` says how, under Tests. Use a test server, never production.
-6. Run `pbar check --on load` and one script on load, from `rehearse` to `undo`.
+6. Run `pbar check --on load` and one script on load, from `rehearse` to `run`. Then a small one with `run --new --first 1000 --keep-old-values --accept-cost`, and `undo`.
 7. Write into `docs/versions.md` what you tested.
 
 Rules:

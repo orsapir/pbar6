@@ -36,8 +36,8 @@ public sealed class SqlRunControl(SqlDatabase database) : IRunControl
 
     public Task StartUndo(long runId, string scriptVersion, CancellationToken cancellation) => database.Change(async session =>
     {
-        var isForgotten = await session.ReadNumber($"select count(*) from {RunRows.Table} where ID = :run_id and RUN_STATE = :forgotten", ("run_id", runId), ("forgotten", nameof(RunState.Forgotten))) > 0;
-        if (isForgotten) throw new UserDecisionNeededException("The old values of this run were deleted with 'forget', so it can't be undone.");
+        var canBeUndone = await session.ReadNumber($"select count(*) from {RunRows.Table} where ID = :run_id and RUN_STATE <> :forgotten and KEEPS_OLD_VALUES = 1", ("run_id", runId), ("forgotten", nameof(RunState.Forgotten))) > 0;
+        if (!canBeUndone) throw new UserDecisionNeededException("This run has no old values, so it can't be undone. It kept none, or they were deleted with 'forget'.");
         await session.Execute($"delete from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsOpen}", ("run_id", runId));
         await Resume(session, runId, RunPhase.Undo, scriptVersion);
         await ChunkInserter.InsertRanges(session, runId, RunPhase.Undo, [KeyRange.Everything]);

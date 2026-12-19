@@ -29,12 +29,15 @@ public static class CrashTests
     {
         for (var seed = FirstSeed; seed < FirstSeed + Runs; seed++)
         {
-            try { await RunWithCrashes(mode, seed); }
-            catch (TestFailedException problem) { throw new TestFailedException($"seed {seed}: {problem.Message}"); }
+            foreach (var request in (RunRequest[])[TestWorld.KeepingOldValues, new RunRequest()])
+            {
+                try { await RunWithCrashes(mode, seed, request); }
+                catch (TestFailedException problem) { throw new TestFailedException($"seed {seed}, {(request.KeepOldValues ? "with" : "without")} old values: {problem.Message}"); }
+            }
         }
     }
 
-    private static async Task RunWithCrashes(WriteMode mode, int seed)
+    private static async Task RunWithCrashes(WriteMode mode, int seed, RunRequest request)
     {
         await using var world = await TestWorld.Create(60, seed);
         var random = new Random(seed);
@@ -42,7 +45,7 @@ public static class CrashTests
         var definition = TestWorld.FillCountry();
         definition.Mode = mode;
         var script = world.CreateScript(definition);
-        var run = await world.CreateEngine(script).OpenOrJoin(new RunRequest(), CancellationToken.None);
+        var run = await world.CreateEngine(script).OpenOrJoin(request, CancellationToken.None);
 
         var traffic = new LiveTraffic(world, new Random(seed + 1));
         var working = Task.WhenAll(Enumerable.Range(0, Processes).Select(number => RestartUntilRunEnds(world, script, run, new Random(seed * 100 + number), DeathShare, HangShare)));
@@ -53,7 +56,7 @@ public static class CrashTests
         var report = await world.ReportOn(run);
         Expect.That(report.Run.State == RunState.Passed, $"the run to pass, but it is {report.Run.State}: {report.Run.Reason} {string.Join("; ", report.FirstItems)}");
         await ExpectRightData(world, traffic, mode);
-        await ExpectExactUndo(world, traffic, script, run);
+        if (request.KeepOldValues) await ExpectExactUndo(world, traffic, script, run);
     }
 
     private static async Task RestartUntilRunEnds(TestWorld world, ReflowScript script, RunInfo run, Random random, double deathShare, double hangShare)

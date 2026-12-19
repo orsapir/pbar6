@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Pbar6.Core.Checking;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Execution.Steps.Batches;
@@ -20,8 +21,13 @@ public sealed class SecondPassStep(
     RepairableRecordFinder repairableRecords,
     BatchWorker worker,
     Backoff backoff,
-    ExecutionSettings settings) : IPhaseStep
+    ExecutionSettings settings,
+    ILogger<SecondPassStep> logger) : IPhaseStep
 {
+    private const int MostExamples = 10;
+
+    private int examples;
+
     public IReadOnlyList<RunPhase> Phases { get; } = [RunPhase.SecondPass];
 
     public Task<StepProgress?> SkipDangerousRecord(Chunk chunk, CancellationToken cancellation) => reader.PutNextRecordAside(chunk, cancellation);
@@ -53,11 +59,18 @@ public sealed class SecondPassStep(
     private async Task<(IReadOnlySet<string> Ids, long Written, IReadOnlyList<AttentionItem> Attention)> WriteRepairableRecordsAgain(Chunk chunk, IReadOnlyList<SourceRecord> suspicious, IReadOnlyList<Difference> differences, IReadOnlyList<RecordHistory> pastChanges, CancellationToken cancellation)
     {
         if (suspicious.Count == 0) return (new HashSet<string>(), 0, []);
-        var repairableIds = await repairableRecords.FindIdsThatNobodyElseChanged(differences, pastChanges, cancellation);
+        var repairableIds = await repairableRecords.FindRepairableIds(differences, pastChanges, cancellation);
         var repairable = suspicious.Where(record => repairableIds.Contains(record.Id)).ToList();
         if (repairable.Count == 0) return (repairableIds, 0, []);
+        ShowExamples(differences.Where(difference => repairableIds.Contains(difference.RecordId)));
         var progress = await worker.Work(chunk, new RecordBatch(repairable.Select(record => record.Id).ToList(), repairable), cancellation);
         return (repairableIds, progress.Counts.Written, progress.Attention);
+    }
+
+    private void ShowExamples(IEnumerable<Difference> repaired)
+    {
+        foreach (var difference in repaired.TakeWhile(_ => Interlocked.Increment(ref examples) <= MostExamples))
+            logger.LogWarning("Written again in the second pass: record {Record}. {Difference}", difference.RecordId, difference);
     }
 
     private async Task<IReadOnlyList<SourceRecord>> ReadAgainAfterLiveUpdatesArrived(IReadOnlyList<SourceRecord> records, int attempt, CancellationToken cancellation)

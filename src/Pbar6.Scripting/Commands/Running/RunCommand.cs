@@ -1,4 +1,5 @@
 using Pbar6.Core.Execution;
+using Pbar6.Core.Histories;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
@@ -12,11 +13,11 @@ public sealed class RunCommand(ReflowEngine engine, RunFinder finder, Production
 {
     public static string Name => "run";
 
-    public static string Description => "Starts a run, or helps with the active one. Options: --name, --new, --first NUMBER for a small run, --from and --until for dates";
+    public static string Description => "Starts a run, or helps with the active one. Options: --name, --new, --first NUMBER for a small run, --from and --until for dates, --keep-old-values to be able to undo it, which is expensive";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { Window = window };
+        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption) };
         await gate.EnsureMayStart(request, cancellation);
         try
         {

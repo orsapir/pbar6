@@ -8,7 +8,7 @@ using Pbar6.Core.Storage.RunStorage;
 
 namespace Pbar6.Core.Execution;
 
-public sealed class PhaseAdvancer(ReflowScript script, IRunRepository runs, IRunReports reports, TargetStructures structures, ExecutionSettings settings, ILogger<PhaseAdvancer> logger)
+public sealed class PhaseAdvancer(ReflowScript script, IRunRepository runs, IRunReports reports, IRunCleaner cleaner, TargetStructures structures, ExecutionSettings settings, ILogger<PhaseAdvancer> logger)
 {
     private static readonly TimeSpan TimeBetweenWaitingMessages = TimeSpan.FromSeconds(30);
 
@@ -63,7 +63,14 @@ public sealed class PhaseAdvancer(ReflowScript script, IRunRepository runs, IRun
         }
         return report.OpenItems > 0
             ? await runs.TryComplete(run, RunState.NeedsDecision, $"{report.OpenItems:N0} records still need a decision.", cancellation)
-            : await runs.TryComplete(run, RunState.Passed, null, cancellation);
+            : await Pass(run, cancellation);
+    }
+
+    private async Task<bool> Pass(RunInfo run, CancellationToken cancellation)
+    {
+        if (!await runs.TryComplete(run, RunState.Passed, null, cancellation)) return false;
+        if (!run.KeepsOldValues) await cleaner.DeleteTemporaryValues(run.Id, cancellation);
+        return true;
     }
 
     private void SayWhyTheRunWaits(string change)

@@ -1,5 +1,6 @@
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Execution.Workers;
+using Pbar6.Core.Histories;
 using Pbar6.Core.Planning;
 using Pbar6.Core.Records.Writing;
 using Pbar6.Core.Runs.Progress;
@@ -8,12 +9,12 @@ using Pbar6.Core.Storage.WorkStorage;
 
 namespace Pbar6.Core.Execution.Steps.Batches;
 
-public sealed class GuardedWriter(ReflowScript script, IHistoryRepository histories, LeaseHolder leases, IExecutionObserver observer)
+public sealed class GuardedWriter(ReflowScript script, IHistoryRepository histories, LeaseHolder leases, CurrentRun current, IExecutionObserver observer)
 {
     public async Task<WriteRound> Write(Chunk chunk, ChangePlan plan, IReadOnlyList<string> ids, CancellationToken cancellation)
     {
         leases.EnsureHeld(chunk);
-        await histories.Save(chunk, plan.Histories, cancellation);
+        await histories.Save(chunk, SelectWhatMustBeKept(plan), cancellation);
         await observer.Reached(ExecutionPoint.HistorySaved);
 
         var writtenEverywhere = ids.ToHashSet();
@@ -35,4 +36,6 @@ public sealed class GuardedWriter(ReflowScript script, IHistoryRepository histor
         }
         return new WriteRound(writtenEverywhere, refusalReasons, databaseWasBusy);
     }
+
+    private IReadOnlyList<RecordHistory> SelectWhatMustBeKept(ChangePlan plan) => current.Info.KeepsOldValues ? plan.Histories : plan.Histories.Where(history => history.AddedByRun).ToList();
 }

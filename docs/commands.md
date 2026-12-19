@@ -15,14 +15,38 @@ What a command can change:
 
 | Command | What it changes | Can it be undone? |
 | --- | --- | --- |
-| `pbar SCRIPT run` | Writes the fields of the script, or adds records | Yes, with `undo`. Not for Kafka |
-| `pbar SCRIPT retry` | The same, for the open records | Yes, with `undo`. Not for Kafka |
-| `pbar SCRIPT continue` | The same, for a run that was stopped | Yes, with `undo`. Not for Kafka |
-| `pbar SCRIPT update` | The same, with the new version of the script | Yes, with `undo`. Not for Kafka |
+| `pbar SCRIPT run` | Writes the fields of the script, or adds records | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
+| `pbar SCRIPT retry` | The same, for the open records | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
+| `pbar SCRIPT continue` | The same, for a run that was stopped | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
+| `pbar SCRIPT update` | The same, with the new version of the script | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
 | `pbar SCRIPT undo` | Puts the old values back, and removes records that the run added | No, but you can run again |
 | `pbar compare OLD NEW --repair` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
 
 `forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
+
+### Undo is off unless you ask for it
+
+`undo` needs the old value of every record, and saving them is expensive. Before each change, pbar6 writes one more row:
+
+| | Measured with one changed field |
+| --- | --- |
+| Space in the task database | About 365 bytes for each record and each table or index. A billion records need about 365 GB |
+| Time | About 15% longer |
+
+So a run keeps nothing. To be able to undo one, start it with both options:
+
+```powershell
+.\pbar orders-details run --on load --keep-old-values --accept-cost
+```
+
+With only the first option, pbar6 shows the cost for your number of records and starts nothing. Delete the old values with `forget` when you are sure.
+
+Without old values, this is different:
+
+- **A mistake is corrected forward.** Fix the script and run it again. That needs a source which still has the right value.
+- **The second pass corrects by itself.** When it finds another value, it reads the source again and writes the right one. The result says how many, and the log shows ten examples. With old values it can tell that somebody else changed the record, and asks a person.
+- **What the script no longer wants stays.** This is a field that only an earlier version wrote, or a record that stopped fitting the filter during the run.
+- **Added records are remembered during the run,** because a record that is deleted at the source must not come back. These rows are deleted when the run has passed.
 
 ## A script that fills or repairs data
 
@@ -32,14 +56,14 @@ What a command can change:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it saves the old values, writes, and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
 | `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |
 | `accept` | Marks the open records as accepted. Needs `--by` and `--reason` | own tables |
 | `update` | Stops all pods, gives the run your new version of the script, and goes on | **YOUR DATA**, own tables |
-| `undo` | Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
+| `undo` | Only for a run that was started with `--keep-old-values`. Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
 | `forget` | Deletes the saved old values of one run. Needs `--name` | own tables |
 
 - `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.

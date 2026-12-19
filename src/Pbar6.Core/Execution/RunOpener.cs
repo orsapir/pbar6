@@ -3,6 +3,7 @@ using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Formats;
+using Pbar6.Core.Histories;
 using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
@@ -25,8 +26,8 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         var run = request.Name is null ? await storage.Runs.FindNewest(script.Name, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
         if (run is not null)
         {
-            if (run.IsActive) return EnsureSameVersion(EnsureSameDates(run, request));
-            if (request.Name is not null) return EnsureSameDates(run, request);
+            if (run.IsActive) return EnsureSameVersion(EnsureSameWishes(run, request));
+            if (request.Name is not null) return EnsureSameWishes(run, request);
             if (run.State is RunState.NeedsDecision or RunState.Stopped && !request.StartNew) throw UnfinishedRun(run);
         }
         return await retry.Run(() => StartNewRun(request, cancellation), cancellation);
@@ -41,10 +42,11 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         var plan = await source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
         if (plan.RecordCount == 0) throw request.Window.IsEverything ? new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.") : new NoRecordsInDatesException(request.Window);
         plan.EnsureCovers(scope);
+        OldValueCost.EnsureAccepted(request, plan.RecordCount, script.Targets.Count(target => target is not ISendOnlyTarget));
         var formats = await LearnFormatsFromSamples(source, plan, cancellation);
         var runName = request.Name ?? $"{script.Name}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
-        logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks, {Dates}", runName, plan.RecordCount, plan.Ranges.Count, request.Window);
-        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan), cancellation);
+        logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks, {Dates}. {Undo}", runName, plan.RecordCount, plan.Ranges.Count, request.Window, request.KeepOldValues ? "Old values are kept, so it can be undone" : "No old values are kept, so it can't be undone");
+        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan, request.KeepOldValues), cancellation);
     }
 
     private async Task<KeyRange> FindScopeOfFirst(IRecordSource source, int records, CancellationToken cancellation)
@@ -87,12 +89,15 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         ? run
         : throw new UserDecisionNeededException($"Run {run.Name} is still working with another version of this script. Use 'update' to bring this version into it.");
 
-    private static RunInfo EnsureSameDates(RunInfo run, RunRequest request) => request.Window.IsEverything || request.Window == run.Window
-        ? run
-        : throw new UserDecisionNeededException($"Run {run.Name} works on other dates: {run.Window}. Wait until it has ended, or leave the dates out to help it.");
+    private static RunInfo EnsureSameWishes(RunInfo run, RunRequest request)
+    {
+        if (!request.Window.IsEverything && request.Window != run.Window) throw new UserDecisionNeededException($"Run {run.Name} works on other dates: {run.Window}. Wait until it has ended, or leave the dates out to help it.");
+        if (request.KeepOldValues && !run.KeepsOldValues) throw new UserDecisionNeededException($"Run {run.Name} started without keeping old values, and that can't change any more. Leave '--{OldValueCost.KeepOption}' out to work on it.");
+        return run;
+    }
 
     private static UserDecisionNeededException UnfinishedRun(RunInfo run) => new($"""
         Run {run.Name} is not finished. {run.Reason}
-        Use 'continue', 'update', 'retry', 'accept' or 'undo', or start over with 'run --new'.
+        Use 'continue', 'update', 'retry'{(run.KeepsOldValues ? ", 'accept' or 'undo'" : " or 'accept'")}, or start over with 'run --new'.
         """);
 }

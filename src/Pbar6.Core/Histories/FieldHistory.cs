@@ -1,11 +1,17 @@
+using System.Text.Json.Serialization;
 using Pbar6.Core.Values;
 
 namespace Pbar6.Core.Histories;
 
 public sealed class FieldHistory
 {
+    [JsonPropertyName("e"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExistedBeforeRun { get; set; }
+
+    [JsonPropertyName("b"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonNode? ValueBeforeRun { get; set; }
+
+    [JsonPropertyName("p")]
     public List<JsonNode?> PlannedValues { get; set; } = [];
 
     public bool WasPlanned(JsonNode? value) => PlannedValues.Any(planned => JsonValues.AreSame(planned, value));

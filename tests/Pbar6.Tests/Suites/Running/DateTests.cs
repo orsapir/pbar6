@@ -49,7 +49,7 @@ public static class DateTests
         await using var world = await TestWorld.Create(OrderCount);
         var (window, inside) = ChooseWindow(world);
         var script = CreateScript(world);
-        var run = await world.CreateEngine(script).OpenOrJoin(new RunRequest { Window = window }, CancellationToken.None);
+        var run = await world.CreateEngine(script).OpenOrJoin(TestWorld.KeepingOldValues with { Window = window }, CancellationToken.None);
         await Expect.Throws<UserDecisionNeededException>(() => world.CreateEngine(script).OpenOrJoin(new RunRequest { Window = window with { Until = null } }, CancellationToken.None));
         var helper = world.CreateEngine(script);
         var ended = await helper.WorkOn(await helper.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);

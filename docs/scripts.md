@@ -74,7 +74,7 @@ Each variant has its own runs, status and undo. Several variants can run at the 
 | `try` | A few records before and after. Writes nothing |
 | `rehearse` | 2,000 records from everywhere: values per field, fields that would become empty, failures. Writes nothing |
 | `simulate` | Dangerous situations and odd values on a copy in memory. Writes nothing |
-| `run --on load`, then `undo --on load` | The whole run on load |
+| `run --on load` | The whole run on load |
 | Pull request | Another person reads the rule |
 | `run --first 1000 --on production` | A small real run |
 | `run --on production` | The whole run. Refused until a small run of the same version passed |
@@ -91,7 +91,7 @@ The second pass of a run uses the same script. It proves that the data is what t
 | `retry` | Does the open records again |
 | `accept --by NAME --reason TEXT` | Takes responsibility for the open records |
 | `update` | Brings a changed script into the newest run |
-| `undo` | Brings back the values from before the run |
+| `undo` | Brings back the values from before the run. Only when it was started with `--keep-old-values`, which is [expensive](commands.md#undo-is-off-unless-you-ask-for-it) |
 | `forget --name RUN` | Deletes the saved old values of a finished run. No undo after that |
 
 Stop a `run` at any moment, even by closing the window, and start it again. It goes on where it was.
