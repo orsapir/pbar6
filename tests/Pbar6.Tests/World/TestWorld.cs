@@ -7,7 +7,8 @@ using Pbar6.Core.Scripts;
 using Pbar6.Core.Storage;
 using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Indices;
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Indices.Places;
+using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
@@ -82,30 +83,34 @@ public sealed class TestWorld : IAsyncDisposable
 
     public static FlowDefinition<Order> Define(Func<Flow<Order>, Flow<Order>> describe) => describe(Reflow.Table<Order>("ORDERS")).Definition;
 
-    public ReflowScript CreateScript(FlowDefinition<Order> definition, string version = "version 1", string name = "orders-country", ITargetValueFormat? searchFormat = null, bool onlyIndex = false, bool writesToNextIndex = false)
+    public ReflowScript CreateScript(FlowDefinition<Order> definition, string version = "version 1", string name = "orders-country", ITargetValueFormat? searchFormat = null, bool onlyIndex = false, bool writesToNextIndex = false, ElasticsearchIndex? index = null)
     {
         var rowFormat = new SqlValueFormat(databases.Orders.Dialect).SerializerOptions;
         var mapping = TableMappingFactory.Create(typeof(Order), "ORDERS", null);
         var source = new SqlRecordSource(databases.Orders, mapping);
-        IRecordTarget index = new ElasticsearchTarget("search", ConnectIndex(writesToNextIndex), searchFormat ?? ElasticsearchValueFormat.Default);
-        IRecordTarget[] targets = onlyIndex ? [index] : [index, new SqlRecordTarget("orders-db", databases.Orders, mapping, source)];
+        IRecordTarget search = new ElasticsearchTarget("search", index ?? ConnectIndex(writesToNextIndex), searchFormat ?? ElasticsearchValueFormat.Default);
+        IRecordTarget[] targets = onlyIndex ? [search] : [search, new SqlRecordTarget("orders-db", databases.Orders, mapping, source)];
         var customers = new SourceRowLookup("CUSTOMERS", typeof(Customer), new SqlRecordSource(databases.Customers, TableMappingFactory.Create(typeof(Customer), "CUSTOMERS", null)), rowFormat);
         IRowLookup[] lookups = definition.Joins.Count == 0 ? [] : [customers];
         return new ReflowScript(name, version, source, targets, new TypedRecordComputation<Order>(definition, lookups, targets, rowFormat), definition.Mode, new HashSet<string>());
     }
 
-    public ElasticsearchIndex ConnectIndex(bool writesToNextIndex = false)
+    public ElasticsearchIndex ConnectIndex(bool writesToNextIndex = false, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? schemas = null)
     {
-        var pattern = new IndexNamePattern(Index.NamePattern);
-        var schemas = new IndexSchemas(pattern, NewSchema.RenamedFields);
-        return new ElasticsearchIndex(Search, Index.ReadAlias, new IndexFamilyReader(Search, Index.ReadAlias, pattern), schemas, writesToNextIndex ? new NextIndexFollower(new CurrentDocumentCopier(Search, schemas)) : new NoFollower());
+        var naming = new IndexNaming([new IndexNameRule(new IndexNamePattern(Index.NamePattern))]);
+        var knownSchemas = new IndexSchemas(naming, schemas ?? NewSchema.Schemas);
+        IWriteFollower follower = writesToNextIndex ? new NextIndexFollower(new CurrentDocumentCopier(Search, knownSchemas), knownSchemas) : new NoFollower();
+        return new ElasticsearchIndex(Search, Index.ReadAlias, new IndexFamilyReader(Search, Index.ReadAlias, naming), knownSchemas, follower, new SamePlaceForAll(Search, Index.ReadAlias, null));
     }
+
+    public ReflowEngine CreateEngine(AssembledScript script) =>
+        TestServices.CreateForRun(script, databases.Orders, QuickSettings, new SilentObserver()).GetRequiredService<ReflowEngine>();
 
     public ReflowEngine CreateEngine(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
         CreateServices(script, settings, observer).GetRequiredService<ReflowEngine>();
 
     public IServiceProvider CreateServices(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
-        TestServices.CreateForRun(script, databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver());
+        TestServices.CreateForRun(new AssembledScript(script), databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver());
 
     public async Task<RunInfo> RunToEnd(ReflowScript script, ExecutionSettings? settings = null, bool startNew = false)
     {

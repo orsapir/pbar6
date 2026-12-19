@@ -4,13 +4,21 @@ Open Claude Code in this repository and say what you need, for example:
 
 > Fill customerName and country in the orders index from the tables ORDERS and CUSTOMERS. Use load first, then production.
 
-| Skill | What it does |
-| --- | --- |
-| `do-reflow` | Everything: writes the script, proves it on load, opens the pull request, prepares production |
-| `new-reflow` | Only writes the script |
-| `new-check` | Creates an always-on check |
-| `check-diffs` | Judges the differences of a check |
+It chooses the skill by itself. You can also name one, such as `/change-schema`.
 
-Claude Code stops for a person at two places: the rule of each field, and the start in production.
+| When | Skill |
+| --- | --- |
+| Data must be filled or repaired, and Claude should do everything | `do-reflow` |
+| You only want the script | `new-reflow` |
+| Data sources should be compared all the time | `new-check` |
+| A check shows differences | `check-diffs` |
+| A run did not pass, hangs, or wrote wrong data | `fix-run` |
+| An index or table gets a new schema, or the reindex is planned | `change-schema` |
+| A database, an API, an index or a whole place is new or moved | `add-data-source` |
+| A new kind of database or file should work | `new-data-source-type` |
+| Oracle, Elasticsearch, the driver or .NET gets another version | `upgrade-versions` |
+| pbar6 itself should do something new | `change-platform` |
+
+Claude Code stops for a person at two places: the rule of each field, and everything that writes in production.
 
 The skills are plain text in `.claude/skills`. They work with any model, because every step is a command with a clear answer.

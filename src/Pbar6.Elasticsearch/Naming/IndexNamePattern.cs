@@ -1,0 +1,70 @@
+using System.Text.RegularExpressions;
+
+namespace Pbar6.Elasticsearch.Naming;
+
+public sealed partial class IndexNamePattern
+{
+    private const string VersionPlaceholder = "version";
+
+    private static readonly HashSet<string> TimePlaceholders = ["yyyy", "mm", "dd", "quarter"];
+
+    private readonly string pattern;
+    private readonly Regex expression;
+    private readonly IReadOnlyList<string> placeholders;
+
+    public IndexNamePattern(string pattern)
+    {
+        this.pattern = pattern;
+        var parts = Placeholder().Split(pattern);
+        placeholders = parts.Where((_, position) => IsPlaceholder(position)).Distinct().ToList();
+        expression = new Regex("^" + string.Concat(parts.Select((part, position) => IsPlaceholder(position) ? Describe(part) : Regex.Escape(part))) + "$");
+        Wildcard = Placeholder().Replace(pattern, "*");
+    }
+
+    public string Wildcard { get; }
+
+    public bool HasPlaceholders => placeholders.Count > 0;
+
+    public bool HasVersion => placeholders.Contains(VersionPlaceholder);
+
+    public bool NeedsTime => placeholders.Any(TimePlaceholders.Contains);
+
+    public IEnumerable<string> DocumentFields => placeholders.Where(name => name != VersionPlaceholder && !TimePlaceholders.Contains(name));
+
+    public bool Matches(string index) => expression.IsMatch(index);
+
+    public string? FindVersion(string index) => HasVersion && expression.Match(index) is { Success: true } match ? match.Groups[VersionPlaceholder].Value : null;
+
+    public bool DifferOnlyInVersion(string left, string right)
+    {
+        var (leftMatch, rightMatch) = (expression.Match(left), expression.Match(right));
+        return leftMatch.Success && rightMatch.Success
+            && placeholders.Where(name => name != VersionPlaceholder).All(name => leftMatch.Groups[NameGroup(name)].Value == rightMatch.Groups[NameGroup(name)].Value);
+    }
+
+    public string CreateName(string version, DateTime? time, IReadOnlyDictionary<string, string> documentValues) => Placeholder().Replace(pattern, match => match.Groups["name"].Value switch
+    {
+        VersionPlaceholder => version,
+        "yyyy" => $"{time:yyyy}",
+        "mm" => $"{time:MM}",
+        "dd" => $"{time:dd}",
+        "quarter" => $"{(time!.Value.Month + 2) / 3}",
+        var field => documentValues[field],
+    });
+
+    private string Describe(string placeholder) => placeholder switch
+    {
+        "yyyy" => @"(?<yyyy>\d{4})",
+        "mm" or "dd" => $@"(?<{placeholder}>\d{{2}})",
+        "quarter" => "(?<quarter>[1-4])",
+        VersionPlaceholder => "(?<version>[a-z0-9.]+)",
+        _ => $"(?<{NameGroup(placeholder)}>[a-z0-9._-]+)",
+    };
+
+    private static bool IsPlaceholder(int position) => position % 2 == 1;
+
+    private static string NameGroup(string placeholder) => placeholder.Replace('.', '_');
+
+    [GeneratedRegex(@"\{(?<name>[a-zA-Z.]+)\}")]
+    private static partial Regex Placeholder();
+}

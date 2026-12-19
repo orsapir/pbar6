@@ -1,0 +1,11 @@
+<Project DefaultTargets="Build">
+  <ItemGroup>
+    <Script Include="*/*.csproj" />
+  </ItemGroup>
+  <Target Name="Restore">
+    <MSBuild Projects="@(Script)" Targets="Restore" BuildInParallel="true" Properties="Restoring=true" />
+  </Target>
+  <Target Name="Build">
+    <MSBuild Projects="@(Script)" BuildInParallel="true" />
+  </Target>
+</Project>

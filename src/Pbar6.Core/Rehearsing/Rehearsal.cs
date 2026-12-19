@@ -1,5 +1,7 @@
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Execution.Steps.Reading;
 using Pbar6.Core.Formats;
 using Pbar6.Core.Planning;
@@ -8,14 +10,17 @@ using Pbar6.Core.Scripts;
 
 namespace Pbar6.Core.Rehearsing;
 
-public sealed class Rehearsal(AssembledScript assembled, ExecutionSettings settings)
+public sealed class Rehearsal(AssembledScript assembled, FieldInspector fields, RetryPolicy retry, ExecutionSettings settings)
 {
     private readonly ReflowScript script = assembled.Script;
 
     private const int RangesToChooseFrom = 200;
 
-    public async Task<RehearsalReport> Rehearse(int records, CancellationToken cancellation)
+    public Task<RehearsalReport> Rehearse(int records, CancellationToken cancellation) => retry.Run(() => RehearseOnce(records, cancellation), cancellation);
+
+    private async Task<RehearsalReport> RehearseOnce(int records, CancellationToken cancellation)
     {
+        await fields.EnsureUsable(cancellation);
         var plan = await script.Source.PlanRanges(KeyRange.Everything, settings.RecordsPerChunk, cancellation);
         if (plan.Ranges.Count < RangesToChooseFrom && plan.RecordCount > 0)
             plan = await script.Source.PlanRanges(KeyRange.Everything, (int)Math.Max(1, plan.RecordCount / RangesToChooseFrom), cancellation);

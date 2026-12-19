@@ -5,7 +5,8 @@ namespace Pbar6.Scripting.Configuration.Explaining;
 
 public static class SettingsCatalog
 {
-    private const string AnyName = "NAME";
+    public const string AnyName = "NAME";
+    public const string AnyNumber = "NUMBER";
 
     public static IReadOnlyList<SettingDescription> List() => Describe(typeof(PlatformSettings), "").ToList();
 
@@ -16,9 +17,16 @@ public static class SettingsCatalog
             if (property.GetCustomAttribute<DescriptionAttribute>()?.Description is not { } description) continue;
             var path = prefix + JsonNamingPolicy.CamelCase.ConvertName(property.Name);
             yield return new SettingDescription(path, description);
-            var (innerType, innerPrefix) = property.PropertyType.IsGenericType && property.PropertyType.GetGenericArguments() is [_, var valueType] ? (valueType, $"{path}.{AnyName}.") : (property.PropertyType, $"{path}.");
+            var (innerType, innerPrefix) = FindInnerType(property.PropertyType, path);
             if (innerType.Assembly == type.Assembly)
                 foreach (var inner in Describe(innerType, innerPrefix)) yield return inner;
         }
     }
+
+    private static (Type Type, string Prefix) FindInnerType(Type type, string path) => (type.IsGenericType ? type.GetGenericArguments() : []) switch
+    {
+        [_, var value] => (value, $"{path}.{AnyName}."),
+        [var item] => (item, $"{path}.{AnyNumber}."),
+        _ => (type, $"{path}."),
+    };
 }

@@ -3,6 +3,7 @@
     <Project Path="scripts/orders-apis/orders-apis.csproj" />
     <Project Path="scripts/orders-details/orders-details.csproj" />
     <Project Path="scripts/orders-hermetic/orders-hermetic.csproj" />
+    <Project Path="scripts/orders-missing/orders-missing.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Pbar6.Core/Pbar6.Core.csproj" />

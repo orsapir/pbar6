@@ -1,4 +1,6 @@
 using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Indices.Places;
+using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
 using Pbar6.Laptop.ElasticsearchStandIn.Documents;
@@ -42,10 +44,10 @@ public static class OldVersionTests
             var documents = new DocumentStore();
             documents.CreateIndex("orders-1", "read-orders");
             var client = new ElasticsearchClient(new HttpClient(new StandInMessageHandler(new StandInApi(documents, new NoFaults(), version))) { BaseAddress = new Uri("http://stand-in/") });
-            var reader = new IndexFamilyReader(client, "read-orders");
-            var place = await reader.FindPlaceForNewRecords(await reader.ReadNow(CancellationToken.None), CancellationToken.None);
+            var family = await new IndexFamilyReader(client, "read-orders", IndexNaming.Unknown).ReadNow(CancellationToken.None);
+            var found = await new SamePlaceForAll(client, "read-orders", null).Find([], family, CancellationToken.None);
             var request = new BulkRequest(IndexSchemas.AllTheSame);
-            request.Add("1", [], place);
+            request.Add("1", [], found.Place!);
             Expect.Equal(expected, request.Body.Contains("require_alias"), $"alias option for {version}");
         }
     }

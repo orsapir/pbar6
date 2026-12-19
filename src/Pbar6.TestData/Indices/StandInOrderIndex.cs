@@ -19,6 +19,8 @@ public sealed class StandInOrderIndex(DocumentStore documents, string prefix = "
 
     public string NameMonth(string version, int year, int month) => $"{prefix}orders-{version}-{year}-{month:00}";
 
+    public string NameKind(string version, string kind, int year) => $"{prefix}orders-{version}-{kind}-{year}";
+
     public Task CreateIndex(string index) => Do(() => documents.CreateIndex(index, ReadAlias));
 
     public Task CreateIndexWithoutAlias(string index) => Do(() => documents.CreateIndex(index, null));
@@ -30,7 +32,9 @@ public sealed class StandInOrderIndex(DocumentStore documents, string prefix = "
 
     public Task Put(string index, string id, JsonObject document) => Do(() => documents.Put(index, id, document));
 
-    public Task Remove(string id) => Do(() => documents.TryRemove(MainIndex, id, null));
+    public Task Remove(string id) => RemoveFrom(MainIndex, id);
+
+    public Task RemoveFrom(string index, string id) => Do(() => documents.TryRemove(index, id, null));
 
     public Task Refresh() => Task.CompletedTask;
 

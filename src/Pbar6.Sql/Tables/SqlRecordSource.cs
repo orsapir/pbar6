@@ -1,3 +1,5 @@
+using Pbar6.Core.Databases.Fields;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Sql.Access;
@@ -5,7 +7,7 @@ using Pbar6.Sql.Tables.Mapping;
 
 namespace Pbar6.Sql.Tables;
 
-public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) : IRecordSource
+public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) : IRecordSource, IInspectableFields
 {
     public Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation) => database.QuerySnapshot(async session =>
     {
@@ -45,6 +47,9 @@ public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping) 
             session.Dialect.LimitRows($"select {mapping.IdColumn.Name} from {mapping.Table}{WhereInRange(range)} order by {mapping.IdColumn.Name}", 1),
             row => row.Text(0),
             RangeArguments(range))).FirstOrDefault(), cancellation);
+
+    public Task<IReadOnlyList<FieldConcern>> InspectFields(FieldUsage usage, IReadOnlyList<UsedField> fields, CancellationToken cancellation) =>
+        new TableFieldInspector(database, mapping.Table).InspectFields(usage, fields, cancellation);
 
     private SourceRecord ReadRecord(SqlRow row)
     {

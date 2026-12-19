@@ -14,7 +14,9 @@ public sealed class ReindexWarnings(string name, ElasticsearchIndex index)
     }
 
     private string DescribeRunningReindex(string current, string next) =>
-        $"A reindex from {current} to {next} is running.{(index.Follower.WritesToNextIndex ? "" : " This script writes only to the old index.")} Equal counts do not prove equal data, so before the switch run: pbar6 compare {current} {next} --index {name}";
+        !index.Schemas.Knows(next)
+            ? $"A reindex from {current} to {next} is running. {index.Schemas.DescribeUnknownVersion(next)} Do it before the switch, because pbar6 does not touch an index whose schema it does not know."
+            : $"A reindex from {current} to {next} is running.{(index.Follower.WritesToNextIndex ? "" : " This script writes only to the old index.")} Equal counts do not prove equal data, so before the switch run: pbar6 compare {current} {next} --index {name}";
 
     private async Task<bool> IsEmpty(string candidate, CancellationToken cancellation)
     {

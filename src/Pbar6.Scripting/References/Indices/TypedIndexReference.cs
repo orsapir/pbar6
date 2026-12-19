@@ -18,7 +18,7 @@ public sealed record TypedIndexReference<TDocument>(string Index, bool Refreshes
     {
         var index = connections.ConnectIndex(Index);
         var settings = connections.FindIndex(Index);
-        var records = new ElasticsearchRecordSource(index.Client, index.Family, index.ReadAlias, index.Schemas, FindSortField(settings, idProperty), RefreshesFirst || settings.RefreshBeforeSearch);
+        var records = new IndexRecordSource(index, FindSortField(settings, idProperty), RefreshesFirst || settings.RefreshBeforeSearch);
         return new ConnectedSource(Index, records, Format, [new SourceIndexTarget(Index, index, ElasticsearchValueFormat.Default)]);
     }
 

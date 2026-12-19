@@ -5,6 +5,7 @@ namespace Pbar6.Laptop.ElasticsearchStandIn.Endpoints;
 public sealed class SearchEndpoint(DocumentStore documents)
 {
     private const int PrimaryTerm = 1;
+    private const string InIndexOrder = "_doc";
 
     public JsonObject Execute(string alias, JsonObject request)
     {
@@ -12,7 +13,7 @@ public sealed class SearchEndpoint(DocumentStore documents)
         var limits = request["query"]?["range"]?[sortField]?.AsObject();
         var withFields = request["_source"] is not JsonValue;
         var hits = documents.FindIndices(alias)
-            .SelectMany(index => documents.ReadAllWithPosition(index).Select(entry => (Index: index, entry.Id, entry.Document, SortValue: entry.Document.Source[sortField])))
+            .SelectMany(index => documents.ReadAllWithPosition(index).Select(entry => (Index: index, entry.Id, entry.Document, SortValue: sortField == InIndexOrder ? entry.Document.SequenceNumber : entry.Document.Source[sortField])))
             .Where(entry => entry.SortValue is not null && IsWithin(entry.SortValue, limits))
             .OrderBy(entry => entry.SortValue, SortValueComparer.Instance)
             .Take(request["size"]!.GetValue<int>())

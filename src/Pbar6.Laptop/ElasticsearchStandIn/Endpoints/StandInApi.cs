@@ -9,6 +9,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
     public const string NewestVersion = "9.5.8";
 
     private const string AliasSuffix = "/_alias";
+    private const string MappingSuffix = "/_mapping";
     private const string SearchSuffix = "/_search";
     private const string CountSuffix = "/_count";
     private const string RefreshSuffix = "/_refresh";
@@ -27,6 +28,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
         if (resource.EndsWith(RefreshSuffix, StringComparison.Ordinal)) return Refresh(body);
         if (resource.EndsWith(SearchSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Execute(resource[..^SearchSuffix.Length], (JsonObject)JsonNode.Parse(body)!));
         if (resource.EndsWith(AliasSuffix, StringComparison.Ordinal)) return DescribeAliases(resource[..^AliasSuffix.Length]);
+        if (resource.EndsWith(MappingSuffix, StringComparison.Ordinal)) return DescribeMappings(resource[..^MappingSuffix.Length]);
         if (resource.EndsWith(CountSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, new JsonObject { ["count"] = documents.FindIndices(resource[..^CountSuffix.Length]).Sum(index => documents.ReadAll(index).Count) });
         if (resource.Split(DocumentPart) is [var index, var id]) return DescribeDocument(index, id);
         return (HttpStatusCode.BadRequest, new JsonObject { ["error"] = $"The stand-in does not know {path}." });
@@ -43,6 +45,9 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
         }
         return (HttpStatusCode.OK, DescribeIndices(aliasesByIndex));
     }
+
+    private (HttpStatusCode, JsonObject) DescribeMappings(string names) =>
+        (HttpStatusCode.OK, new JsonObject(names.Split(',').SelectMany(documents.FindIndices).Distinct().Select(index => KeyValuePair.Create(index, (JsonNode?)new JsonObject { ["mappings"] = documents.DescribeMapping(index) }))));
 
     private static (HttpStatusCode, JsonObject) Refresh(string body) => body.Length == 0
         ? (HttpStatusCode.OK, new JsonObject())

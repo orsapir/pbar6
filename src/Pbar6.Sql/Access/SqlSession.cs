@@ -44,6 +44,13 @@ public sealed class SqlSession(DbConnection connection, DbTransaction? transacti
             if (!takeAndDecideToContinue(row)) return;
     }
 
+    public async Task<IReadOnlyList<(string Name, Type Type)>> DescribeColumns(string select)
+    {
+        await using var command = CreateCommand(select, []);
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        return Enumerable.Range(0, reader.FieldCount).Select(column => (reader.GetName(column), reader.GetFieldType(column))).ToList();
+    }
+
     public async Task<long> ReadNumber(string sql, params SqlArgument[] arguments)
     {
         await using var command = CreateCommand(sql, arguments);

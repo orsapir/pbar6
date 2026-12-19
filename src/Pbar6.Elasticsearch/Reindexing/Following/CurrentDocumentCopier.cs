@@ -3,6 +3,7 @@ using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Writing;
 using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
 

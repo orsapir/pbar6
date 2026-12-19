@@ -1,3 +1,5 @@
+using Pbar6.Core.Databases.Fields;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Writing;
@@ -5,10 +7,11 @@ using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Reindexing;
 using Pbar6.Elasticsearch.Requests;
+using Pbar6.Elasticsearch.Schemas.Fields;
 
 namespace Pbar6.Elasticsearch.Targets;
 
-public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetValueFormat valueFormat) : IRecordTarget, IWarningSource, IChangingStructure
+public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetValueFormat valueFormat) : IRecordTarget, IWarningSource, IChangingStructure, IInspectableFields
 {
     private const int LargestRequestLength = 10_000_000;
 
@@ -23,6 +26,9 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
         reader.ReadByIds(ids, fields, cancellation);
 
     public Task<IReadOnlyList<string>> FindWarnings(CancellationToken cancellation) => warnings.Find(cancellation);
+
+    public Task<IReadOnlyList<FieldConcern>> InspectFields(FieldUsage usage, IReadOnlyList<UsedField> fields, CancellationToken cancellation) =>
+        new IndexFieldInspector(index).InspectFields(usage, fields, cancellation);
 
     public async Task<StructureState> ReadStructure(CancellationToken cancellation)
     {
@@ -39,7 +45,7 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
         var request = new BulkRequest(index.Schemas);
         foreach (var change in changes)
         {
-            if (!await TryAddToRequest(request, change, family, cancellation)) skipped.Add(new WriteReply(change.Id, WriteOutcome.ChangedBySomeoneElse));
+            if (await FindObstacle(request, change, family, cancellation) is { } obstacle) skipped.Add(obstacle);
             if (request.Length < LargestRequestLength) continue;
             sent.AddRange(await Send(request, cancellation));
             request = new BulkRequest(index.Schemas);
@@ -58,13 +64,17 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
             : reply.Reply);
     }
 
+    private async Task<WriteReply?> FindObstacle(BulkRequest request, RecordChange change, IndexFamily family, CancellationToken cancellation)
+    {
+        if (change.Kind != ChangeKind.Add) return await TryAddToRequest(request, change, family, cancellation) ? null : new WriteReply(change.Id, WriteOutcome.ChangedBySomeoneElse);
+        var found = await index.Places.Find(change.NewValues, family, cancellation);
+        if (found.Place is null) return new WriteReply(change.Id, WriteOutcome.Refused, found.Problem);
+        request.Add(change.Id, change.NewValues, found.Place);
+        return null;
+    }
+
     private async Task<bool> TryAddToRequest(BulkRequest request, RecordChange change, IndexFamily family, CancellationToken cancellation)
     {
-        if (change.Kind == ChangeKind.Add)
-        {
-            request.Add(change.Id, change.NewValues, await index.Family.FindPlaceForNewRecords(family, cancellation));
-            return true;
-        }
         if (!family.Readable.Contains(((IndexPosition)change.Seen!.ChangeMarker).Index)) return false;
         if (change.Kind == ChangeKind.Remove) request.Remove(change.Seen);
         else if (change.FieldsToDrop.Count > 0) return await TryAddReplacement(request, change, cancellation);

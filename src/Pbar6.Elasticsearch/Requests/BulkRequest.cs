@@ -1,7 +1,7 @@
 using System.Text;
 using Pbar6.Core.Records.Writing;
 using Pbar6.Elasticsearch.Documents;
-using Pbar6.Elasticsearch.Indices;
+using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Schemas;
 
 namespace Pbar6.Elasticsearch.Requests;

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Pbar6.Core.Databases.Fields;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Hermetic.Building;
 using Pbar6.Hermetic.Checking;
 using Pbar6.Hermetic.Checking.Chains;
@@ -8,6 +10,7 @@ using Pbar6.Hermetic.Storage;
 using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.DataSources;
 using Pbar6.Scripting.Hosting;
 using Pbar6.Scripting.Variants;
@@ -28,6 +31,9 @@ public static class HermeticServices
         services.AddSingleton<ChainInspector>();
         services.AddSingleton<OpenGroups>();
         services.AddSingleton<SummaryPrinter>();
+        services.AddSingleton(provider => new UsedData(provider.GetRequiredService<Chain>().Links.Select(link => link.Use).OfType<DataUse>().ToList()));
+        services.AddSingleton<FieldInspector>();
+        services.AddCommand<FieldsCommand>();
         services.AddCommand<CheckCommand>();
         services.AddCommand<WatchCommand>();
         services.AddCommand<DiffsCommand>();

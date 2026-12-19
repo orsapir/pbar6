@@ -17,7 +17,7 @@
   },
   "grafana": { "username": "pbar6", "passwordFile": "/secrets/grafana/password" },
   "indices": {
-    "orders": { "dataSource": "search", "readAlias": "read-orders", "idField": "orderId", "namePattern": "orders-{version}-{yyyy}-{mm}" }
+    "orders": { "dataSource": "search", "readAlias": "read-orders", "idField": "orderId", "dateField": "createdAt", "names": [{ "pattern": "orders-{version}-{yyyy}-{mm}" }], "schemas": { "v4": {} } }
   },
   "execution": { "maxRecordsPerSecond": 5000, "recordsPerChunk": 45000 },
   "logging": { "format": "json" }

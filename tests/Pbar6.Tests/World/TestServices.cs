@@ -14,11 +14,11 @@ public static class TestServices
 
     public static TaskStorage CreateStorage(SqlDatabase database) => new ServiceCollection().AddSqlTaskStorage(_ => database).BuildServiceProvider(Strict).GetRequiredService<TaskStorage>();
 
-    public static IServiceProvider CreateForRun(ReflowScript script, SqlDatabase storage, ExecutionSettings settings, IExecutionObserver observer)
+    public static IServiceProvider CreateForRun(AssembledScript script, SqlDatabase storage, ExecutionSettings settings, IExecutionObserver observer)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton(new AssembledScript(script));
+        services.AddSingleton(script);
         services.AddSingleton(settings);
         services.AddSingleton(observer);
         services.AddSqlTaskStorage(_ => storage);

@@ -11,6 +11,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Add a data source or change a setting | [docs/settings.md](docs/settings.md) |
 | Compare data sources all the time | [docs/checks.md](docs/checks.md) |
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |
+| Change a schema without breaking old scripts | [docs/schema-changes.md](docs/schema-changes.md) |
 | Run it on OpenShift | [docs/openshift.md](docs/openshift.md) |
 | Know which server versions work | [docs/versions.md](docs/versions.md) |
 | Add a new type of data source | [docs/new-data-source-type.md](docs/new-data-source-type.md) |
@@ -39,10 +40,12 @@ Terminal 2 uses a script:
 | `pbar6 list` | Shows every script, what it does, who owns it, and its variants |
 | `pbar6 new NAME ...` | Creates a script folder |
 | `pbar6 check` | Checks the settings of every place and compiles every script. Meant for pull requests |
+| `pbar6 check --on PLACE` | Also compares every script with the real tables and indices there |
+| `pbar6 fields NAME` | Shows which scripts use a field, a table or an index |
 | `pbar6 SCRIPT COMMAND` | Runs a command of a script |
 | `pbar6 sources` | Connects to every data source and shows its version |
 | `pbar6 settings` | Explains every setting and shows its value |
-| `pbar6 indexes INDEX` | Shows the real indices behind a name |
+| `pbar6 indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
 | `pbar6 compare OLD NEW --index INDEX` | Makes a new index equal to the old one |
 | `pbar6 panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar6 playground` | Starts databases with made-up data |

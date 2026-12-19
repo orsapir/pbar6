@@ -1,12 +1,11 @@
 using Pbar6.Core.Problems;
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Naming;
+using Pbar6.Scripting.Configuration.Data;
 
 namespace Pbar6.Scripting.Configuration.Loading;
 
 public static class SettingsValidator
 {
-    private const string VersionPlaceholder = "{version}";
-
     public static void EnsureConsistent(PlatformSettings settings)
     {
         var problems = FindProblems(settings).ToList();
@@ -19,8 +18,7 @@ public static class SettingsValidator
         foreach (var (name, index) in settings.Indices)
         {
             if (!settings.DataSources.ContainsKey(index.DataSource)) yield return $"the index '{name}' names the data source '{index.DataSource}', which does not exist";
-            if (index.RenamedFields.Count > 0 && index.NamePattern?.Contains(VersionPlaceholder) != true) yield return $"the index '{name}' has renamedFields, so it needs a namePattern with {VersionPlaceholder}";
-            if (index.NamePattern is { } pattern && !new IndexNamePattern(pattern).Wildcard.Contains('*')) yield return $"the namePattern of the index '{name}' has no placeholder, such as {VersionPlaceholder}";
+            foreach (var problem in FindProblemsInNames(index)) yield return $"the index '{name}' {problem}";
         }
         foreach (var (name, dataset) in settings.Datasets)
         {
@@ -29,5 +27,15 @@ public static class SettingsValidator
         }
         if (settings.DataSources.Values.Any(source => source.Load is not null) && settings.Execution.MaxRecordsPerSecond is null)
             yield return "a data source has 'load', so execution needs maxRecordsPerSecond as the highest speed";
+    }
+
+    private static IEnumerable<string> FindProblemsInNames(IndexSettings index)
+    {
+        var patterns = index.Names.Select(name => new IndexNamePattern(name.Pattern)).ToList();
+        if (index.Schemas.Count > 0 && !patterns.Any(pattern => pattern.HasVersion)) yield return "has 'schemas', so one of its 'names' needs {version}";
+        if (patterns.Any(pattern => !pattern.HasPlaceholders)) yield return "has a name without a placeholder, such as {version}";
+        if (index.DateField is null && index.Names.Any(name => name.LastMonths is not null)) yield return "has 'lastMonths', so it needs a 'dateField'";
+        if (index.DateField is null && patterns.Any(pattern => pattern.NeedsTime && pattern.DocumentFields.Any())) yield return "has a time and a field of the document in a name, so it needs a 'dateField'";
+        if (index.DateField is not null && index.Names.SkipLast(1).Any(name => name.LastMonths is null)) yield return "has a name without 'lastMonths' before the last one, so the names after it are never used";
     }
 }

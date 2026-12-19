@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pbar6.Core.Checking;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Execution.Load;
 using Pbar6.Core.Execution.Observing;
@@ -14,6 +15,7 @@ using Pbar6.Core.Formats;
 using Pbar6.Core.Planning;
 using Pbar6.Core.Rehearsing;
 using Pbar6.Core.Runs;
+using Pbar6.Core.Scripts;
 
 namespace Pbar6.Core.Execution;
 
@@ -26,6 +28,8 @@ public static class ExecutionServices
         services.AddSingleton<Backoff>();
         services.AddSingleton<RetryPolicy>();
         services.AddSingleton<ReadBackChecker>();
+        services.AddSingleton(provider => provider.GetRequiredService<AssembledScript>().Data);
+        services.AddSingleton<FieldInspector>();
         services.AddSingleton<RunOpener>();
         services.AddSingleton<Rehearsal>();
         services.AddSingleton<ReflowEngine>();

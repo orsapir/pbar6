@@ -19,6 +19,13 @@ public static class FieldPath
         return true;
     }
 
+    public static JsonNode? Read(JsonObject document, string path)
+    {
+        if (!path.Contains(Separator)) return document[path];
+        var (firstName, rest) = SplitFirst(path);
+        return document[firstName] is JsonObject child ? Read(child, rest) : null;
+    }
+
     public static void Put(JsonObject document, string path, JsonNode? value)
     {
         if (!path.Contains(Separator))

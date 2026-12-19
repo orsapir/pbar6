@@ -32,6 +32,10 @@ public sealed class OracleArrayBatcher : IStatementBatcher
             await command.ExecuteNonQueryAsync(cancellation);
             return new Dictionary<int, OracleException>();
         }
+        catch (OracleException problem) when (command.ArrayBindCount == 1 && OracleProblems.BelongToOneRow.Contains(problem.Number))
+        {
+            return new Dictionary<int, OracleException> { [0] = problem };
+        }
         catch (OracleException problem) when (problem.Number == ErrorsInArray || problem.Errors.Cast<OracleError>().Any(error => error.ArrayBindIndex >= 0 && error.Number != 0 && command.ArrayBindCount > 1 && IsRowProblem(error)))
         {
             return problem.Errors.Cast<OracleError>().Where(error => error.Number != ErrorsInArray).GroupBy(error => error.ArrayBindIndex).ToDictionary(group => group.Key, _ => problem);

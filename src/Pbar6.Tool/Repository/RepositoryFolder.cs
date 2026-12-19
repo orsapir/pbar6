@@ -5,9 +5,12 @@ namespace Pbar6.Tool.Repository;
 public sealed record RepositoryFolder(string Path)
 {
     private const string ScriptsFolderName = "scripts";
+    private const string AllScriptsFile = "all.proj";
     private const string MarkerFile = "Pbar6.slnx";
 
     public string ScriptsPath => System.IO.Path.Combine(Path, ScriptsFolderName);
+
+    public string AllScriptsProject => System.IO.Path.Combine(ScriptsPath, AllScriptsFile);
 
     public static RepositoryFolder Find(string start)
     {

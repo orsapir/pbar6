@@ -17,10 +17,12 @@ return await CommandHost.Run([.. choice.OtherWords], services =>
     services.AddSingleton(_ => RepositoryFolder.Find(Environment.CurrentDirectory));
     services.AddSingleton<ScriptCatalog>();
     services.AddSingleton<ProjectRunner>();
+    services.AddSingleton<ScriptFields>();
     services.AddSingleton<TableDescriber>();
     services.AddCommand<ListCommand>();
     services.AddCommand<NewCommand>();
     services.AddCommand<CheckCommand>();
+    services.AddCommand<FieldsCommand>();
     services.AddCommand<SourcesCommand>();
     services.AddCommand<SettingsCommand>();
     services.AddCommand<IndexesCommand>();

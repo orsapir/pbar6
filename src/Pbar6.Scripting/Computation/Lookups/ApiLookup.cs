@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization.Metadata;
+using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Scripting.Apis;
 
@@ -7,9 +9,11 @@ public sealed class ApiLookup(ApiClient client, string path, Type answerType) : 
 {
     private const int CheapSample = 20;
 
-    private static readonly JsonSerializerOptions AnswerFormat = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions AnswerFormat = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
     public int MostSampleRecords => CheapSample;
+
+    public DataUse Use => new($"{client.Name}{path}", FieldUsage.Reads, AnswerFormat.ListFields(answerType), null);
 
     public string DescribeMissing(string? key) => $"there is no question for the API {client.Name}";
 

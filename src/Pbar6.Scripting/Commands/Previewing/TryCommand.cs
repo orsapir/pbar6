@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
 using Pbar6.Core.Records.Reading;
@@ -11,7 +12,7 @@ using Pbar6.Scripting.Commands.Running;
 
 namespace Pbar6.Scripting.Commands.Previewing;
 
-public sealed class TryCommand(AssembledScript assembled, ExecutionSettings settings, RunFinder finder, TaskStorage storage, CommandArguments arguments, ICommandOutput output) : INamedCommand
+public sealed class TryCommand(AssembledScript assembled, FieldInspector fields, ExecutionSettings settings, RunFinder finder, TaskStorage storage, CommandArguments arguments, ICommandOutput output) : INamedCommand
 {
     private const int DefaultRecords = 5;
     private const int MostFailedRecords = 100;
@@ -22,6 +23,7 @@ public sealed class TryCommand(AssembledScript assembled, ExecutionSettings sett
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
+        await fields.EnsureUsable(cancellation);
         var records = await ReadRecords(cancellation);
         var wishes = (await assembled.Script.Computation.Compute(records, cancellation)).ToDictionary(wish => wish.Id);
         foreach (var record in records)

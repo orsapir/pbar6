@@ -1,3 +1,5 @@
+using Pbar6.Core.Databases.Fields;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Writing;
@@ -7,7 +9,7 @@ using Pbar6.Sql.Tables.Mapping;
 
 namespace Pbar6.Sql.Tables;
 
-public sealed class SqlRecordTarget(string name, SqlDatabase database, TableMapping mapping, IRecordSource tableReader) : ISourceBoundTarget
+public sealed class SqlRecordTarget(string name, SqlDatabase database, TableMapping mapping, IRecordSource tableReader) : ISourceBoundTarget, IInspectableFields
 {
     private readonly TableStatementBuilder statements = new(mapping, database.Dialect);
 
@@ -29,6 +31,9 @@ public sealed class SqlRecordTarget(string name, SqlDatabase database, TableMapp
         }
         return replies;
     }, cancellation);
+
+    public Task<IReadOnlyList<FieldConcern>> InspectFields(FieldUsage usage, IReadOnlyList<UsedField> fields, CancellationToken cancellation) =>
+        new TableFieldInspector(database, mapping.Table).InspectFields(usage, fields, cancellation);
 
     private WriteReply ToReply(RecordChange change, RowOutcome outcome)
     {

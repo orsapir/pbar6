@@ -33,8 +33,18 @@
       "dataSource": "search",
       "readAlias": "demo-read-orders",
       "idField": "orderId",
-      "namePattern": "demo-orders-{version}-{yyyy}-{mm}",
-      "renamedFields": {
+      "dateField": "createdAt",
+      "names": [
+        {
+          "pattern": "demo-orders-{version}-{yyyy}-{mm}",
+          "lastMonths": 3
+        },
+        {
+          "pattern": "demo-orders-{version}-{kind}-{yyyy}"
+        }
+      ],
+      "schemas": {
+        "v4": {},
         "v5": {
           "country": "geo.country",
           "kind": "channel"
@@ -45,8 +55,18 @@
       "dataSource": "search",
       "readAlias": "demo-archive-read-orders",
       "idField": "orderId",
-      "namePattern": "demo-archive-orders-{version}-{yyyy}-{mm}",
-      "renamedFields": {
+      "dateField": "createdAt",
+      "names": [
+        {
+          "pattern": "demo-archive-orders-{version}-{yyyy}-{mm}",
+          "lastMonths": 3
+        },
+        {
+          "pattern": "demo-archive-orders-{version}-{kind}-{yyyy}"
+        }
+      ],
+      "schemas": {
+        "v4": {},
         "v5": {
           "country": "geo.country",
           "kind": "channel"

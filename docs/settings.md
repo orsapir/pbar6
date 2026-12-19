@@ -53,6 +53,7 @@ After a change in the code of the settings, write the help for editors again:
 | `dataSources.NAME.load` | Runs should slow down when the Grafana panels of this database are high |
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |
 | `taskStorage` | The task tables should have a database of their own |
+| `indices.NAME.names`, `schemas` | Index names or schemas change. See [reindex.md](reindex.md) and [schema-changes.md](schema-changes.md) |
 | `isProduction` | This place is production: no simulations, and a small run comes first |
 | `logging.format` | `json` for a log system |
 

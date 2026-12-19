@@ -10,9 +10,17 @@ public sealed class ElasticsearchOrderIndex(HttpClient http, string prefix, stri
     private const string ConvertToNewSchema =
         "if (ctx._source.containsKey('country')) { ctx._source.geo = ['country': ctx._source.remove('country')]; } if (ctx._source.containsKey('kind')) { ctx._source.channel = ctx._source.remove('kind'); }";
 
-    private string Settings => $$"""
+    private string DescribeSettings(string index) => $$"""
         { "settings": { "number_of_shards": 1, "number_of_replicas": 0, "refresh_interval": "{{refreshInterval}}" },
-          "mappings": { "properties": { "createdAt": { "type": "date" }, "kind": { "type": "keyword" }, "channel": { "type": "keyword" }, "country": { "type": "keyword" }, "geo": { "properties": { "country": { "type": "keyword" } } }, "risk": { "type": "keyword" }, "note": { "type": "text" } } } }
+          "mappings": { "properties": { "createdAt": { "type": "date" }, {{(index.Contains($"-{NewSchema.Version}-") ? NewFields : OldFields)}}, "risk": { "type": "keyword" }, "note": { "type": "text" } } } }
+        """;
+
+    private const string OldFields = """
+        "kind": { "type": "keyword" }, "country": { "type": "keyword" }
+        """;
+
+    private const string NewFields = """
+        "channel": { "type": "keyword" }, "geo": { "properties": { "country": { "type": "keyword" } } }
         """;
 
     public string ReadAlias => $"{prefix}-read-orders";
@@ -27,13 +35,15 @@ public sealed class ElasticsearchOrderIndex(HttpClient http, string prefix, stri
 
     public string NameMonth(string version, int year, int month) => $"{prefix}-orders-{version}-{year}-{month:00}";
 
+    public string NameKind(string version, string kind, int year) => $"{prefix}-orders-{version}-{kind}-{year}";
+
     public async Task CreateIndex(string index)
     {
         await CreateIndexWithoutAlias(index);
         await Send(HttpMethod.Put, $"{index}/_alias/{ReadAlias}", "{}");
     }
 
-    public Task CreateIndexWithoutAlias(string index) => Send(HttpMethod.Put, index, Settings);
+    public Task CreateIndexWithoutAlias(string index) => Send(HttpMethod.Put, index, DescribeSettings(index));
 
     public async Task Fill(string index, IEnumerable<Order> orders)
     {
@@ -47,7 +57,9 @@ public sealed class ElasticsearchOrderIndex(HttpClient http, string prefix, stri
 
     public Task Put(string index, string id, JsonObject document) => Send(HttpMethod.Put, $"{index}/_doc/{id}", document.ToJsonString());
 
-    public Task Remove(string id) => Send(HttpMethod.Delete, $"{MainIndex}/_doc/{id}", null);
+    public Task Remove(string id) => RemoveFrom(MainIndex, id);
+
+    public Task RemoveFrom(string index, string id) => Send(HttpMethod.Delete, $"{index}/_doc/{id}", null);
 
     public Task Refresh() => Refresh(MainIndex);
 

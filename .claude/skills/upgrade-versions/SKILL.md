@@ -1,0 +1,22 @@
+---
+name: upgrade-versions
+description: Changes the version of a server or a library that pbar6 works with, such as Oracle, Elasticsearch, OpenSearch, the Oracle driver or .NET, or finds out if an old version works. Use it before a database upgrade, when `pbar6 sources` says that a version is not supported, or when someone asks which versions work.
+---
+
+# Change a version
+
+1. Run `pbar6 sources --on PLACE` for every place. Write down the versions that run today.
+2. Read `docs/versions.md`. It says what works and what was tested.
+3. Change only what is needed:
+   - **Oracle driver**: `OracleDriverVersion` in `Directory.Build.props`. For servers from 11.2 to 18c the driver must be `2.19.331`.
+   - **.NET**: `TargetFramework` in `Directory.Build.props`, `global.json`, `pbar6.cmd`, `pbar6.sh`, `.github/workflows/check.yml`, and `OutputFolder` in `src/Pbar6.Tool/Repository/ProjectRunner.cs`.
+   - **Elasticsearch**: usually nothing. What a server knows is decided in `src/Pbar6.Elasticsearch/Requests/ServerFeatures.cs`.
+4. Run all tests: `dotnet run --project tests/Pbar6.Tests`.
+5. Run the same tests on a real server of the new version. `README.md` says how, under Tests. Use a test server, never production.
+6. Run `pbar6 check --on load` and one script on load, from `rehearse` to `undo`.
+7. Write into `docs/versions.md` what you tested.
+
+Rules:
+- Ask before you download anything. The network is closed, so packages come from the in-house feed.
+- Say clearly what was not tested.
+- Never write "works" into `docs/versions.md` for a version that nobody tested.

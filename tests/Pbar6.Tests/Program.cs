@@ -5,11 +5,12 @@ using Pbar6.Tests.Running;
 using Pbar6.Tests.Suites.Damage;
 using Pbar6.Tests.Suites.Project;
 using Pbar6.Tests.Suites.Running;
+using Pbar6.Tests.Suites.Schemas;
 using Pbar6.Tests.Suites.Sources;
 
 IReadOnlyList<TestCase>[] suites =
 [
-    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, SpeedTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
+    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, IndexNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
     RehearsalTests.All, ReindexTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, CrashTests.All, KilledProcessTests.All, ArchitectureTests.All,
 ];
 using var loggers = LoggerFactory.Create(logging => logging.AddPbar6Logging(new LoggingSettings()));

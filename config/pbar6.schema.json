@@ -143,15 +143,41 @@
             "description": "True when the ID field is text and not a number",
             "type": "boolean"
           },
-          "namePattern": {
-            "description": "Pattern of the real names, such as orders-{version}-{yyyy}-{mm}. Only {version} differs between an index and the one that replaces it",
+          "names": {
+            "description": "How the real indices are named, newest documents first. Only {version} differs between an index and the one that replaces it",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pattern": {
+                  "description": "The name with {version}, {yyyy}, {mm}, {dd}, {quarter}, or any field of the document, such as orders-{version}-{country}-{yyyy}",
+                  "type": "string"
+                },
+                "lastMonths": {
+                  "description": "This name is for documents of the last months, and the current month counts as one. Without it, the name is for all other documents",
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)$"
+                }
+              },
+              "required": [
+                "pattern"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "dateField": {
+            "description": "The field with the time that decides in which index a new document belongs, such as createdAt. It is read as UTC",
             "type": [
               "string",
               "null"
             ]
           },
-          "renamedFields": {
-            "description": "For each schema version, the fields that have another name there. Scripts always use the old name",
+          "schemas": {
+            "description": "Every schema version, with the fields that have another name there. Scripts always use the first name. An index with a version that is not here is never read or written",
             "type": "object",
             "additionalProperties": {
               "type": "object",
@@ -161,7 +187,7 @@
             }
           },
           "writeBothDuringReindex": {
-            "description": "While a reindex runs, every change is also written to the next index. Needs a name pattern",
+            "description": "While a reindex runs, every change is also written to the next index. Needs names",
             "type": "boolean"
           },
           "refreshBeforeSearch": {
@@ -169,7 +195,7 @@
             "type": "boolean"
           },
           "indexForNewRecords": {
-            "description": "Index or alias for new records, when several indices are behind the read alias",
+            "description": "One index or alias for all new records, when their own fields do not decide it",
             "type": [
               "string",
               "null"

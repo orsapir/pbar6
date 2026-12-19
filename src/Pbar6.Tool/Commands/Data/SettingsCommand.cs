@@ -42,9 +42,10 @@ public sealed class SettingsCommand(RepositoryFolder repository, LoadedSettings 
 
     private static IEnumerable<(string Path, string Value)> FindValues(JsonNode? node, IReadOnlyList<string> names, string path)
     {
-        if (names.Count == 0) return node is null or JsonObject ? [] : [(path, node.ToJsonString())];
+        if (names.Count == 0) return node is null or JsonObject || node is JsonArray items && items.Any(item => item is JsonObject) ? [] : [(path, node.ToJsonString())];
+        if (node is JsonArray list) return names[0] != SettingsCatalog.AnyNumber ? [] : list.ToList().SelectMany((item, position) => FindValues(item, names.Skip(1).ToList(), $"{path}.{position + 1}"));
         if (node is not JsonObject fields) return [];
-        var chosen = names[0] == "NAME" ? fields.Select(field => field.Key) : fields.Select(field => field.Key).Where(name => string.Equals(name, names[0], StringComparison.OrdinalIgnoreCase));
+        var chosen = names[0] == SettingsCatalog.AnyName ? fields.Select(field => field.Key) : fields.Select(field => field.Key).Where(name => string.Equals(name, names[0], StringComparison.OrdinalIgnoreCase));
         return chosen.ToList().SelectMany(name => FindValues(fields[name], names.Skip(1).ToList(), path.Length == 0 ? name : $"{path}.{name}"));
     }
 }

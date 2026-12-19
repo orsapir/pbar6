@@ -1,10 +1,18 @@
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Core.Problems;
+using Pbar6.Elasticsearch.Naming;
 
 namespace Pbar6.Elasticsearch.Schemas;
 
-public sealed class IndexSchemas(IndexNamePattern? pattern, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> renamedFieldsByVersion)
+public sealed class IndexSchemas(IndexNaming naming, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> renamedFieldsByVersion)
 {
-    public static readonly IndexSchemas AllTheSame = new(null, new Dictionary<string, IReadOnlyDictionary<string, string>>());
+    public static readonly IndexSchemas AllTheSame = new(IndexNaming.Unknown, new Dictionary<string, IReadOnlyDictionary<string, string>>());
+
+    public bool Knows(string index) => renamedFieldsByVersion.Count == 0 || naming.FindVersion(index) is not { } version || renamedFieldsByVersion.ContainsKey(version);
+
+    public string? FindVersion(string index) => naming.FindVersion(index);
+
+    public string DescribeUnknownVersion(string index) =>
+        $"{index} has the schema version {naming.FindVersion(index)}, which is not in 'schemas' of the settings. Add it there with the fields that were renamed, or with {{}} when none was.";
 
     public JsonObject ToCommonNames(string index, JsonObject document)
     {
@@ -23,6 +31,11 @@ public sealed class IndexSchemas(IndexNamePattern? pattern, IReadOnlyDictionary<
 
     public string ToStoredName(string index, string commonName) => FindRenamedFields(index).GetValueOrDefault(commonName, commonName);
 
-    private IReadOnlyDictionary<string, string> FindRenamedFields(string index) =>
-        pattern?.FindVersion(index) is { } version && renamedFieldsByVersion.TryGetValue(version, out var renamedFields) ? renamedFields : new Dictionary<string, string>();
+    private IReadOnlyDictionary<string, string> FindRenamedFields(string index)
+    {
+        if (!Knows(index)) throw new UserDecisionNeededException(DescribeUnknownVersion(index));
+        return naming.FindVersion(index) is { } version ? renamedFieldsByVersion.GetValueOrDefault(version, NoRenamedFields) : NoRenamedFields;
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoRenamedFields = new Dictionary<string, string>();
 }

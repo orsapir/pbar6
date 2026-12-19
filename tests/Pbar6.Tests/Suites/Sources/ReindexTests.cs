@@ -5,12 +5,14 @@ using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
 using Pbar6.Elasticsearch.Documents;
+using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Reindexing;
 using Pbar6.TestData.Indices;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 using Pbar6.Tests.World.Disturbances;
+using Pbar6.Tests.World.Faults;
 using Pbar6.Tests.World.Helpers;
 
 namespace Pbar6.Tests.Suites.Sources;
@@ -35,6 +37,7 @@ public static class ReindexTests
         new("a write that meets the switch is done again in the new index", WriteDuringSwitchIsRepeated),
         new("a script works on an index whose new schema renamed fields, also when undone", RenamedFieldsAreFound),
         new("a run warns when a reindex is still running", RunningReindexIsReported),
+        new("a run still starts when the index is replaced while it opens", SwitchDuringOpeningIsHarmless),
     ];
 
     private static Task PatternAcceptsFittingNames()
@@ -48,7 +51,7 @@ public static class ReindexTests
 
     private static Task NewerVersionOfSamePeriodReplaces()
     {
-        var pattern = new IndexNamePattern("orders-{version}-{yyyy}-{mm}");
+        var pattern = new IndexNaming([new IndexNameRule(new IndexNamePattern("orders-{version}-{yyyy}-{mm}"))]);
         Expect.That(pattern.IsNewerVersion("orders-v10-2026-12", "orders-v9-2026-12"), "v10 to be newer than v9");
         Expect.That(!pattern.IsNewerVersion("orders-v3-2026-12", "orders-v4-2026-12"), "a leftover of an older version not to replace anything");
         Expect.That(!pattern.IsNewerVersion("orders-v5-2026-12", "orders-v4-2026-11"), "another month not to be replaced");
@@ -173,6 +176,13 @@ public static class ReindexTests
     }
 
     private static Task SwitchToNewIndex(TestWorld world) => new ReindexJob(world.Index).Run(world.Index.MainIndex, world.Index.NextIndex, () => Task.CompletedTask);
+
+    private static async Task SwitchDuringOpeningIsHarmless()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var script = world.CreateScript(TestWorld.FillCountry());
+        Expect.Equal(RunState.Passed, (await world.RunToEnd(script with { Targets = [new FailsFirstRead(script.Targets[0]), script.Targets[1]] })).State, "state");
+    }
 
     private static async Task RenamedFieldsAreFound()
     {

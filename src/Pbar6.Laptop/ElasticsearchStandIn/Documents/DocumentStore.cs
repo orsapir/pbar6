@@ -7,6 +7,7 @@ public sealed class DocumentStore
     private readonly Lock synchronization = new();
     private readonly SortedDictionary<string, Dictionary<string, StandInDocument>> indices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> indicesByAlias = [];
+    private readonly Dictionary<string, StandInMapping> mappings = [];
     private long lastSequenceNumber;
 
     public void CreateIndex(string index, string? alias)
@@ -39,6 +40,7 @@ public sealed class DocumentStore
         lock (synchronization)
         {
             indices.Remove(index);
+            mappings.Remove(index);
             foreach (var members in indicesByAlias.Values) members.Remove(index);
         }
     }
@@ -54,6 +56,16 @@ public sealed class DocumentStore
             return indices.Keys
                 .Where(index => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(wildcard, index))
                 .ToDictionary(index => index, index => (IReadOnlyList<string>)indicesByAlias.Where(alias => alias.Value.Contains(index)).Select(alias => alias.Key).ToList());
+    }
+
+    public JsonObject DescribeMapping(string index)
+    {
+        lock (synchronization) return FindMapping(index).Describe();
+    }
+
+    public void DeclareMapping(string index, JsonObject declared)
+    {
+        lock (synchronization) FindMapping(index).Declare(declared);
     }
 
     public StandInDocument? Find(string index, string id)
@@ -104,5 +116,15 @@ public sealed class DocumentStore
 
     private static bool Matches(StandInDocument current, long? expectedSequenceNumber) => expectedSequenceNumber is null || current.SequenceNumber == expectedSequenceNumber;
 
-    private void Store(string index, string id, JsonObject source) => indices[index][id] = new StandInDocument((JsonObject)source.DeepClone(), ++lastSequenceNumber);
+    private void Store(string index, string id, JsonObject source)
+    {
+        indices[index][id] = new StandInDocument((JsonObject)source.DeepClone(), ++lastSequenceNumber);
+        FindMapping(index).Learn(source);
+    }
+
+    private StandInMapping FindMapping(string index)
+    {
+        if (!mappings.TryGetValue(index, out var mapping)) mappings[index] = mapping = new StandInMapping();
+        return mapping;
+    }
 }

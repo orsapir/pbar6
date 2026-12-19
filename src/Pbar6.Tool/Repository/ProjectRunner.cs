@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Pbar6.Core.Problems;
 
 namespace Pbar6.Tool.Repository;
@@ -12,18 +13,50 @@ public sealed class ProjectRunner(RepositoryFolder repository)
     public async Task<int> Run(string projectPath, IEnumerable<string> arguments)
     {
         await Build(projectPath);
-        var copy = Directory.CreateTempSubdirectory("pbar6-");
-        try
+        return await RunCopy(projectPath, arguments, async start =>
         {
-            CopyFolder(new DirectoryInfo(Path.Combine(Path.GetDirectoryName(projectPath)!, OutputFolder)), copy);
-            using var process = Process.Start(DescribeDotnet([Path.Combine(copy.FullName, Path.GetFileNameWithoutExtension(projectPath) + ".dll"), .. arguments]))!;
+            using var process = Process.Start(start)!;
             await process.WaitForExitAsync();
             return process.ExitCode;
-        }
-        finally
+        });
+    }
+
+    public Task<string> ReadAnswerFile(string builtProjectPath, Func<string, IEnumerable<string>> describeArguments)
+    {
+        var answerFile = Path.GetTempFileName();
+        return RunCopy(builtProjectPath, describeArguments(answerFile), async start =>
         {
-            copy.Delete(true);
+            (start.RedirectStandardOutput, start.RedirectStandardError, start.StandardErrorEncoding) = (true, true, Encoding.UTF8);
+            using var process = Process.Start(start)!;
+            var problems = process.StandardError.ReadToEndAsync();
+            await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            var answer = await File.ReadAllTextAsync(answerFile);
+            File.Delete(answerFile);
+            return answer.Length > 0 ? answer : throw new UserDecisionNeededException((await problems).Trim());
+        });
+    }
+
+    private async Task<T> RunCopy<T>(string projectPath, IEnumerable<string> arguments, Func<ProcessStartInfo, Task<T>> work)
+    {
+        await using var copy = new TemporaryCopy(Path.Combine(Path.GetDirectoryName(projectPath)!, OutputFolder));
+        return await work(DescribeDotnet([Path.Combine(copy.Path, Path.GetFileNameWithoutExtension(projectPath) + ".dll"), .. arguments]));
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> FindBuildProblems(IReadOnlyList<ScriptFolder> scripts)
+    {
+        var problems = new Dictionary<string, string>();
+        try
+        {
+            await Build(repository.AllScriptsProject);
         }
+        catch (UserDecisionNeededException)
+        {
+            foreach (var script in scripts)
+                try { await Build(script.ProjectPath); }
+                catch (UserDecisionNeededException problem) { problems[script.Name] = problem.Message; }
+        }
+        return problems;
     }
 
     public async Task Build(string projectPath)
@@ -38,10 +71,4 @@ public sealed class ProjectRunner(RepositoryFolder repository)
 
     private ProcessStartInfo DescribeDotnet(IReadOnlyCollection<string> arguments) =>
         new(Environment.GetEnvironmentVariable(HostPathVariable) ?? "dotnet", arguments) { WorkingDirectory = repository.Path };
-
-    private static void CopyFolder(DirectoryInfo from, DirectoryInfo to)
-    {
-        foreach (var file in from.GetFiles()) file.CopyTo(Path.Combine(to.FullName, file.Name));
-        foreach (var folder in from.GetDirectories()) CopyFolder(folder, to.CreateSubdirectory(folder.Name));
-    }
 }

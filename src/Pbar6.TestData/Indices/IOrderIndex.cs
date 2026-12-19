@@ -16,6 +16,8 @@ public interface IOrderIndex
 
     string NameMonth(string version, int year, int month);
 
+    string NameKind(string version, string kind, int year);
+
     Task CreateIndex(string index);
 
     Task CreateIndexWithoutAlias(string index);
@@ -25,6 +27,8 @@ public interface IOrderIndex
     Task Put(string index, string id, JsonObject document);
 
     Task Remove(string id);
+
+    Task RemoveFrom(string index, string id);
 
     Task Refresh();
 

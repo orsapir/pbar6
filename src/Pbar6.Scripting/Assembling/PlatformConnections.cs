@@ -1,5 +1,6 @@
 using Pbar6.Elasticsearch.Indices;
-using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Indices.Places;
+using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
@@ -21,9 +22,20 @@ public sealed class PlatformConnections(PlatformSettings settings, SourceNames n
     {
         var index = FindIndex(name);
         var client = Connect<ElasticsearchClient>(index.DataSource);
-        var pattern = index.NamePattern is null ? null : new IndexNamePattern(index.NamePattern);
-        var schemas = new IndexSchemas(pattern, index.RenamedFields);
-        IWriteFollower follower = index.WriteBothDuringReindex && pattern is not null ? new NextIndexFollower(new CurrentDocumentCopier(client, schemas)) : new NoFollower();
-        return new ElasticsearchIndex(client, index.ReadAlias, new IndexFamilyReader(client, index.ReadAlias, pattern, index.IndexForNewRecords), schemas, follower);
+        var naming = index.DescribeNaming();
+        var schemas = new IndexSchemas(naming, index.Schemas);
+        IWriteFollower follower = index.WriteBothDuringReindex && naming.IsKnown ? new NextIndexFollower(new CurrentDocumentCopier(client, schemas), schemas) : new NoFollower();
+        return new ElasticsearchIndex(client, index.ReadAlias, new IndexFamilyReader(client, index.ReadAlias, naming), schemas, follower, ConnectPlaces(name, index, naming, client));
     }
+
+    public DocumentHomeFinder? ConnectHomes(string name)
+    {
+        var index = FindIndex(name);
+        return index.DecidesPlaceByDocument ? new DocumentHomeFinder(index.DescribeNaming(), index.DateField, TimeProvider.System) : null;
+    }
+
+    private IPlaceFinder ConnectPlaces(string name, IndexSettings index, IndexNaming naming, ElasticsearchClient client) =>
+        index.IndexForNewRecords is null && ConnectHomes(name) is { } homes
+            ? new PlaceByDocument(naming, homes, index.ReadAlias)
+            : new SamePlaceForAll(client, index.ReadAlias, index.IndexForNewRecords);
 }

@@ -40,6 +40,7 @@ public static class ScriptServices
         services.AddSingleton<WorkerStopper>();
         services.AddSingleton<ReportPrinter>();
         services.AddSingleton<RehearsalPrinter>();
+        services.AddCommand<FieldsCommand>();
         services.AddCommand<TryCommand>();
         services.AddCommand<RehearseCommand>();
         services.AddCommand<RunCommand>();

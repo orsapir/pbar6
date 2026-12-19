@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
+using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Formats;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
@@ -10,7 +12,7 @@ using Pbar6.Core.Storage;
 
 namespace Pbar6.Core.Execution;
 
-public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, ExecutionSettings settings, ILogger<RunOpener> logger)
+public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, FieldInspector fields, RetryPolicy retry, ExecutionSettings settings, ILogger<RunOpener> logger)
 {
     private readonly ReflowScript script = assembled.Script;
 
@@ -26,11 +28,12 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Ex
             if (request.Name is not null) return run;
             if (run.State is RunState.NeedsDecision or RunState.Stopped && !request.StartNew) throw UnfinishedRun(run);
         }
-        return await StartNewRun(request, cancellation);
+        return await retry.Run(() => StartNewRun(request, cancellation), cancellation);
     }
 
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
+        await fields.EnsureUsable(cancellation);
         var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(records, cancellation) : KeyRange.Everything;
         var plan = await script.Source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
         if (plan.RecordCount == 0) throw new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.");

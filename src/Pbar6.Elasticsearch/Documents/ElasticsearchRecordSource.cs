@@ -8,7 +8,7 @@ using Pbar6.Elasticsearch.Schemas;
 
 namespace Pbar6.Elasticsearch.Documents;
 
-public sealed class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false) : IRecordSource
+public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false) : IRecordSource
 {
     private const int MostDocumentsPerSearch = 10_000;
 

@@ -67,7 +67,7 @@ public sealed class SecondPassStep(
     }
 
     private static IEnumerable<AttentionItem> Describe(IEnumerable<SourceRecord> suspicious, IReadOnlyList<Difference> differences) =>
-        suspicious.Select(record => new AttentionItem(record.Id, $"the second pass found a difference. {differences.First(difference => difference.RecordId == record.Id)}"));
+        suspicious.Select(record => new AttentionItem(record.Id, $"the second pass found a difference. {differences.First(difference => difference.RecordId == record.Id)}", KeepsEarlierReason: true));
 
     private static StepProgress ToProgress(RecordBatch batch, long written, IReadOnlyList<AttentionItem> attention) => new(
         batch.Ids[^1],

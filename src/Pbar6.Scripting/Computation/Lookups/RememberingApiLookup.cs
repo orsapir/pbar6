@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Scripting.Apis;
 
@@ -8,6 +9,8 @@ namespace Pbar6.Scripting.Computation.Lookups;
 public sealed class RememberingApiLookup(ApiLookup api, string apiName, long runId, IAnswerMemory memory) : IRowLookup
 {
     public int MostSampleRecords => api.MostSampleRecords;
+
+    public DataUse Use => api.Use;
 
     public string DescribeMissing(string? key) => api.DescribeMissing(key);
 
