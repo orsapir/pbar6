@@ -66,7 +66,7 @@ A command is one class and one line that registers it.
    | `--json` | `arguments.Has("json")` |
    | `--on PLACE` | Nothing. It works by itself |
 
-6. **Write a test** in `tests/Pbar6.Tests/Suites/Project/CommandTests.cs`. Copy `ListShowsScripts`: it creates the command with `RecordedOutput` and looks at the lines. Add it to the list `All`. Run only these tests:
+6. **Write a test** in `tests/Pbar6.Tests/Suites/Commands/CommandTests.cs`. Copy `ListShowsScripts`: it creates the command with `RecordedOutput` and looks at the lines. Add it to the list `All`. Run only these tests:
 
    ```powershell
    dotnet run --project tests/Pbar6.Tests -- "command"

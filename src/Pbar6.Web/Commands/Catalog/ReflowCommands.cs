@@ -18,6 +18,7 @@ public static class ReflowCommands
         new("simulate", "Simulate", "Plays crashes, live changes and odd values on a copy in memory. Not possible in production.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "300" }, CommonInputs.OtherSources]),
         new("run", "Run", "Starts a run, or helps the one that is active.", CommandEffect.YourData,
         [
+            new("full", "First try, rehearse and do a small run. Stop when one of them finds a problem", InputKind.Switch),
             new("first", "Only the first records", InputKind.Number) { Hint = "A small run, such as 1000. Production needs one before the whole run" },
             CommonInputs.From, CommonInputs.Until,
             new("name", "Name of the run", InputKind.Text) { IsRare = true, Hint = "Leave it empty for a name with the time" },

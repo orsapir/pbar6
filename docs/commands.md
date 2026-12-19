@@ -24,6 +24,25 @@ What a command can change:
 
 `forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
 
+### The whole way with one command
+
+```powershell
+.\pbar orders-details run --on load --full
+```
+
+It does four steps, and stops at the first one that finds a problem:
+
+1. `try`: shows 5 records before and after
+2. `rehearse`: computes about 2,000 records from everywhere, and stops when one of them fails
+3. `run --first 1000`: a small run with its second pass
+4. `run`: everything
+
+- **In production it stops after step 3.** A person looks at the result, and then starts `run`.
+- pbar6 can't know if a new value is what you *want*. When you don't know a script yet, do the steps one by one and look at the values.
+- `--first 5000` makes the small run larger. Dates count for all steps.
+- It refuses to begin while a run of this script is working.
+- Use it once, not in several pods. In OpenShift the worker pods help with steps 3 and 4 by themselves.
+
 ### Undo is off unless you ask for it
 
 `undo` needs the old value of every record, and saving them is expensive. Before each change, pbar6 writes one more row:
@@ -56,7 +75,7 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |

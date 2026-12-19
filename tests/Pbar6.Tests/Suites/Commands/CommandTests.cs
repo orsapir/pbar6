@@ -7,7 +7,7 @@ using Pbar6.Tests.World;
 using Pbar6.Tool.Commands.Scripts;
 using Pbar6.Tool.Repository;
 
-namespace Pbar6.Tests.Suites.Project;
+namespace Pbar6.Tests.Suites.Commands;
 
 public static partial class CommandTests
 {

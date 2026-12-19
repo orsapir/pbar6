@@ -20,7 +20,7 @@ using Pbar6.Tool.Repository;
 using Pbar6.Web.Schedules;
 using Pbar6.Web.Schedules.Storage;
 
-namespace Pbar6.Tests.Suites.Project;
+namespace Pbar6.Tests.Suites.Commands;
 
 public static class InitTests
 {
