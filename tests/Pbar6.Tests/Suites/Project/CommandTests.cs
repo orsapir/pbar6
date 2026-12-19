@@ -17,7 +17,7 @@ public static partial class CommandTests
     [
         new("every command has a short name and says what it does", CommandsExplainThemselves),
         new("every command is registered", CommandsAreRegistered),
-        new("every command is in the guides", CommandsAreInGuides),
+        new("the guide says of every command how it works and what it changes", CommandsAreInGuide),
         new("no command of the tool hides a script", CommandsHideNoScript),
         new("the command list shows every script with its owner", ListShowsScripts),
     ];
@@ -37,11 +37,11 @@ public static partial class CommandTests
         return Task.CompletedTask;
     }
 
-    private static Task CommandsAreInGuides()
+    private static Task CommandsAreInGuide()
     {
-        var guides = ReadAll(Path.Combine(Repository.Path, "docs"), "*.md") + File.ReadAllText(Path.Combine(Repository.Path, "README.md"));
-        var missing = FindCommands().Where(command => !Regex.IsMatch(guides, $@"[`\\](pbar ([A-Za-z-]+ )?)?{command.Name}\b")).Select(command => command.Name).ToList();
-        Expect.That(missing.Count == 0, $"a line in README.md or docs about {string.Join(", ", missing)}");
+        var explained = File.ReadLines(Path.Combine(Repository.Path, "docs", "commands.md")).Select(line => GuideLine().Match(line)).Where(match => match.Success).Select(match => match.Groups["name"].Value).ToList();
+        var missing = FindCommands().GroupBy(command => command.Name).Where(commands => explained.Count(name => name == commands.Key) < commands.Count()).Select(commands => commands.Key).ToList();
+        Expect.That(missing.Count == 0, $"a line in docs/commands.md that says how it works and what it changes for {string.Join(", ", missing)}");
         return Task.CompletedTask;
     }
 
@@ -74,4 +74,7 @@ public static partial class CommandTests
 
     [GeneratedRegex("^[a-z][a-z-]{0,11}$")]
     private static partial Regex ShortName();
+
+    [GeneratedRegex(@"^\| `(?<name>[a-z-]+)` \| [^|]+ \| [^|]*(nothing|files|own tables|YOUR DATA)[^|]* \|$")]
+    private static partial Regex GuideLine();
 }

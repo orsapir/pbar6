@@ -1,0 +1,86 @@
+# All commands
+
+`pbar` shows the commands of the tool, and `pbar SCRIPT` shows the commands of that script. `--on PLACE` chooses the place, such as `load` or `production`.
+
+What a command can change:
+
+| Word | Meaning |
+| --- | --- |
+| nothing | It only reads |
+| own tables | The tables of pbar6, which start with `PBAR6_`. Your data stays as it is |
+| files | Files on your computer |
+| **YOUR DATA** | Your tables, indices or topics |
+
+## The commands that change your data
+
+| Command | What it changes | Can it be undone? |
+| --- | --- | --- |
+| `pbar SCRIPT run` | Writes the fields of the script, or adds records | Yes, with `undo`. Not for Kafka |
+| `pbar SCRIPT retry` | The same, for the open records | Yes, with `undo`. Not for Kafka |
+| `pbar SCRIPT update` | The same, with the new version of the script | Yes, with `undo`. Not for Kafka |
+| `pbar SCRIPT undo` | Puts the old values back, and removes records that the run added | No, but you can run again |
+| `pbar compare OLD NEW` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
+
+`forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
+
+## A script that fills or repairs data
+
+| Command | How it works | Changes |
+| --- | --- | --- |
+| `fields` | Compares every field in the script with the real tables and indices. `--list` asks no database | nothing |
+| `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
+| `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
+| `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
+| `run` | Splits the work into parts that all pods share. For each record it saves the old values, writes, and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first | **YOUR DATA**, own tables |
+| `status` | Reads the progress and the open records of the newest run | nothing |
+| `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |
+| `accept` | Marks the open records as accepted. Needs `--by` and `--reason` | own tables |
+| `update` | Stops all pods, gives the run your new version of the script, and goes on | **YOUR DATA**, own tables |
+| `undo` | Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
+| `forget` | Deletes the saved old values of one run. Needs `--name` | own tables |
+
+- `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.
+- `RefreshFirst()` in a script refreshes the index, also in `try` and `rehearse`.
+- The first command that looks for a run creates the own tables when they are missing.
+
+## A check
+
+| Command | How it works | Changes |
+| --- | --- | --- |
+| `fields` | The same as above | nothing |
+| `check` | Compares all data sources once, and puts equal differences into one group | own tables |
+| `watch` | Does that every 5 minutes. `--minutes` changes it | own tables |
+| `diffs` | Shows the saved groups. `--json` is for programs | nothing |
+| `trace` | Reads one record from every data source and shows them together. Needs `--id` | nothing |
+| `propose` | Saves a verdict for a group: harmless, bad or unsure. Claude Code can do this | own tables |
+| `approve` | Turns the verdict into a rule. Only a person does this | own tables |
+
+A check never changes the data that it compares.
+
+## A store of Kafka messages
+
+| Command | How it works | Changes |
+| --- | --- | --- |
+| `fields` | The same as above | nothing |
+| `capture` | Copies new messages into its table, and saves its position together with them. Deletes messages from the table that are older than `keepDays`. Never changes the topic | own tables, and the table in `store` |
+| `status` | Counts the messages that are stored, waiting or lost | nothing |
+
+## The tool
+
+| Command | How it works | Changes |
+| --- | --- | --- |
+| `list` | Reads the `script.json` of every script | nothing |
+| `new` | Reads the columns of the real tables and writes the first version of a script | files |
+| `check` | Reads the settings of every place and builds every script. With `--on PLACE`, it also compares them with the real tables and indices | nothing |
+| `fields` | Asks every script for its fields and searches for the one you named | nothing |
+| `sources` | Connects to every data source and asks for its version | nothing |
+| `settings` | Shows every setting, what it does and its value. Only `--schema` writes the help file for editors | nothing |
+| `indexes` | Finds the real indices behind a name, and looks at 100 documents of each | nothing |
+| `compare` | Reads both indices completely, and copies every document that differs from OLD to NEW. Deletes documents from NEW that OLD does not have | **YOUR DATA** |
+| `panels` | Reads the panels and their newest values from Grafana | nothing |
+| `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
+
+Before `compare`:
+
+- Use it only before the switch to the new index. After the switch, new documents are only in NEW, and `compare` would delete them.
+- Look twice at the order: OLD first, then NEW.

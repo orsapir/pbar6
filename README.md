@@ -8,6 +8,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | --- | --- |
 | Try it on my laptop | [Start](#start) |
 | Write a script | [docs/scripts.md](docs/scripts.md) |
+| Know what each command does, and which ones change data | [docs/commands.md](docs/commands.md) |
 | Add a data source or change a setting | [docs/settings.md](docs/settings.md) |
 | Compare data sources all the time | [docs/checks.md](docs/checks.md) |
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |
@@ -47,7 +48,7 @@ Terminal 2 uses a script:
 | `pbar sources` | Connects to every data source and shows its version |
 | `pbar settings` | Explains every setting and shows its value |
 | `pbar indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
-| `pbar compare OLD NEW --index INDEX` | Makes a new index equal to the old one |
+| `pbar compare OLD NEW --index INDEX` | Makes a new index equal to the old one. Also deletes documents there |
 | `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar playground` | Starts databases with made-up data |
 

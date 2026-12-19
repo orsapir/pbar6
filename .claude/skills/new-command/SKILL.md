@@ -72,9 +72,9 @@ A command is one class and one line that registers it.
    dotnet run --project tests/Pbar6.Tests -- "command"
    ```
 
-   They also find a command that is not registered, has no explanation, or is missing in the guides.
+   They also find a command that is not registered, has no explanation, or is missing in `docs/commands.md`.
 7. **Try it.** Run `pbar` or `pbar SCRIPT`, and see the command in the list. Run it, run it without its word or option, and run it with a wrong one. Every answer must tell a person what to do next. When it needs databases, start `pbar playground` in another terminal first.
-8. **Explain it.** Add one line to the table of commands in the guide: `README.md` for the tool, `docs/scripts.md` for a reflow, `docs/checks.md` for a check, `docs/kafka.md` for a message store.
+8. **Explain it.** Add one line to the right table in `docs/commands.md`: how it works, and what it changes. When it changes the data of a database, also add it to the first table there.
 9. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`.
 
 Rules:
