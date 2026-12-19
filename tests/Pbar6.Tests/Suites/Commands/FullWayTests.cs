@@ -8,6 +8,7 @@ using Pbar6.Scripting.Commands.Output;
 using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Scripting.Commands.Running.Starting;
+using Pbar6.Scripting.Commands.Running.Watching;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Data;
 using Pbar6.Scripting.Flows;
@@ -78,7 +79,9 @@ public static class FullWayTests
         var provider = world.CreateServices(world.CreateScript(definition));
         var finder = Make<RunFinder>(arguments);
         var gate = Make<ProductionGate>(settings, arguments);
-        var worker = Make<RunWorker>(new ReportPrinter(output), output);
+        var progress = Make<ProgressLog>();
+        var watcher = Make<RunWatcher>(progress, new ReportPrinter(output), WatchingPace.Usual, output);
+        var worker = Make<RunWorker>(progress, watcher, arguments, new ReportPrinter(output), output);
         var starter = Make<RunStarter>(gate, worker, output);
         var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), arguments), starter, settings, output);
         return (await way.Go(request, CancellationToken.None), string.Join('\n', output.Lines));

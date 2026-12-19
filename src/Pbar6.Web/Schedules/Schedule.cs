@@ -1,3 +1,5 @@
+using Pbar6.Core.Records.Reading;
+
 namespace Pbar6.Web.Schedules;
 
 public sealed record Schedule(
@@ -6,6 +8,8 @@ public sealed record Schedule(
     string? LastRun, DateTimeOffset? LastEndedAt, ScheduleState? LastState, string? LastProblem)
 {
     public string ScriptName => Variant is null ? Script : $"{Script}@{Variant}";
+
+    public TimeWindow Window => LastHours is { } hours ? new TimeWindow(NextAt.AddHours(-hours), PlannedAt) : TimeWindow.Everything;
 
     public string RunName => $"{ScriptName}-{NextAt.UtcDateTime:yyyyMMdd-HHmmss}-s{Id}";
 

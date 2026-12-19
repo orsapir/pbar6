@@ -43,6 +43,36 @@ It does four steps, and stops at the first one that finds a problem:
 - It refuses to begin while a run of this script is working.
 - Use it once, not in several pods. In OpenShift the worker pods help with steps 3 and 4 by themselves.
 
+### Several runs of one script at the same time
+
+They work side by side when their dates don't overlap:
+
+```powershell
+.\pbar orders-details run --on load --from 2026-01-01 --until 2026-07-01
+```
+
+```powershell
+.\pbar orders-details run --on load --from 2026-07-01 --until 2027-01-01
+```
+
+- **Dates that overlap are refused.** Two runs never work on the same records. A run without dates overlaps with every other one.
+- The same dates again help the run that is active.
+- When several runs are active, `stop`, `continue`, `undo` and the others need `--name`. They show the names.
+- All runs of one script share `maxRecordsPerSecond`. So several runs are not faster than one. They are useful when one range is more urgent, or when a long run must not block a short one.
+
+### Start here and let OpenShift work
+
+```powershell
+.\pbar orders-details run --on load --remote
+```
+
+Your computer counts the records, opens the run and then only watches. The worker pods do the work. Close the window whenever you like, the run goes on.
+
+- **The image must have exactly the same code of this script.** So merge the script and deploy the image first. Other code is never mixed into a run.
+- If no pod starts within 2 minutes, it tells you why that can be. The run stays open.
+- `--remote` also works with `--full`, `continue`, `retry`, `update` and `undo`. `try` and `rehearse` always work on your computer.
+- Without `--remote`, your computer works too, and the pods help it.
+
 ### Undo is off unless you ask for it
 
 `undo` needs the old value of every record, and saving them is expensive. Before each change, pbar6 writes one more row:
@@ -75,8 +105,8 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command) | **YOUR DATA**, own tables |
-| `status` | Reads the progress and the open records of the newest run | nothing |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
+| `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
 | `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |

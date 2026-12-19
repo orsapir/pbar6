@@ -2,7 +2,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Core.Runs.Monitoring;
-using Pbar6.Core.Runs;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Hosting;
 using Pbar6.Web.Jobs.Running;
@@ -17,27 +16,32 @@ public sealed class RunHelper(PlaceCatalog places, RunReader runs, ScriptCatalog
 {
     private static readonly TimeSpan TimeBetweenLooks = TimeSpan.FromSeconds(5);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private readonly RunsInHand runsInHand = new(versions.Find);
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => settings.HelpsRuns
+        ? Task.WhenAll(HelpAgainAndAgain(onlyWithoutHelp: false, stoppingToken), HelpAgainAndAgain(onlyWithoutHelp: true, stoppingToken))
+        : Task.CompletedTask;
+
+    private async Task HelpAgainAndAgain(bool onlyWithoutHelp, CancellationToken stopping)
     {
-        if (!settings.HelpsRuns) return;
         try
         {
             while (true)
             {
-                foreach (var place in places.ReadAll().Where(place => place.Problem is null)) await HelpSafely(place.Name, stoppingToken);
-                await Task.Delay(TimeBetweenLooks, stoppingToken);
+                foreach (var place in places.ReadAll().Where(place => place.Problem is null)) await HelpSafely(place.Name, onlyWithoutHelp, stopping);
+                await Task.Delay(TimeBetweenLooks, stopping);
             }
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
         }
     }
 
-    private async Task HelpSafely(string place, CancellationToken cancellation)
+    private async Task HelpSafely(string place, bool onlyWithoutHelp, CancellationToken cancellation)
     {
         try
         {
-            if (Choose(await runs.ReadNewest(place, cancellation)) is { } run) await Help(place, run, cancellation);
+            if (runsInHand.Take(place, await runs.ReadNewest(place, cancellation), onlyWithoutHelp) is { } run) await Help(place, run, cancellation);
         }
         catch (Exception problem) when (problem is not OperationCanceledException || !cancellation.IsCancellationRequested)
         {
@@ -45,15 +49,17 @@ public sealed class RunHelper(PlaceCatalog places, RunReader runs, ScriptCatalog
         }
     }
 
-    private RunView? Choose(IEnumerable<RunView> newest) => newest
-        .Where(run => run.State == RunState.Running && versions.Find(run.Script) == run.Version)
-        .OrderBy(run => run.LiveProcesses)
-        .FirstOrDefault();
-
     private async Task Help(string place, RunView run, CancellationToken cancellation)
     {
-        logger.LogInformation("Helping run {Run} on {Place}", run.Name, place);
-        var program = new JobProgram(scripts.Get(run.Script).ProjectPath, ["run", "--name", run.Name, .. RunningScript.Parse(run.ScriptName).Words], place) { LogFormat = LoggingSettings.JsonFormat };
-        await runner.Run(program, (text, isProblem) => ProgramLogLine.Read(text, isProblem).WriteTo(logger, run.Name), cancellation);
+        try
+        {
+            logger.LogInformation("Helping run {Run} on {Place}", run.Name, place);
+            var program = new JobProgram(scripts.Get(run.Script).ProjectPath, ["run", "--name", run.Name, .. RunningScript.Parse(run.ScriptName).Words], place) { LogFormat = LoggingSettings.JsonFormat };
+            await runner.Run(program, (text, isProblem) => ProgramLogLine.Read(text, isProblem).WriteTo(logger, run.Name), cancellation);
+        }
+        finally
+        {
+            runsInHand.Release(place, run);
+        }
     }
 }

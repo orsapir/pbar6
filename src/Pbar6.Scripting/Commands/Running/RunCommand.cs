@@ -10,7 +10,7 @@ public sealed class RunCommand(RunStarter starter, FullWay fullWay, RunFinder fi
 {
     public static string Name => "run";
 
-    public static string Description => "Starts a run, or helps with the active one. Options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --from and --until for dates, --keep-old-values to be able to undo it, which is expensive";
+    public static string Description => "Starts a run, or helps with the active one. Options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --remote to let the pods in OpenShift do the work, --from and --until for dates, --keep-old-values to be able to undo it, which is expensive";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

@@ -8,6 +8,8 @@ public sealed record TimeWindow(DateTimeOffset? From, DateTimeOffset? Until)
 
     public static TimeWindow FromMilliseconds(long? from, long? until) => new(ToTime(from), ToTime(until));
 
+    public bool Overlaps(TimeWindow other) => StartsBeforeEndOf(other) && other.StartsBeforeEndOf(this);
+
     public override string ToString() => (From, Until) switch
     {
         (null, null) => "all dates",
@@ -15,6 +17,8 @@ public sealed record TimeWindow(DateTimeOffset? From, DateTimeOffset? Until)
         (null, { } until) => $"before {Show(until)}",
         var (from, until) => $"from {Show(from!.Value)} until {Show(until!.Value)}",
     };
+
+    private bool StartsBeforeEndOf(TimeWindow other) => From is not { } from || other.Until is not { } until || from < until;
 
     private static DateTimeOffset? ToTime(long? milliseconds) => milliseconds is { } known ? DateTimeOffset.FromUnixTimeMilliseconds(known) : null;
 

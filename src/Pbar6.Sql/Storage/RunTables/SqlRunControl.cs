@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
@@ -66,16 +65,13 @@ public sealed class SqlRunControl(SqlDatabase database) : IRunControl
 
     private static async Task Resume(SqlSession session, long runId, RunPhase phase, string scriptVersion)
     {
-        try
-        {
-            await session.Execute(
-                $"update {RunRows.Table} set PHASE = :phase, RUN_STATE = :running, REASON = null, SCRIPT_VERSION = :script_version, ACTIVE_SCRIPT = SCRIPT_NAME where ID = :run_id",
-                ("phase", (int)phase), ("running", nameof(RunState.Running)), ("script_version", scriptVersion), ("run_id", runId));
-        }
-        catch (DbException problem) when (session.Dialect.IsUniqueViolation(problem))
-        {
-            throw new UserDecisionNeededException("Another run of this script is active. Wait until it has ended.");
-        }
+        var run = (await session.Read($"{RunRows.Select} where ID = :run_id", RunRows.Read, ("run_id", runId))).Single();
+        await ActiveRunRows.LetNobodyElseStart(session, run.ScriptName);
+        var others = (await ActiveRunRows.Read(session, run.ScriptName)).Where(other => other.Id != runId).ToList();
+        new ActiveRuns(others).EnsureFree(run.Window);
+        await session.Execute(
+            $"update {RunRows.Table} set PHASE = :phase, RUN_STATE = :running, REASON = null, SCRIPT_VERSION = :script_version, ACTIVE_SCRIPT = :active_script where ID = :run_id",
+            ("phase", (int)phase), ("running", nameof(RunState.Running)), ("script_version", scriptVersion), ("active_script", ActiveRunRows.KeyOf(run.ScriptName, run.Window)), ("run_id", runId));
     }
 
     private static Task<List<KeyRange>> ReadWorkRanges(SqlSession session, long runId) => session.Read(

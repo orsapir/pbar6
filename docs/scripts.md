@@ -107,6 +107,7 @@ The second pass of a run uses the same script. It proves that the data is what t
 | --- | --- |
 | `run --full` | `try`, `rehearse`, a small run and then everything. Stops at the first problem, and in production after the small run |
 | `run` | Starts a run. Started in several terminals or pods, they share the work |
+| `run --remote` | Opens the run here, and the worker pods in OpenShift do the work |
 | `status` | Shows the newest run |
 | `stop`, `continue` | Stops the run in all pods, and goes on later at the same place |
 | `retry` | Does the open records again |

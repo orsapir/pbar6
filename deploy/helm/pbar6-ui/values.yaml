@@ -29,7 +29,7 @@ workerResources:
     cpu: 500m
     memory: 512Mi
   limits:
-    memory: 2Gi
+    memory: 3Gi
 
 labels: {}
 

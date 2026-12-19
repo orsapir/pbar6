@@ -2,6 +2,7 @@ using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Rows;
+using Pbar6.Sql.Storage.RunTables;
 
 namespace Pbar6.Sql.Storage.WorkTables;
 
@@ -31,8 +32,13 @@ public sealed class SqlWorkerRegistry(SqlDatabase database) : IWorkerRegistry
         await new MemoryShelf(session, MemoryKind.Worker, runId: runId).Delete([worker]);
     }, cancellation);
 
-    public Task<int> CountSeenWithin(long runId, TimeSpan period, CancellationToken cancellation) => database.Query(async session =>
+    public Task<int> CountSeenWithin(long runId, TimeSpan period, CancellationToken cancellation) => Count("RUN_ID = :run_id", runId, period, cancellation);
+
+    public Task<int> CountSharingSpeed(long runId, TimeSpan period, CancellationToken cancellation) =>
+        Count($"RUN_ID in (select other.ID from {RunRows.Table} own join {RunRows.Table} other on other.SCRIPT_NAME = own.SCRIPT_NAME where own.ID = :run_id and other.ACTIVE_SCRIPT is not null)", runId, period, cancellation);
+
+    private Task<int> Count(string ofRuns, long runId, TimeSpan period, CancellationToken cancellation) => database.Query(async session =>
         (int)await session.ReadNumber(
-            $"select count(*) from {MemoryTable.Name} where RUN_ID = :run_id and KIND = :kind and NUMBER_VALUE > {session.Dialect.CurrentTimeInMilliseconds} - :period",
+            $"select count(*) from {MemoryTable.Name} where {ofRuns} and KIND = :kind and NUMBER_VALUE > {session.Dialect.CurrentTimeInMilliseconds} - :period",
             ("run_id", runId), ("kind", MemoryKind.Worker), ("period", (long)period.TotalMilliseconds)), cancellation);
 }

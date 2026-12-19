@@ -5,17 +5,20 @@ using Pbar6.Core.Execution;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Storage;
+using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Running.Watching;
 
 namespace Pbar6.Scripting.Commands.Running;
 
-public sealed class RunWorker(ReflowEngine engine, AssembledScript assembled, TaskStorage storage, ReportPrinter printer, ICommandOutput output, ILogger<RunWorker> logger)
+public sealed class RunWorker(ReflowEngine engine, AssembledScript assembled, TaskStorage storage, ReportPrinter printer, ProgressLog progress, RunWatcher watcher, CommandArguments arguments, ICommandOutput output, ILogger<RunWorker> logger)
 {
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(5);
 
     public async Task<int> WorkAndReport(long runId, CancellationToken cancellation)
     {
         var run = await storage.Runs.Get(runId, cancellation);
+        if (arguments.Has(RunWatcher.Option)) return await watcher.Watch(run, cancellation);
         var stopwatch = Stopwatch.StartNew();
         using var finished = new CancellationTokenSource();
         var showing = ShowProgress(run, finished.Token);
@@ -47,9 +50,7 @@ public sealed class RunWorker(ReflowEngine engine, AssembledScript assembled, Ta
             while (true)
             {
                 await Task.Delay(ProgressInterval, cancellation);
-                var report = await storage.Reports.Create(run.Id, cancellation);
-                var phase = report.Run.Phase;
-                logger.LogInformation("{Phase}: {Read:N0} of about {Records:N0} records, {OpenItems:N0} need a decision, {Processes} processes", phase, report.CountsOf(phase).Read, run.RecordCount, report.OpenItems, report.LiveProcesses);
+                progress.Write(await storage.Reports.Create(run.Id, cancellation));
             }
         }
         catch (OperationCanceledException)

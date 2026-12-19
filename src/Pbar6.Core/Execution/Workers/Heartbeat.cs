@@ -34,7 +34,7 @@ public sealed class Heartbeat(
         var startedAt = leases.Now;
         var heldChunks = leases.HeldChunks;
         leases.Refresh(heldChunks, await workers.RenewLeases(run.Id, identity.Name, heldChunks, settings.Lease, cancellation), startedAt);
-        speedLimiter.ShareWith(await workers.CountSeenWithin(run.Id, settings.Lease, cancellation));
+        speedLimiter.ShareWith(await workers.CountSharingSpeed(run.Id, settings.Lease, cancellation));
         if (!(await runs.Get(run.Id, cancellation)).AcceptsWorkFrom(run.ScriptVersion)) signal.RequestStop();
     }
 }

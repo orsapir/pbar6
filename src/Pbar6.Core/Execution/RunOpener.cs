@@ -23,7 +23,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     public async Task<RunInfo> OpenOrJoin(RunRequest request, CancellationToken cancellation)
     {
         await storage.Schema.EnsureReady(cancellation);
-        var run = request.Name is null ? await storage.Runs.FindNewest(script.Name, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
+        var run = request.Name is null ? await FindToHelpOrFinish(request, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
         if (run is not null)
         {
             if (run.IsActive) return EnsureSameVersion(EnsureSameWishes(run, request));
@@ -32,6 +32,9 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         }
         return await retry.Run(() => StartNewRun(request, cancellation), cancellation);
     }
+
+    private async Task<RunInfo?> FindToHelpOrFinish(RunRequest request, CancellationToken cancellation) =>
+        new ActiveRuns(await storage.Runs.FindActive(script.Name, cancellation)).FindToHelp(request.Window) ?? await storage.Runs.FindNewest(script.Name, request.Window, cancellation);
 
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
@@ -46,7 +49,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         var formats = await LearnFormatsFromSamples(source, plan, cancellation);
         var runName = request.Name ?? $"{script.Name}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
         logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks, {Dates}. {Undo}", runName, plan.RecordCount, plan.Ranges.Count, request.Window, request.KeepOldValues ? "Old values are kept, so it can be undone" : "No old values are kept, so it can't be undone");
-        return await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan, request.KeepOldValues), cancellation);
+        return EnsureSameVersion(await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan, request.KeepOldValues), cancellation));
     }
 
     private async Task<KeyRange> FindScopeOfFirst(IRecordSource source, int records, CancellationToken cancellation)

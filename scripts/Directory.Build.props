@@ -21,6 +21,7 @@
     <Using Include="Pbar6.Kafka.Storing" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)/**/*.cs" Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" LogicalName="source/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
     <Content Include="script.json" Link="$(MSBuildProjectName).script.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

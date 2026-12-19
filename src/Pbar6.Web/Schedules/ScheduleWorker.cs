@@ -1,3 +1,4 @@
+using Pbar6.Core.Records.Reading;
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Core.Runs;
@@ -26,17 +27,17 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
         var now = await store.ReadTime(cancellation);
         foreach (var schedule in schedules.Where(schedule => schedule.IsActive && schedule.TryAt <= now && schedule.IsFreeAt(now)).OrderBy(schedule => schedule.TryAt))
         {
-            if (library.ReadAll().All(script => script.Name != schedule.Script) || await IsStillWorking(place, schedule, cancellation)) continue;
+            if (library.ReadAll().All(script => script.Name != schedule.Script)) continue;
             var planned = schedule with { PlannedAt = schedule.PlannedAt ?? schedule.Rhythm.FindNewest(schedule.NextAt, now) };
-            if (!await store.TryClaim(planned, planned.PlannedAt!.Value, Lease, cancellation)) continue;
+            if (await MustWait(place, planned, cancellation) || !await store.TryClaim(planned, planned.PlannedAt!.Value, Lease, cancellation)) continue;
             await Work(store, place, planned, cancellation);
             return true;
         }
         return false;
     }
 
-    private async Task<bool> IsStillWorking(string place, Schedule schedule, CancellationToken cancellation) =>
-        (await runs.ReadNewest(place, cancellation)).Any(run => run.ScriptName == schedule.ScriptName && run.Name != schedule.RunName && (run.State is RunState.Running or RunState.ChangingVersion));
+    private async Task<bool> MustWait(string place, Schedule schedule, CancellationToken cancellation) =>
+        (await runs.ReadNewest(place, cancellation)).Any(run => run.ScriptName == schedule.ScriptName && run.Name != schedule.RunName && (run.State is RunState.Running or RunState.ChangingVersion) && new TimeWindow(run.From, run.Until).Overlaps(schedule.Window));
 
     private async Task Work(ScheduleStore store, string place, Schedule schedule, CancellationToken cancellation)
     {
@@ -103,8 +104,8 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
         };
     }
 
-    private static IEnumerable<string> DescribeDates(Schedule schedule) => schedule.LastHours is { } hours
-        ? ["--from", $"{schedule.NextAt.AddHours(-hours).ToUnixTimeMilliseconds()}", "--until", $"{schedule.PlannedAt!.Value.ToUnixTimeMilliseconds()}"]
+    private static IEnumerable<string> DescribeDates(Schedule schedule) => schedule.Window is { From: { } from, Until: { } until }
+        ? ["--from", $"{from.ToUnixTimeMilliseconds()}", "--until", $"{until.ToUnixTimeMilliseconds()}"]
         : [];
 
     private static ScheduleState ToState(int exitCode) => exitCode switch

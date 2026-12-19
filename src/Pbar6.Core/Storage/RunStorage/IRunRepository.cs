@@ -9,6 +9,10 @@ public interface IRunRepository
 
     Task<RunInfo?> FindNewest(string scriptName, CancellationToken cancellation);
 
+    Task<RunInfo?> FindNewest(string scriptName, TimeWindow overlapping, CancellationToken cancellation);
+
+    Task<IReadOnlyList<RunInfo>> FindActive(string scriptName, CancellationToken cancellation);
+
     Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation);
 
     Task<RunInfo> Get(long runId, CancellationToken cancellation);

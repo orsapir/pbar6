@@ -8,7 +8,7 @@ namespace Pbar6.Web.Jobs.Running;
 public static class ProcessWatcher
 {
     private const string MemoryShareVariable = "DOTNET_GCHeapHardLimitPercent";
-    private const string ShareOfEachJob = "1E";
+    private const string ShareOfEachJob = "16";
 
     public static async Task<int> Watch(ProcessStartInfo start, string place, string logFormat, Action<string, bool> show, CancellationToken stopping)
     {

@@ -10,6 +10,7 @@ using Pbar6.Scripting.Commands.Output;
 using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Scripting.Commands.Running.Starting;
+using Pbar6.Scripting.Commands.Running.Watching;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Connecting;
 using Pbar6.Scripting.DataSources;
@@ -42,6 +43,9 @@ public static class ScriptServices
         services.AddSingleton<ProductionGate>();
         services.AddSingleton<RunWorker>();
         services.AddSingleton<RunStarter>();
+        services.AddSingleton<RunWatcher>();
+        services.AddSingleton<ProgressLog>();
+        services.AddSingleton(WatchingPace.Usual);
         services.AddSingleton<FullWay>();
         services.AddSingleton<WorkerStopper>();
         services.AddSingleton<ReportPrinter>();

@@ -8,11 +8,11 @@ public sealed class StatusCommand(RunFinder finder, TaskStorage storage, ReportP
 {
     public static string Name => "status";
 
-    public static string Description => "Shows the newest run. Options: --name";
+    public static string Description => "Shows the newest run and all active ones. Options: --name";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        printer.Print(await storage.Reports.Create((await finder.Find(cancellation)).Id, cancellation));
+        foreach (var run in await finder.FindAll(cancellation)) printer.Print(await storage.Reports.Create(run.Id, cancellation));
         return ExitCode.Success;
     }
 }

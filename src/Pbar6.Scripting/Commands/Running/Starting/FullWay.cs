@@ -43,8 +43,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
     {
         if (request is { KeepOldValues: true, CostIsAccepted: false }) throw new UserDecisionNeededException($"See the cost first with 'run --{OldValueCost.KeepOption}'. Then add '--{OldValueCost.AcceptOption}' here.");
         await storage.Schema.EnsureReady(cancellation);
-        if (await storage.Runs.FindNewest(assembled.Script.Name, cancellation) is { IsActive: true } active)
-            throw new UserDecisionNeededException($"Run {active.Name} is still working. Help it with 'run', or wait until it has ended. '--full' begins from the start.");
+        new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).EnsureFree(request.Window);
     }
 
     private Task<int> Do(string title, ICommand command, CancellationToken cancellation)

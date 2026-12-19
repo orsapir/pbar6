@@ -36,8 +36,8 @@ The window of `try`, `rehearse` and `run` has "From" and "Until", as a date in y
 A schedule belongs to one place. It says which script, how often, and which records: all, or the last hours or days.
 
 - The worker pods start it. Exactly one of them does, and another takes over when it dies.
-- Each worker can start two schedules while it also helps a run. With more long schedules than that, add workers.
-- If the last run of the script is still working, the next one waits for it.
+- Each worker can start two schedules while it also helps runs. With more long schedules than that, add workers.
+- If another run of the script is still working on some of the same dates, the next one waits for it.
 - After a break, one run covers everything that was missed. So there is no gap in the dates.
 - When a start fails, for example because the database is away, it is tried again after 10 minutes with the same dates. The page shows the reason.
 - No records in the dates is not a failure.
@@ -55,8 +55,9 @@ Besides scripts that change data, checks can compare again and again, and messag
 
 - It needs no extra rights in the cluster. The pods find the work in the task tables.
 - When the pod of the pages restarts, the workers finish the run.
-- A worker only helps a run with the same version of the script. Runs of other images stay alone.
-- Runs that were started with `helm` or on a computer show up too.
+- A worker only helps a run with exactly the same code of the script. Runs of other code stay alone.
+- A worker helps one run, and a second one when nobody else works on that. So more workers let more runs go on at the same time.
+- Runs that were started with `helm` or on a computer show up too, and the workers help them. With `run --remote`, a computer only starts the run.
 
 ## Deploy it
 

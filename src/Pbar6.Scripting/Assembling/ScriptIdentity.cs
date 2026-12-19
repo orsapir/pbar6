@@ -10,6 +10,6 @@ public sealed record ScriptIdentity(string Name, string Version)
     {
         var program = Assembly.GetEntryAssembly()!;
         var name = program.GetName().Name!;
-        return new ScriptIdentity(variant is null ? name : $"{name}{VariantSeparator}{variant}", program.ManifestModule.ModuleVersionId.ToString("N"));
+        return new ScriptIdentity(variant is null ? name : $"{name}{VariantSeparator}{variant}", SourceFingerprint.Read(program.Location));
     }
 }

@@ -1,6 +1,5 @@
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 using Pbar6.Core.Problems;
+using Pbar6.Scripting.Assembling;
 
 namespace Pbar6.Tool.Repository.Programs;
 
@@ -16,13 +15,7 @@ public sealed class PublishedPrograms(RepositoryFolder repository) : IProgramSou
 
     public Task<T> Use<T>(string projectPath, Func<string, Task<T>> work) => work(FindProgram(projectPath));
 
-    public string? FindVersion(string projectPath)
-    {
-        if (!File.Exists(FindProgram(projectPath))) return null;
-        using var program = new PEReader(File.OpenRead(FindProgram(projectPath)));
-        var metadata = program.GetMetadataReader();
-        return metadata.GetGuid(metadata.GetModuleDefinition().Mvid).ToString("N");
-    }
+    public string? FindVersion(string projectPath) => File.Exists(FindProgram(projectPath)) ? SourceFingerprint.Read(FindProgram(projectPath)) : null;
 
     private string FindProgram(string projectPath) => Path.Combine(FindFolder(repository), Path.GetFileNameWithoutExtension(projectPath) + ".dll");
 
