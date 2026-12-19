@@ -4,6 +4,8 @@ public interface IRunControl
 {
     Task AskWorkersToStop(long runId, CancellationToken cancellation);
 
+    Task<bool> Continue(long runId, string scriptVersion, CancellationToken cancellation);
+
     Task ChangeVersion(long runId, string scriptVersion, CancellationToken cancellation);
 
     Task StartUndo(long runId, string scriptVersion, CancellationToken cancellation);

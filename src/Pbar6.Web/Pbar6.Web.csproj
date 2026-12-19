@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pbar6.Tool\Pbar6.Tool.csproj" />
+    <ProjectReference Include="..\Pbar6.Hermetic\Pbar6.Hermetic.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <ContainerRepository>pbar6/ui</ContainerRepository>
+    <ScriptsFolder>$(MSBuildThisFileDirectory)../../scripts/</ScriptsFolder>
+    <ConfigFolder>$(MSBuildThisFileDirectory)../../config/</ConfigFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="PublishRepository" AfterTargets="CopyFilesToPublishDirectory">
+    <PropertyGroup>
+      <PublishedRepository>$([System.IO.Path]::GetFullPath('$(PublishDir)'))repository/</PublishedRepository>
+    </PropertyGroup>
+    <ItemGroup>
+      <ScriptSource Include="$(ScriptsFolder)*/*.cs;$(ScriptsFolder)*/*.json;$(ScriptsFolder)*/*.csproj" />
+      <PlaceFile Include="$(ConfigFolder)**/*.json" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PublishedRepository)" />
+    <MSBuild Projects="$(ScriptsFolder)all.proj" Targets="PublishTogether" Properties="Configuration=$(Configuration);TogetherDir=$(PublishedRepository)programs/" />
+    <Copy SourceFiles="@(ScriptSource)" DestinationFiles="@(ScriptSource->'$(PublishedRepository)scripts/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(PlaceFile)" DestinationFiles="@(PlaceFile->'$(PublishedRepository)config/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Touch Files="$(PublishedRepository)Pbar6.slnx" AlwaysCreate="true" />
+  </Target>
+</Project>

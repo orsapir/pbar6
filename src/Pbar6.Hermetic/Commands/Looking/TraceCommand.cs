@@ -17,7 +17,7 @@ public sealed class TraceCommand(Chain chain, CommandArguments arguments, IComma
         foreach (var link in chain.Links)
         {
             var record = (await link.Records.ReadByIds([id], cancellation)).SingleOrDefault();
-            output.Show($"{link.Name}: {(record is null ? "not there" : record.Fields.ToJsonString())}");
+            output.Show($"{link.Name}: {(record is null ? "not there" : record.Fields.ToReadableText())}");
         }
         foreach (var step in chain.Steps)
             foreach (var difference in await new StepInspector(step).InspectRecord(id, cancellation))

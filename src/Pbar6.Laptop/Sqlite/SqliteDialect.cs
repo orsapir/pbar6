@@ -21,6 +21,8 @@ public sealed class SqliteDialect : SqlDialect
 
     public override string CurrentTimeInMilliseconds => "cast((julianday('now') - 2440587.5) * 86400000 as integer)";
 
+    public override string SelectTableNames => "select name from sqlite_master where type in ('table', 'view') order by name";
+
     public override string SkipRowsLockedByOthers => "";
 
     public override IsolationLevel SnapshotIsolation => IsolationLevel.Snapshot;

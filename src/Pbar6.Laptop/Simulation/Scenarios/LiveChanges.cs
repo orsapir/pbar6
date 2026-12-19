@@ -1,4 +1,5 @@
 using Pbar6.Core.Execution.Observing;
+using Pbar6.Core.Runs.Progress;
 
 namespace Pbar6.Laptop.Simulation.Scenarios;
 
@@ -12,8 +13,11 @@ public sealed class LiveChanges : IScenario
     {
         await using var world = new SimulatedWorld(sample);
         var traffic = new MadeUpTraffic(world, sample);
-        await world.RunToEnd(traffic, cancellation);
-        return ScenarioResult.From(await OutcomeVerifier.FindProblems(world, sample, cancellation, traffic.ChangedIds), $"{traffic.ChangedIds.Count:N0} records changed while the run worked");
+        var report = await world.RunToEnd(traffic, cancellation);
+        var reportedIds = report.FirstItems.Where(item => item.State == AttentionState.Open).Select(item => item.RecordId).Where(traffic.ChangedIds.Contains).ToHashSet();
+        var silentProblems = (await OutcomeVerifier.FindProblems(world, sample, cancellation, traffic.ChangedIds)).Where(problem => !reportedIds.Any(id => problem.Contains($"record {id} "))).ToList();
+        var details = $"{traffic.ChangedIds.Count:N0} records changed while the run worked";
+        return ScenarioResult.From(silentProblems, reportedIds.Count == 0 ? details : $"{details}. {reportedIds.Count:N0} of them need a person, and 'retry' does them again");
     }
 
     private sealed class MadeUpTraffic(SimulatedWorld world, SimulationSample sample) : IExecutionObserver

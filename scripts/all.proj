@@ -8,4 +8,8 @@
   <Target Name="Build">
     <MSBuild Projects="@(Script)" BuildInParallel="true" />
   </Target>
+  <Target Name="PublishTogether">
+    <MSBuild Projects="@(Script)" Targets="Restore" BuildInParallel="true" Properties="Restoring=true" />
+    <MSBuild Projects="@(Script)" Targets="Publish" BuildInParallel="false" Properties="Configuration=$(Configuration);PublishDir=$(TogetherDir)" />
+  </Target>
 </Project>

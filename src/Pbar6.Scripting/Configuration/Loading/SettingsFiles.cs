@@ -21,9 +21,12 @@ public static class SettingsFiles
 
     public static string CurrentPlace => Environment.GetEnvironmentVariable(PlaceVariable) ?? DefaultPlace;
 
-    public static LoadedSettings Load()
+    public static LoadedSettings Load() => Load(FindFiles());
+
+    public static LoadedSettings LoadPlace(string root, string place) => Load(FindPlaceFiles(root, place));
+
+    private static LoadedSettings Load(IReadOnlyList<string> files)
     {
-        var files = FindFiles();
         var json = files.Select(file => new SettingsLayer(file, Read(file))).ToList();
         var merged = json.Aggregate(new JsonObject(), (whole, layer) => JsonMerge.Merge(whole, layer.Json));
         var origin = string.Join(" and ", files);
@@ -39,6 +42,8 @@ public static class SettingsFiles
         }
     }
 
+    public static string FindSharedFile(string root) => Path.Combine(root, Folder, SharedFile);
+
     public static string FindPlaceFile(string root, string place) => Path.Combine(root, Folder, PlacesFolder, place + ".json");
 
     public static IReadOnlyList<string> ListPlaces(string root) => Directory.GetFiles(Path.Combine(root, Folder, PlacesFolder), "*.json").Select(file => Path.GetFileNameWithoutExtension(file)!).Order(StringComparer.Ordinal).ToList();
@@ -47,9 +52,13 @@ public static class SettingsFiles
     {
         if (Environment.GetEnvironmentVariable(CompleteFileVariable) is { } completeFile) return [completeFile];
         var root = FindRoot() ?? throw new UserDecisionNeededException($"There is no folder '{Folder}' with {SharedFile} here or above, and {CompleteFileVariable} is not set.");
-        var placeFile = FindPlaceFile(root, CurrentPlace);
-        if (!File.Exists(placeFile)) throw new UserDecisionNeededException($"There are no settings for the place '{CurrentPlace}'. There are: {string.Join(", ", ListPlaces(root))}.");
-        return [Path.Combine(root, Folder, SharedFile), placeFile];
+        return FindPlaceFiles(root, CurrentPlace);
+    }
+
+    private static IReadOnlyList<string> FindPlaceFiles(string root, string place)
+    {
+        if (!ListPlaces(root).Contains(place)) throw new UserDecisionNeededException($"There are no settings for the place '{place}'. There are: {string.Join(", ", ListPlaces(root))}.");
+        return [Path.Combine(root, Folder, SharedFile), FindPlaceFile(root, place)];
     }
 
     private static string? FindRoot()

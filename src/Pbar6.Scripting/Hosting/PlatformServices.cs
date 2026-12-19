@@ -18,7 +18,7 @@ public static class PlatformServices
         services.AddSingleton(_ => SettingsFiles.Load());
         services.AddSingleton(provider => provider.GetRequiredService<LoadedSettings>().Settings);
         services.AddSingleton(provider => provider.GetRequiredService<PlatformSettings>().Execution.ToExecutionSettings());
-        services.AddSingleton(provider => VariantChoice.Read(provider.GetRequiredService<CommandArguments>(), ScriptDescription.Load(AppContext.BaseDirectory)));
+        services.AddSingleton(provider => VariantChoice.Read(provider.GetRequiredService<CommandArguments>(), ScriptDescription.LoadOfRunningProgram()));
         services.AddSingleton(provider => provider.GetRequiredService<VariantChoice>().Names);
         services.AddSingleton<DataSourceCatalog>();
         services.AddSingleton(_ => new CalculatedNameParts(Modules.FindAll<ICalculatedNamePart>()));

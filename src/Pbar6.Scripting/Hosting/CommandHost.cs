@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,8 +10,11 @@ namespace Pbar6.Scripting.Hosting;
 
 public static class CommandHost
 {
+    private static readonly UTF8Encoding WithoutMark = new(false);
+
     public static async Task<int> Run(string[] words, Action<IServiceCollection> register, LoggingSettings? logging = null)
     {
+        if (Console.IsOutputRedirected) Console.OutputEncoding = WithoutMark;
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Logging.AddPbar6Logging(logging ?? LoggingChoice.Read());
         builder.Services.Configure<ConsoleLifetimeOptions>(options => options.SuppressStatusMessages = true);

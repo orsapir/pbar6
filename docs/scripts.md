@@ -69,6 +69,7 @@ Each variant has its own runs, status and undo. Several variants can run at the 
 
 | Step | What it shows |
 | --- | --- |
+| `fields --on PLACE` | Does the script still fit the tables and indices there? `try`, `rehearse` and a new `run` also check this first, and do not start when a field is missing |
 | `try` | A few records before and after. Writes nothing |
 | `rehearse` | 2,000 records from everywhere: values per field, fields that would become empty, failures. Writes nothing |
 | `simulate` | Dangerous situations and odd values on a copy in memory. Writes nothing |
@@ -85,6 +86,7 @@ The second pass of a run uses the same script. It proves that the data is what t
 | --- | --- |
 | `run` | Starts a run. Started in several terminals or pods, they share the work |
 | `status` | Shows the newest run |
+| `stop`, `continue` | Stops the run in all pods, and goes on later at the same place |
 | `retry` | Does the open records again |
 | `accept --by NAME --reason TEXT` | Takes responsibility for the open records |
 | `update` | Brings a changed script into the newest run |

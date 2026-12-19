@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light;
+  --page: #f2f4f6;
+  --panel: #ffffff;
+  --sunk: #f7f8fa;
+  --ink: #16202a;
+  --ink-2: #4f5b67;
+  --ink-3: #667380;
+  --line: #dfe4e8;
+  --line-strong: #c2cad2;
+  --accent: #1c62c4;
+  --accent-wash: #e9f1fb;
+  --button: #16202a;
+  --button-ink: #ffffff;
+  --rail: #13212e;
+  --rail-raised: #1f3140;
+  --rail-ink: #eef3f7;
+  --rail-ink-2: #9fb0bf;
+  --first-pass: #257de0;
+  --second-pass: #00b894;
+  --undoing: #f47230;
+  --track: #e6eaee;
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --warning: #fbb315;
+  --warning-ink: #7a4d00;
+  --warning-wash: #fff6df;
+  --critical: #dc3c3d;
+  --critical-ink: #b3261e;
+  --critical-wash: #fdeeed;
+  --shadow: 0 12px 40px rgb(19 33 46 / 18%);
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #10161c;
+    --panel: #182027;
+    --sunk: #131a20;
+    --ink: #e8edf1;
+    --ink-2: #abb6c0;
+    --ink-3: #8d9aa6;
+    --line: #2a353f;
+    --line-strong: #3d4a56;
+    --accent: #7ab4f5;
+    --accent-wash: #1b2c3f;
+    --button: #e8edf1;
+    --button-ink: #10161c;
+    --rail: #0b1116;
+    --rail-raised: #18222b;
+    --first-pass: #338ced;
+    --second-pass: #00a888;
+    --undoing: #e76624;
+    --track: #27323b;
+    --good-ink: #4fd063;
+    --warning-ink: #fbc95a;
+    --warning-wash: #2e2614;
+    --critical-ink: #ff8f87;
+    --critical-wash: #331b1b;
+    --shadow: 0 12px 40px rgb(0 0 0 / 50%);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #10161c;
+  --panel: #182027;
+  --sunk: #131a20;
+  --ink: #e8edf1;
+  --ink-2: #abb6c0;
+  --ink-3: #8d9aa6;
+  --line: #2a353f;
+  --line-strong: #3d4a56;
+  --accent: #7ab4f5;
+  --accent-wash: #1b2c3f;
+  --button: #e8edf1;
+  --button-ink: #10161c;
+  --rail: #0b1116;
+  --rail-raised: #18222b;
+  --first-pass: #338ced;
+  --second-pass: #00a888;
+  --undoing: #e76624;
+  --track: #27323b;
+  --good-ink: #4fd063;
+  --warning-ink: #fbc95a;
+  --warning-wash: #2e2614;
+  --critical-ink: #ff8f87;
+  --critical-wash: #331b1b;
+  --shadow: 0 12px 40px rgb(0 0 0 / 50%);
+}

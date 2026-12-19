@@ -71,6 +71,6 @@ public sealed class TryCommand(AssembledScript assembled, FieldInspector fields,
         var stored = (await target.ReadByIds([wanted.Id], FieldSelection.WholeRecord, cancellation)).GetValueOrDefault(wanted.Id);
         if (stored is null) output.Show($"  {target.Name}: the record is not there");
         foreach (var (name, value) in wanted.FieldsByTarget[target.Name])
-            output.Show($"  {target.Name}: {name}  {stored?.Fields[name]?.ToJsonString() ?? "empty"} -> {value?.ToJsonString() ?? "empty"}");
+            output.Show($"  {target.Name}: {name}  {(stored?.Fields[name]).ToReadableText()} -> {value.ToReadableText()}");
     }
 }

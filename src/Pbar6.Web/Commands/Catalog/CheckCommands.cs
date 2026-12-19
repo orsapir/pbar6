@@ -1,0 +1,20 @@
+namespace Pbar6.Web.Commands.Catalog;
+
+public static class CheckCommands
+{
+    public static IReadOnlyList<CommandForm> All { get; } =
+    [
+        new("check", "Compare once", "Compares all data sources and puts equal differences into one group.", CommandEffect.OwnTables, [CommonInputs.OtherSources]),
+        new("watch", "Keep comparing", "Compares again and again, until you stop it.", CommandEffect.OwnTables, [new("minutes", "Minutes between comparisons", InputKind.Number) { Suggestion = "5" }, CommonInputs.OtherSources]) { KeepsWorking = true },
+        new("diffs", "Show differences", "Shows the groups of differences from the last comparison.", CommandEffect.Nothing, [new("json", "As JSON, for programs", InputKind.Switch)]),
+        new("trace", "Trace a record", "Shows one record in every data source.", CommandEffect.Nothing, [new("id", "Record ID", InputKind.Text) { IsRequired = true }]),
+        new("propose", "Propose a verdict", "Saves a verdict about a group, for a person to approve.", CommandEffect.OwnTables,
+        [
+            CommonInputs.Group,
+            new("verdict", "Verdict", InputKind.Choice) { IsRequired = true, Choices = ["harmless", "bad", "unsure"] },
+            new("reason", "Reason", InputKind.Text) { IsRequired = true },
+        ]),
+        new("approve", "Approve a verdict", "Turns the proposed verdict of a group into a rule.", CommandEffect.OwnTables, [CommonInputs.Group, CommonInputs.By]),
+        CommonInputs.Fields,
+    ];
+}

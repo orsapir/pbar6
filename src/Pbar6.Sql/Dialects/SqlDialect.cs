@@ -15,6 +15,8 @@ public abstract class SqlDialect
 
     public abstract string CurrentTimeInMilliseconds { get; }
 
+    public abstract string SelectTableNames { get; }
+
     public abstract string SkipRowsLockedByOthers { get; }
 
     public abstract IsolationLevel SnapshotIsolation { get; }

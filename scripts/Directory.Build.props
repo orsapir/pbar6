@@ -21,6 +21,6 @@
     <Using Include="Pbar6.Kafka.Storing" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="script.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="script.json" Link="$(MSBuildProjectName).script.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -14,6 +14,8 @@ public sealed class DataSourceCatalog(PlatformSettings settings, SourceNames nam
 
     public IEnumerable<string> UsedNames => connections.Keys;
 
+    public bool Offers<TConnection>(string name) where TConnection : class => FindType(settings.FindDataSource(name).Type) is IDataSourceTypeOf<TConnection>;
+
     public TConnection Connect<TConnection>(string name) where TConnection : class => ConnectExactly<TConnection>(names.Resolve(name));
 
     public TConnection ConnectExactly<TConnection>(string name) where TConnection : class

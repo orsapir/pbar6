@@ -10,7 +10,7 @@ namespace Pbar6.Sql.Storage.RunTables;
 
 public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
 {
-    private const string SelectRun = "select ID, NAME, SCRIPT_NAME, SCRIPT_VERSION, PHASE, RUN_STATE, REASON, FORMATS, RECORD_COUNT, SCOPE_UP_TO, STRUCTURE from PBAR6_RUN";
+    private const string SelectRun = $"select {RunRows.Columns} from PBAR6_RUN";
     private const int MostAttemptsToGetNumber = 20;
     private const string NoChunkIsWaiting = "not exists (select 1 from PBAR6_CHUNK where RUN_ID = :run_id)";
 
@@ -81,10 +81,7 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
     private Task<RunInfo?> FindFirst(string sql, SqlArgument argument, CancellationToken cancellation) => database.Query(async session =>
     {
         RunInfo? found = null;
-        await session.ReadWhile(sql, row => { found = ReadRun(row); return false; }, argument);
+        await session.ReadWhile(sql, row => { found = RunRows.Read(row); return false; }, argument);
         return found;
     }, cancellation);
-
-    private static RunInfo ReadRun(SqlRow row) => new(
-        row.Number(0), row.Text(1), row.Text(2), row.Text(3), (RunPhase)row.Number(4), Enum.Parse<RunState>(row.Text(5)), row.TextOrNull(6), row.Text(7), row.Number(8), new KeyRange(null, row.TextOrNull(9)), row.TextOrNull(10));
 }

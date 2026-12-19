@@ -14,6 +14,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |
 | Change a schema without breaking old scripts | [docs/schema-changes.md](docs/schema-changes.md) |
 | Send to Kafka, or keep its messages | [docs/kafka.md](docs/kafka.md) |
+| Use or deploy the web pages for the team | [docs/ui.md](docs/ui.md) |
 | Run it on OpenShift | [docs/openshift.md](docs/openshift.md) |
 | Know which server versions work | [docs/versions.md](docs/versions.md) |
 | Add a new type of data source | [docs/new-data-source-type.md](docs/new-data-source-type.md) |
@@ -51,6 +52,7 @@ Terminal 2 uses a script:
 | `pbar compare OLD NEW --index INDEX` | Shows what differs between an old and a new index. `--repair` makes the new one equal |
 | `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar playground` | Starts databases with made-up data |
+| `pbar ui` | Shows the web pages on this computer. The team uses the deployed ones |
 
 `--on PLACE` works with every command. A place is one file in `config/places`, such as `laptop`, `load` or `production`.
 

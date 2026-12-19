@@ -72,10 +72,11 @@ A command is one class and one line that registers it.
    dotnet run --project tests/Pbar6.Tests -- "command"
    ```
 
-   They also find a command that is not registered, has no explanation, or is missing in `docs/commands.md`.
+   They also find a command that is not registered, has no explanation, or is missing in `docs/commands.md` or on the web pages.
 7. **Try it.** Run `pbar` or `pbar SCRIPT`, and see the command in the list. Run it, run it without its word or option, and run it with a wrong one. Every answer must tell a person what to do next. When it needs databases, start `pbar playground` in another terminal first.
 8. **Explain it.** Add one line to the right table in `docs/commands.md`: how it works, and what it changes. When it changes the data of a database, also add it to the first table there.
-9. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`.
+9. **Show it on the web pages.** Add a form to the right file in `src/Pbar6.Web/Commands/Catalog`: `ReflowCommands`, `CheckCommands`, `StoreCommands` or `ToolCommands`. Copy a similar one, and choose the right `CommandEffect`, because the pages warn people with it.
+10. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`.
 
 Rules:
 - The name is one short word in small letters, at most 12 letters long. A command of the tool must not have the name of a folder in `scripts`, because nobody could start that script then.

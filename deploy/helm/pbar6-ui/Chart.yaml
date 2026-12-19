@@ -1,0 +1,4 @@
+apiVersion: v2
+name: pbar6-ui
+description: The pages of pbar6 and its always-on workers on OpenShift. One release for each environment.
+version: 1.0.0

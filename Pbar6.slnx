@@ -24,6 +24,7 @@
     <Project Path="src/Pbar6.Sql/Pbar6.Sql.csproj" />
     <Project Path="src/Pbar6.TestData/Pbar6.TestData.csproj" />
     <Project Path="src/Pbar6.Tool/Pbar6.Tool.csproj" />
+    <Project Path="src/Pbar6.Web/Pbar6.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Pbar6.Tests/Pbar6.Tests.csproj" />

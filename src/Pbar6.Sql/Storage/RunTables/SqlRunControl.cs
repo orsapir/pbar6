@@ -17,6 +17,14 @@ public sealed class SqlRunControl(SqlDatabase database) : IRunControl
         session.Execute("update PBAR6_RUN set RUN_STATE = :changing where ID = :run_id and RUN_STATE = :running",
             ("changing", nameof(RunState.ChangingVersion)), ("run_id", runId), ("running", nameof(RunState.Running))), cancellation);
 
+    public Task<bool> Continue(long runId, string scriptVersion, CancellationToken cancellation) => database.Change(async session =>
+    {
+        var canContinue = await session.ReadNumber("select count(*) from PBAR6_RUN where ID = :run_id and RUN_STATE = :stopped and SCRIPT_VERSION = :script_version",
+            ("run_id", runId), ("stopped", nameof(RunState.Stopped)), ("script_version", scriptVersion)) == 1;
+        if (canContinue) await Resume(session, runId, (RunPhase)await session.ReadNumber("select PHASE from PBAR6_RUN where ID = :run_id", ("run_id", runId)), scriptVersion);
+        return canContinue;
+    }, cancellation);
+
     public Task ChangeVersion(long runId, string scriptVersion, CancellationToken cancellation) => database.Change(async session =>
     {
         var workRanges = await ReadWorkRanges(session, runId);

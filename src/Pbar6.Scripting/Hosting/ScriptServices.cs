@@ -45,6 +45,8 @@ public static class ScriptServices
         services.AddCommand<RehearseCommand>();
         services.AddCommand<RunCommand>();
         services.AddCommand<StatusCommand>();
+        services.AddCommand<StopCommand>();
+        services.AddCommand<ContinueCommand>();
         services.AddCommand<RetryCommand>();
         services.AddCommand<AcceptCommand>();
         services.AddCommand<UpdateCommand>();

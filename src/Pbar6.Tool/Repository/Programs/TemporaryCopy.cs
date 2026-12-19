@@ -1,4 +1,4 @@
-namespace Pbar6.Tool.Repository;
+namespace Pbar6.Tool.Repository.Programs;
 
 public sealed class TemporaryCopy : IAsyncDisposable
 {

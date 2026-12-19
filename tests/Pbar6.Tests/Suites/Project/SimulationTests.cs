@@ -21,6 +21,7 @@ public static class SimulationTests
     [
         new("every simulated situation ends right for a good script, and no database changes", GoodScriptPasses),
         new("the simulation finds a script that can't be repeated", UnrepeatableScriptIsFound),
+        new("a record that fits the filter only during the run is reported, and the simulation says so", LateRecordsAreReported),
         new("odd values show what a script does with them", OddValuesAreShown),
     ];
 
@@ -42,6 +43,14 @@ public static class SimulationTests
         var counter = 0;
         var sample = await TakeSample(world, TestWorld.Define(flow => flow.Set(order => order.Note, _ => $"note {Interlocked.Increment(ref counter)}")));
         await Expect.Throws<UserDecisionNeededException>(() => new RunTwice().Play(sample, CancellationToken.None));
+    }
+
+    private static async Task LateRecordsAreReported()
+    {
+        await using var world = await TestWorld.Create(300);
+        var sample = await new SampleTaker(new AssembledScript(world.CreateScript(TestWorld.Define(flow => flow.Where(order => order.Kind == "web").Set(order => order.Risk, order => order.Amount > 500 ? "high" : "normal")))), new ExecutionSettings { RecordsPerChunk = 20 }).Take(300, CancellationToken.None);
+        var result = await new LiveChanges().Play(sample, CancellationToken.None);
+        Expect.That(result.IsRight && result.Details.Contains("need a person"), $"reported records and no silent problem, but: {result.Details}");
     }
 
     private static async Task OddValuesAreShown()

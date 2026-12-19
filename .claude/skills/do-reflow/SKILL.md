@@ -17,6 +17,7 @@ Work through all steps in order. Do not skip a step, and do not go on when a ste
 8. **Prove it another way.** Read 20 records from the target without pbar6 and compare them with the source by hand.
 9. **Pull request.** Run `pbar check --on LOAD`, then open a pull request with the table of step 6 and the results of steps 4, 5, 7 and 8.
 10. **Production.** After the merge, give the person these commands and stop:
+    - `pbar NAME fields --on PRODUCTION`, so that a schema that changed since the test on load is found first
     - `pbar NAME run --first 1000 --on PRODUCTION`
     - `pbar NAME run --on PRODUCTION`
     - `pbar NAME undo --on PRODUCTION`, if something is wrong

@@ -1,0 +1,15 @@
+{{- $worker := dict "Values" .Values "Release" .Release "component" "worker" "resources" .Values.workerResources }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-workers
+  labels: {{- include "pbar6-ui.labels" $worker | nindent 4 }}
+spec:
+  replicas: {{ .Values.workers }}
+  selector:
+    matchLabels: {{- include "pbar6-ui.labels" $worker | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "pbar6-ui.labels" $worker | nindent 8 }}
+    spec:
+      {{- include "pbar6-ui.pod" $worker | nindent 6 }}

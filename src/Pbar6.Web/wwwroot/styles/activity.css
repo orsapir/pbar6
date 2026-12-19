@@ -1,0 +1,13 @@
+.activity { position: fixed; inset: 0 0 0 auto; width: min(620px, 100vw); background: var(--panel); border-left: 1px solid var(--line-strong); box-shadow: var(--shadow); display: grid; grid-template-rows: auto minmax(0, 1fr); z-index: 5; }
+.activity > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.activity .jobs { overflow: auto; }
+.activity .jobs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 11px 18px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.activity .jobs li:hover { background: var(--sunk); }
+.activity .jobs button { text-align: left; font-weight: 600; padding: 0; }
+.job { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.job > header { display: grid; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.output { margin: 0; overflow: auto; padding: 14px 18px; font: 12.5px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunk); }
+.output .problem { color: var(--critical-ink); }
+.output .soft { color: var(--ink-3); }
+.pill { position: fixed; right: 22px; bottom: 20px; z-index: 4; box-shadow: var(--shadow); border-radius: 20px; padding: 8px 16px; }
+.differences td { font-size: 13px; }

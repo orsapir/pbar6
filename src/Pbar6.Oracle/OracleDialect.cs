@@ -27,6 +27,8 @@ public sealed class OracleDialect : SqlDialect
     public override string CurrentTimeInMilliseconds =>
         $"((trunc({UtcNow}) - date '1970-01-01') * 86400000 + to_number(to_char({UtcNow}, 'SSSSS')) * 1000 + to_number(to_char({UtcNow}, 'FF3')))";
 
+    public override string SelectTableNames => "select TABLE_NAME from USER_TABLES union select VIEW_NAME from USER_VIEWS union select SYNONYM_NAME from USER_SYNONYMS order by 1";
+
     public override string SkipRowsLockedByOthers => " for update skip locked";
 
     public override IsolationLevel SnapshotIsolation => IsolationLevel.Serializable;

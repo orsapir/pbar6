@@ -17,6 +17,7 @@ What a command can change:
 | --- | --- | --- |
 | `pbar SCRIPT run` | Writes the fields of the script, or adds records | Yes, with `undo`. Not for Kafka |
 | `pbar SCRIPT retry` | The same, for the open records | Yes, with `undo`. Not for Kafka |
+| `pbar SCRIPT continue` | The same, for a run that was stopped | Yes, with `undo`. Not for Kafka |
 | `pbar SCRIPT update` | The same, with the new version of the script | Yes, with `undo`. Not for Kafka |
 | `pbar SCRIPT undo` | Puts the old values back, and removes records that the run added | No, but you can run again |
 | `pbar compare OLD NEW --repair` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
@@ -33,6 +34,8 @@ What a command can change:
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
 | `run` | Splits the work into parts that all pods share. For each record it saves the old values, writes, and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run | nothing |
+| `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
+| `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
 | `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |
 | `accept` | Marks the open records as accepted. Needs `--by` and `--reason` | own tables |
 | `update` | Stops all pods, gives the run your new version of the script, and goes on | **YOUR DATA**, own tables |
@@ -79,6 +82,7 @@ A check never changes the data that it compares.
 | `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
+| `ui` | Starts the pages of pbar6 on this computer, to work on them. What you start there changes what that command changes | nothing |
 
 About `compare --repair`:
 

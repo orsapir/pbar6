@@ -17,6 +17,7 @@ public static class SqlStorageServices
         services.AddSingleton<IRunRepository>(provider => new SqlRunRepository(FindDatabase(provider)));
         services.AddSingleton<IRunControl>(provider => new SqlRunControl(FindDatabase(provider)));
         services.AddSingleton<IRunReports>(provider => new SqlRunReports(FindDatabase(provider), provider.GetRequiredService<IRunRepository>()));
+        services.AddSingleton<IRunMonitor>(provider => new SqlRunMonitor(FindDatabase(provider)));
         services.AddSingleton<IChunkQueue>(provider => new SqlChunkQueue(FindDatabase(provider)));
         services.AddSingleton<IWorkerRegistry>(provider => new SqlWorkerRegistry(FindDatabase(provider)));
         services.AddSingleton<IHistoryRepository>(provider => new SqlHistoryRepository(FindDatabase(provider)));

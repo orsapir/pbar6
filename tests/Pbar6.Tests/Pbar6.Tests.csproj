@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\src\Pbar6.Files\Pbar6.Files.csproj" />
     <ProjectReference Include="..\..\src\Pbar6.Kafka\Pbar6.Kafka.csproj" />
     <ProjectReference Include="..\..\src\Pbar6.Tool\Pbar6.Tool.csproj" />
+    <ProjectReference Include="..\..\src\Pbar6.Web\Pbar6.Web.csproj" />
     <ProjectReference Include="..\..\scripts\orders-country\orders-country.csproj" Aliases="script" />
     <ProjectReference Include="..\..\scripts\orders-events-store\orders-events-store.csproj" Aliases="store" />
   </ItemGroup>

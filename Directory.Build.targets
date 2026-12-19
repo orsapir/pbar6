@@ -1,7 +1,11 @@
 <Project>
+  <PropertyGroup>
+    <EnginesToKeep>;$(NETCoreSdkRuntimeIdentifier);</EnginesToKeep>
+    <EnginesToKeep Condition="'$(_IsPublishing)' == 'true' or '$(TogetherDir)' != ''">;$(NETCoreSdkRuntimeIdentifier);linux-x64;</EnginesToKeep>
+  </PropertyGroup>
   <Target Name="KeepOnlyEnginesOfThisComputer" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
-      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native' and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '$(NETCoreSdkRuntimeIdentifier)'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native' and !$(EnginesToKeep.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
     </ItemGroup>
   </Target>
 </Project>

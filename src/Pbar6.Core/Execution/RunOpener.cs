@@ -87,6 +87,6 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     private static UserDecisionNeededException UnfinishedRun(RunInfo run) => new($"""
         Run {run.Name} is not finished. {run.Reason}
-        Use 'update', 'retry', 'accept' or 'undo', or start over with 'run --new'.
+        Use 'continue', 'update', 'retry', 'accept' or 'undo', or start over with 'run --new'.
         """);
 }
