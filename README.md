@@ -20,43 +20,43 @@ Every script is one folder in `scripts`. Everyone can run every script.
 
 ## Start
 
-pbar6 needs the .NET 10 SDK.
+pbar6 needs the .NET 10 SDK. The project is called pbar6, and its command is `pbar`.
 
 Terminal 1 starts databases with made-up orders, and two made-up APIs:
 
 ```powershell
-.\pbar6 playground
+.\pbar playground
 ```
 
 Terminal 2 uses a script:
 
 ```powershell
-.\pbar6 orders-details try
+.\pbar orders-details try
 ```
 
 ## The tool
 
 | Command | What it does |
 | --- | --- |
-| `pbar6 list` | Shows every script, what it does, who owns it, and its variants |
-| `pbar6 new NAME ...` | Creates a script folder |
-| `pbar6 check` | Checks the settings of every place and compiles every script. Meant for pull requests |
-| `pbar6 check --on PLACE` | Also compares every script with the real tables and indices there |
-| `pbar6 fields NAME` | Shows which scripts use a field, a table or an index |
-| `pbar6 SCRIPT COMMAND` | Runs a command of a script |
-| `pbar6 sources` | Connects to every data source and shows its version |
-| `pbar6 settings` | Explains every setting and shows its value |
-| `pbar6 indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
-| `pbar6 compare OLD NEW --index INDEX` | Makes a new index equal to the old one |
-| `pbar6 panels SOURCE` | Lists the Grafana panels of a data source with their values |
-| `pbar6 playground` | Starts databases with made-up data |
+| `pbar list` | Shows every script, what it does, who owns it, and its variants |
+| `pbar new NAME ...` | Creates a script folder |
+| `pbar check` | Checks the settings of every place and compiles every script. Meant for pull requests |
+| `pbar check --on PLACE` | Also compares every script with the real tables and indices there |
+| `pbar fields NAME` | Shows which scripts use a field, a table or an index |
+| `pbar SCRIPT COMMAND` | Runs a command of a script |
+| `pbar sources` | Connects to every data source and shows its version |
+| `pbar settings` | Explains every setting and shows its value |
+| `pbar indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
+| `pbar compare OLD NEW --index INDEX` | Makes a new index equal to the old one |
+| `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
+| `pbar playground` | Starts databases with made-up data |
 
 `--on PLACE` works with every command. A place is one file in `config/places`, such as `laptop`, `load` or `production`.
 
 ## How the team works
 
 1. `main` holds all scripts. Nobody keeps a script in a branch of their own.
-2. A new script is a short branch and a pull request. `pbar6 check` must pass there.
+2. A new script is a short branch and a pull request. `pbar check` must pass there.
 3. A shared change in `src` is its own pull request, never part of a script.
 4. OpenShift only runs images that were built from `main`.
 

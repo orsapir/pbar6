@@ -9,7 +9,7 @@ dotnet publish scripts\orders-details -t:PublishContainer -p:ContainerRegistry=Y
 Write the settings of the place into one file:
 
 ```powershell
-.\pbar6 settings --json --on production > settings.json
+.\pbar settings --json --on production > settings.json
 ```
 
 Start a small run:

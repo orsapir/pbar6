@@ -14,7 +14,7 @@ public sealed class NewCommand(ScriptCatalog catalog, TableDescriber describer, 
 
     public static string Name => "new";
 
-    public static string Description => "Creates a script folder: pbar6 new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX (or --topic TOPIC), or --index INDEX --ask API/PATH, or --dataset NAME";
+    public static string Description => "Creates a script folder: pbar new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX (or --topic TOPIC), or --index INDEX --ask API/PATH, or --dataset NAME";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
@@ -26,7 +26,7 @@ public sealed class NewCommand(ScriptCatalog catalog, TableDescriber describer, 
         Directory.CreateDirectory(script.Path);
         foreach (var (fileName, content) in files.Append(($"{name}.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />\n"))) await File.WriteAllTextAsync(Path.Combine(script.Path, fileName), content, cancellation);
         new ScriptDescription(arguments.Find("about") ?? "", arguments.Find("owner") ?? Environment.UserName).Save(script.Path);
-        output.Show($"Created scripts/{name}. Look at Program.cs, then run: pbar6 {name} try");
+        output.Show($"Created scripts/{name}. Look at Program.cs, then run: pbar {name} try");
         return ExitCode.Success;
     }
 }

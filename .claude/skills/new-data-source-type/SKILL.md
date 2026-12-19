@@ -1,13 +1,13 @@
 ---
 name: new-data-source-type
-description: Adds a new type of data source to pbar6, such as Iceberg, PostgreSQL, MongoDB, S3 or RabbitMQ, so that scripts and checks can use it. Use it when someone wants pbar6 to work with a kind of database, file or service that `pbar6 sources --types` does not list. For another server of a type that exists already, use add-data-source.
+description: Adds a new type of data source to pbar6, such as Iceberg, PostgreSQL, MongoDB, S3 or RabbitMQ, so that scripts and checks can use it. Use it when someone wants pbar6 to work with a kind of database, file or service that `pbar sources --types` does not list. For another server of a type that exists already, use add-data-source.
 ---
 
 # Add a new type of data source
 
 A new type is one new project. Nothing that exists has to change, except three lists of projects.
 
-1. **Check that it is new.** Run `pbar6 sources --types`. When the type is there, stop and use the skill `add-data-source`.
+1. **Check that it is new.** Run `pbar sources --types`. When the type is there, stop and use the skill `add-data-source`.
 2. **Choose what it must do.** Ask the person when you do not know.
 
    | The data source can | Write a class that implements | Example to read |
@@ -30,8 +30,8 @@ A new type is one new project. Nothing that exists has to change, except three l
    - `TargetContract.Check` for an `IRecordTarget`
 
    Run `dotnet run --project tests/Pbar6.Tests -- contract`. Every contract must pass. They find missing records, double records, wrong order and late writes.
-7. **Try it for real.** Run `pbar6 sources --types`. Add a data source of the new type to `config/places/laptop.json`, run `pbar6 sources`, and write a small script or check with it.
-8. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar6 check`. Add a line to `docs/versions.md`.
+7. **Try it for real.** Run `pbar sources --types`. Add a data source of the new type to `config/places/laptop.json`, run `pbar sources`, and write a small script or check with it.
+8. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`. Add a line to `docs/versions.md`.
 
 Rules for the classes:
 - A range starts after `AfterId` and ends with `UpToId`. The record with `AfterId` is not in it, the one with `UpToId` is.
@@ -39,7 +39,7 @@ Rules for the classes:
 - The order of the IDs must be the same in every method. The order of the server counts, not the order of C#.
 - A target must refuse a write when the record changed since it was read. Answer `ChangedBySomeoneElse`. Put what you need for that into `StoredRecord.ChangeMarker`, such as a version number.
 - When the server is busy or the network breaks, throw `TransientProblemException`. pbar6 then tries again. Every other exception stops the run.
-- When the data source can tell its columns or fields, implement `IInspectableFields`. Then `pbar6 check --on PLACE` finds scripts that no longer fit. Example: `src/Pbar6.Sql/Tables/TableFieldInspector.cs`.
+- When the data source can tell its columns or fields, implement `IInspectableFields`. Then `pbar check --on PLACE` finds scripts that no longer fit. Example: `src/Pbar6.Sql/Tables/TableFieldInspector.cs`.
 
 Rules:
 - Ask before you add a NuGet package. The network is closed, so the package must come from the in-house feed.

@@ -3,7 +3,7 @@
 You do not have to know your versions. This asks every server:
 
 ```powershell
-.\pbar6 sources --on load
+.\pbar sources --on load
 ```
 
 | Server | Works | Tested here | Older |

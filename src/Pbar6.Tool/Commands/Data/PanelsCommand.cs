@@ -10,7 +10,7 @@ public sealed class PanelsCommand(PlatformSettings settings, GrafanaConnector gr
 {
     public static string Name => "panels";
 
-    public static string Description => "Lists the Grafana panels of a data source with their values: pbar6 panels orders-db";
+    public static string Description => "Lists the Grafana panels of a data source with their values: pbar panels orders-db";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

@@ -9,7 +9,7 @@ public sealed class PlaygroundCommand(ProjectRunner runner, RepositoryFolder rep
 
     public static string Name => "playground";
 
-    public static string Description => "Starts databases with made-up orders to try scripts on: pbar6 playground 100000 [--real]";
+    public static string Description => "Starts databases with made-up orders to try scripts on: pbar playground 100000 [--real]";
 
     public Task<int> Execute(CancellationToken cancellation) => runner.Run(Path.Combine(repository.Path, ServerProject), arguments.AllAfterCommand);
 }

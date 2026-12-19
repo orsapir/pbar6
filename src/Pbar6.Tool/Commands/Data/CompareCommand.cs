@@ -13,7 +13,7 @@ public sealed class CompareCommand(PlatformConnections connections, CommandArgum
 
     public static string Name => "compare";
 
-    public static string Description => "Makes a new index equal to the old one: pbar6 compare OLD NEW --index orders";
+    public static string Description => "Makes a new index equal to the old one: pbar compare OLD NEW --index orders";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

@@ -7,7 +7,7 @@ public sealed class RunScriptCommand(ScriptCatalog catalog, ProjectRunner runner
 {
     public static string Name => "SCRIPT";
 
-    public static string Description => "Runs a command of a script: pbar6 orders-details try [--on PLACE] [--variant NAME] [--use SOURCE=OTHER]";
+    public static string Description => "Runs a command of a script: pbar orders-details try [--on PLACE] [--variant NAME] [--use SOURCE=OTHER]";
 
     public Task<int> Execute(CancellationToken cancellation) => runner.Run(catalog.Get(arguments.CommandName!).ProjectPath, arguments.AllAfterCommand);
 }

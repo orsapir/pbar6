@@ -16,6 +16,6 @@ Then add the project to `scripts/Directory.Build.props` and `src/Pbar6.Tool/Pbar
 - A type that can also be written implements `IRecordTarget`. It must refuse a write when the record changed since it was read.
 - Another SQL database needs a class that extends `SqlDialect` and a type like `OracleType`. Reading, writing and task tables then work without more code.
 
-`pbar6 sources --types` shows the new type when everything is right.
+`pbar sources --types` shows the new type when everything is right.
 
 `tests/Pbar6.Tests/World/Contracts` has one test for every kind of source. A new type is ready when its contract passes. With Claude Code, the skill `new-data-source-type` does all of this.

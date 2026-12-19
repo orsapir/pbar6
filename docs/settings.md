@@ -24,25 +24,25 @@ Add one entry to `dataSources` in the file of the place:
 Then look if it works:
 
 ```powershell
-.\pbar6 sources --on load
+.\pbar sources --on load
 ```
 
-`pbar6 sources --types` lists the types.
+`pbar sources --types` lists the types.
 
 ## What a setting does
 
 ```powershell
-.\pbar6 settings --on load
+.\pbar settings --on load
 ```
 
 It shows every setting with one sentence and its value. Editors such as VS Code show the same sentence while you type, because each file names `config/pbar6.schema.json`.
 
-A setting with a typing mistake is refused by name. `pbar6 check` looks at all places.
+A setting with a typing mistake is refused by name. `pbar check` looks at all places.
 
 After a change in the code of the settings, write the help for editors again:
 
 ```powershell
-.\pbar6 settings --schema
+.\pbar settings --schema
 ```
 
 ## The settings that matter most

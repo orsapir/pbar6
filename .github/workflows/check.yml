@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: .\pbar6 check
+      - run: .\pbar check
         shell: cmd
   tests:
     runs-on: windows-latest

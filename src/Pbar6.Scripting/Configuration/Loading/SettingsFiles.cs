@@ -35,7 +35,7 @@ public static class SettingsFiles
         }
         catch (JsonException problem)
         {
-            throw new UserDecisionNeededException($"The settings in {origin} are not right. {problem.Message}\n'pbar6 settings' shows every setting and what it does.");
+            throw new UserDecisionNeededException($"The settings in {origin} are not right. {problem.Message}\n'pbar settings' shows every setting and what it does.");
         }
     }
 

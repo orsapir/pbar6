@@ -17,7 +17,8 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | A database, an API, an index or a whole place is new or moved | `add-data-source` |
 | A new kind of database or file should work | `new-data-source-type` |
 | Oracle, Elasticsearch, the driver or .NET gets another version | `upgrade-versions` |
-| pbar6 itself should do something new | `change-platform` |
+| `pbar` should get a new command or option | `new-command` |
+| pbar6 itself should do something else new | `change-platform` |
 
 Claude Code stops for a person at two places: the rule of each field, and everything that writes in production.
 

@@ -10,8 +10,8 @@ description: Creates an always-on pbar6 check that compares two or more data sou
 3. Read `scripts/orders-hermetic`. Copy its folder to `scripts/NAME`, and rename the `.csproj` file to `NAME.csproj`.
 4. Change `script.json`, the row records and the common record. The common record holds only fields that must be equal.
 5. In `Program.cs`, turn the row of each source into the common record. Put known differences in format here, such as a trimmed text.
-6. Run `pbar6 NAME check`. Show the person the groups of differences.
-7. Run `pbar6 check`.
+6. Run `pbar NAME check`. Show the person the groups of differences.
+7. Run `pbar check`.
 
 Rules:
 - Never hide a difference in `Program.cs` only because it appears. Propose a rule with the skill `check-diffs`.

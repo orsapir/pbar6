@@ -13,7 +13,7 @@ public sealed class IndexesCommand(PlatformConnections connections, CommandArgum
 
     public static string Name => "indexes";
 
-    public static string Description => "Shows the real indices behind a name, and if their documents are where the settings say: pbar6 indexes orders";
+    public static string Description => "Shows the real indices behind a name, and if their documents are where the settings say: pbar indexes orders";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

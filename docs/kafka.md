@@ -112,4 +112,4 @@ A message without a body means that the record was deleted. The table only knows
 
 ## On a laptop
 
-`pbar6 playground` has a small Kafka in memory. You need no server.
+`pbar playground` has a small Kafka in memory. You need no server.

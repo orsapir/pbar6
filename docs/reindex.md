@@ -50,7 +50,7 @@ return await Reflow.From(Database("orders-db").Table<Order>("ORDERS"))
 ## Are my settings right?
 
 ```powershell
-.\pbar6 indexes orders --on load
+.\pbar indexes orders --on load
 ```
 
 It takes 100 real documents from each index, and compares their index with the one that the settings would choose.
@@ -68,7 +68,7 @@ It takes 100 real documents from each index, and compares their index with the o
 The job compares only the counts, and equal counts do not prove equal data. One more line before the switch makes both indices equal:
 
 ```powershell
-.\pbar6 compare orders-v4-2026-12 orders-v5-2026-12 --index orders --on production
+.\pbar compare orders-v4-2026-12 orders-v5-2026-12 --index orders --on production
 ```
 
 ## Rights in Elasticsearch
@@ -77,7 +77,7 @@ Give the user of pbar6 no right to create indices. A late write to a deleted ind
 
 ## Try it
 
-`pbar6 playground` has twelve months of orders in such indices. The first line starts a made-up reindex job. The second one loses some documents, so that `orders-missing` has work:
+`pbar playground` has twelve months of orders in such indices. The first line starts a made-up reindex job. The second one loses some documents, so that `orders-missing` has work:
 
 ```powershell
 Invoke-RestMethod -Method Post http://localhost:9202/playground/reindex

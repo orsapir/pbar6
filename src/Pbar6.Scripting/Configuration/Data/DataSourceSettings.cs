@@ -7,7 +7,7 @@ public sealed record DataSourceSettings
 {
     private const int DefaultParallelCalls = 10;
 
-    [Description("The kind of data source, such as oracle, elasticsearch, api, files or sqlite. 'pbar6 sources --types' lists all")]
+    [Description("The kind of data source, such as oracle, elasticsearch, api, files or sqlite. 'pbar sources --types' lists all")]
     public required string Type { get; init; }
 
     [Description("Address or connection text. Use it only when it holds no password")]

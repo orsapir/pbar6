@@ -5,13 +5,13 @@
 Which scripts use a field, a table or an index?
 
 ```powershell
-.\pbar6 fields country
+.\pbar fields country
 ```
 
 ## Does every script still fit?
 
 ```powershell
-.\pbar6 check --on load
+.\pbar check --on load
 ```
 
 It compares every field that a script reads or writes with the real tables and index mappings. It only reads, and it takes seconds. Every script and every variant is checked.
@@ -23,7 +23,7 @@ It compares every field that a script reads or writes with the real tables and i
 | `LOOK` | Probably fine, such as a field that the script adds as a new one |
 | `not compared` | pbar6 can't ask this data source for its fields, such as an API |
 
-`pbar6 SCRIPT fields` shows the same for one script.
+`pbar SCRIPT fields` shows the same for one script.
 
 ## When to run it
 

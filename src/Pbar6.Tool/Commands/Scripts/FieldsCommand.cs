@@ -10,7 +10,7 @@ public sealed class FieldsCommand(ScriptCatalog catalog, ProjectRunner runner, S
 {
     public static string Name => "fields";
 
-    public static string Description => "Shows which scripts use a table, an index or a field, before somebody changes it: pbar6 fields country";
+    public static string Description => "Shows which scripts use a table, an index or a field, before somebody changes it: pbar fields country";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

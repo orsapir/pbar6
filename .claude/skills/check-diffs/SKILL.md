@@ -5,10 +5,10 @@ description: Judges the open differences of a pbar6 check and proposes a verdict
 
 # Judge differences
 
-1. Run `pbar6 NAME diffs --json`. Each group has one step, one field and one pattern.
-2. For each group, run `pbar6 NAME trace --id EXAMPLE_ID` for its example record.
+1. Run `pbar NAME diffs --json`. Each group has one step, one field and one pattern.
+2. For each group, run `pbar NAME trace --id EXAMPLE_ID` for its example record.
 3. Find the cause in the code of the pipeline between the two sources. Say which file and line you looked at.
-4. Propose a verdict: `pbar6 NAME propose --group ID --verdict VERDICT --reason "SHORT REASON"`
+4. Propose a verdict: `pbar NAME propose --group ID --verdict VERDICT --reason "SHORT REASON"`
    - `harmless`: both values mean the same, and you found the code that explains it.
    - `bad`: data is wrong or missing.
    - `unsure`: everything else. Use it whenever you did not find the cause.

@@ -13,7 +13,7 @@ public sealed class ScriptCatalog(RepositoryFolder repository)
         .ToList();
 
     public ScriptFolder Get(string name) => FindAll().FirstOrDefault(script => script.Name == name)
-        ?? throw new UserDecisionNeededException($"There is no script '{name}'. Use 'pbar6 list' to see all of them, or 'pbar6 new {name}' to create it.");
+        ?? throw new UserDecisionNeededException($"There is no script '{name}'. Use 'pbar list' to see all of them, or 'pbar new {name}' to create it.");
 
     public ScriptFolder DescribeNew(string name)
     {

@@ -16,7 +16,7 @@
         "type": "object",
         "properties": {
           "type": {
-            "description": "The kind of data source, such as oracle, elasticsearch, api, files or sqlite. \u0027pbar6 sources --types\u0027 lists all",
+            "description": "The kind of data source, such as oracle, elasticsearch, api, files or sqlite. \u0027pbar sources --types\u0027 lists all",
             "type": "string"
           },
           "connection": {

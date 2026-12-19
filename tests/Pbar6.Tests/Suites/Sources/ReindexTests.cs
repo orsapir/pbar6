@@ -206,7 +206,7 @@ public static class ReindexTests
         await using var world = await CreateWorldWithNextIndex();
         var target = (IWarningSource)CreateScript(world).Targets[0];
         var warning = (await target.FindWarnings(CancellationToken.None)).Single();
-        Expect.That(warning.Contains($"pbar6 compare {world.Index.MainIndex} {world.Index.NextIndex}"), $"the command to run, but it says: {warning}");
+        Expect.That(warning.Contains($"pbar compare {world.Index.MainIndex} {world.Index.NextIndex}"), $"the command to run, but it says: {warning}");
         await world.Index.SwitchAlias(world.Index.MainIndex, world.Index.NextIndex);
         await world.Index.DeleteIndex(world.Index.MainIndex);
         Expect.Equal(0, (await target.FindWarnings(CancellationToken.None)).Count, "warnings after the switch");

@@ -1,6 +1,6 @@
 ---
 name: change-platform
-description: Changes pbar6 itself, meaning the code in src, such as a new setting, a new command, a new option for scripts, a bug fix or a new safety rule. Use it when a wish cannot be done with a script or the settings alone, because every script and every running reflow depends on this code.
+description: Changes pbar6 itself, meaning the code in src, such as a new setting, a new word for scripts, a bug fix or a new safety rule. Use it when a wish cannot be done with a script or the settings alone, because every script and every running reflow depends on this code.
 ---
 
 # Change the platform
@@ -10,16 +10,15 @@ description: Changes pbar6 itself, meaning the code in src, such as a new settin
 
    | Wish | Where |
    | --- | --- |
-   | New setting | A record in `src/Pbar6.Scripting/Configuration`, always with a `[Description]`. Then run `pbar6 settings --schema` |
-   | New command of every script | A class that implements `INamedCommand`, registered in `ScriptServices` |
-   | New command of `pbar6` | The same in `src/Pbar6.Tool/Commands`, registered in `Program.cs` |
+   | New setting | A record in `src/Pbar6.Scripting/Configuration`, always with a `[Description]`. Then run `pbar settings --schema` |
+   | New command or option | Stop, and use the skill `new-command` |
    | New word for scripts, like `.Join` or `.Upsert` | `src/Pbar6.Scripting/Flows` |
    | How runs work, retry and recover | `src/Pbar6.Core/Execution` |
    | SQL, Elasticsearch, Oracle | `src/Pbar6.Sql`, `src/Pbar6.Elasticsearch`, `src/Pbar6.Oracle` |
 
 3. **Write the test first.** Look for a similar one in `tests/Pbar6.Tests/Suites`, and add yours to the list `All` of its class. See it fail.
-4. **Change the code.** Make a small change, and run the new test with `dotnet run --project tests/Pbar6.Tests -- SOME WORDS OF ITS NAME`.
-5. **Run everything.** `dotnet run --project tests/Pbar6.Tests`, then `pbar6 check`. Run the tests on real databases too when you changed SQL or Elasticsearch requests. `README.md` says how, under Tests.
+4. **Change the code.** Make a small change, and run the new test with `dotnet run --project tests/Pbar6.Tests -- "SOME WORDS OF ITS NAME"`.
+5. **Run everything.** `dotnet run --project tests/Pbar6.Tests`, then `pbar check`. Run the tests on real databases too when you changed SQL or Elasticsearch requests. `README.md` says how, under Tests.
 6. **Explain it.** Change the file in `docs` that a developer would read, and the skill that uses it.
 
 Rules, which the tests check:

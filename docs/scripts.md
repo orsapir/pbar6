@@ -5,13 +5,13 @@
 Fill an index from three tables:
 
 ```powershell
-.\pbar6 new my-script --table orders-db/ORDERS --join orders-db/CUSTOMERS --join orders-db/PRODUCTS --index orders --owner "my name" --about "what it does"
+.\pbar new my-script --table orders-db/ORDERS --join orders-db/CUSTOMERS --join orders-db/PRODUCTS --index orders --owner "my name" --about "what it does"
 ```
 
 Send every document of an index to two APIs, and save the answers in the index:
 
 ```powershell
-.\pbar6 new my-script --index orders --ask risk/risk/score --ask delivery/delivery/estimate --owner "my name" --about "what it does"
+.\pbar new my-script --index orders --ask risk/risk/score --ask delivery/delivery/estimate --owner "my name" --about "what it does"
 ```
 
 Finished examples are `scripts/orders-details` and `scripts/orders-apis`.
@@ -54,13 +54,13 @@ A variant gives the names in the script another meaning. It is a few lines in `s
 ```
 
 ```powershell
-.\pbar6 orders-details run --variant archive
+.\pbar orders-details run --variant archive
 ```
 
 For one time, without a variant:
 
 ```powershell
-.\pbar6 orders-details run --use orders-db=archive-db --use orders=archive-orders
+.\pbar orders-details run --use orders-db=archive-db --use orders=archive-orders
 ```
 
 Each variant has its own runs, status and undo. Several variants can run at the same time.
