@@ -66,7 +66,7 @@ Know this before you send:
 }
 ```
 
-The run gets slower when the group `billing` has more than 50,000 unread messages. It pauses above 200,000, and goes on when the group has caught up.
+The run goes at half its speed when the group `billing` has more than 50,000 unread messages. It pauses above 200,000, and goes on at half the earlier speed when the group is below 50,000 again. The exact steps are in [openshift.md](openshift.md#slow-down-without-changing-the-pods).
 
 - pbar6 looks every 30 seconds, so the number can get higher than the limit before the run reacts. Set the limit lower than what really hurts.
 - A group that never read the topic is probably a typing mistake. The run then goes slowly and says so.

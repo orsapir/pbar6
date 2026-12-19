@@ -16,7 +16,7 @@ description: Finds out why a pbar6 run did not pass, and brings it to a good end
    | The run waits, because a reindex is running | Normal | Nothing. It goes on after the job, or after the next `run` |
    | No process is working | All pods died or were stopped | `run` again. It goes on where it was |
    | A pod ran out of memory | Records are very large | Lower `execution.megabytesPerBatch`, then `run` again |
-   | Very slow, or it stands still | A limit, a busy database, or a Kafka consumer that is behind | Look at `execution.maxRecordsPerSecond`, `dataSources.NAME.load` and `topics.NAME.consumers` |
+   | Very slow, or it stands still | A limit, a busy database, a Kafka consumer that is behind, or a Grafana that does not answer | Look at `execution.maxRecordsPerSecond`, `dataSources.NAME.load` and `topics.NAME.consumers` |
    | Wrong data was written | | `undo`, after the person says yes. Kafka has no undo: fix the script and send the right messages |
 
 3. Decide for the records that failed, together with the person:

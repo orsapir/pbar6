@@ -27,7 +27,7 @@ public sealed class LoadFollower(IEnumerable<ILoadSignals> sources, SpeedGoverno
         }
         catch (Exception problem) when (problem is not OperationCanceledException || !cancellation.IsCancellationRequested)
         {
-            logger.LogWarning("The load of {Source} is unknown, so the run goes on slowly: {Problem}", signal.Name, problem.Message);
+            logger.LogWarning("The load of {Source} is unknown, so the run goes slowly, or stays paused if it already was: {Problem}", signal.Name, problem.Message);
             return LoadLevel.Unknown;
         }
     }

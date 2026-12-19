@@ -52,11 +52,13 @@ pbar6 never adds or removes pods. The number of pods stays as you set it, and th
 
 | The database is | All pods together |
 | --- | --- |
-| calm | get faster, up to 5,000 records per second |
-| above 70 | get slower, again and again, until it is below 70 |
-| above 85 | stand still. They stay alive, and go on by themselves when it is below 70 again |
-| unknown, because Grafana does not answer | work slowly, at a tenth of the highest speed |
+| calm | get a fixed step faster: 5% of the highest speed, here 250, up to 5,000 records per second |
+| above 70 | go at half the speed. If it is still above 70 two checks later, half again |
+| above 85 | stand still. They stay alive, and go on by themselves at half the earlier speed when it is below 70 again |
+| unknown, because Grafana does not answer | work at a tenth of the highest speed at most. If they were standing still, they wait until Grafana answers |
 
+- This way is called AIMD: add a little, cut by half. TCP uses it too. A run starts at about half of the highest speed, looks every 30 seconds, and finds by itself what the database can take.
+- When several runs use the same database, their speeds move toward each other.
 - The speed counts for all pods of a run together. With more pods, each one does less.
 - Each pod also finds out by itself how many batches it can do at the same time.
 - Kafka consumers can slow a run down in the same way. See [kafka.md](kafka.md).

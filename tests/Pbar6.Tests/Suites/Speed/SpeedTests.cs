@@ -19,7 +19,10 @@ public static class SpeedTests
         new("a process finds the number of parallel batches that the database can take", FindsUsefulParallelism),
         new("a process with a full processor takes batches back", TakesBatchesBack),
         new("a dangerous batch waits until it is alone", DangerousBatchRunsAlone),
-        new("the speed follows the load of the database", SpeedFollowsLoad),
+        new("a calm database gets a fixed step more, and a busy one gets half", SpeedFollowsLoad),
+        new("a run goes on at half its speed after a pause, and never while the load is unknown", PauseEndsCarefully),
+        new("the speed finds what a database can take and stays near it", SpeedFindsLimit),
+        new("two runs on one database end up with the same speed", RunsShareFairly),
         new("Grafana panels are read with the variables of the link", GrafanaPanelsAreRead),
         new("an unknown load means slow and steady", UnknownLoadMeansSlow),
     ];
@@ -60,13 +63,62 @@ public static class SpeedTests
     private static Task SpeedFollowsLoad()
     {
         var governor = new SpeedGovernor(10_000);
-        var normal = governor.Decide([LoadLevel.Calm]);
-        Expect.That(governor.Decide([LoadLevel.Calm]) > normal, "more speed while the database is calm");
-        Expect.That(governor.Decide([LoadLevel.High, LoadLevel.Calm]) < normal * 1.2, "less speed when one database is busy");
-        Expect.Equal(0, governor.Decide([LoadLevel.Critical]), "speed above the stop limit");
-        Expect.Equal(0, governor.Decide([LoadLevel.High]), "speed until the load is below the first limit again");
-        Expect.That(governor.Decide([LoadLevel.Calm]) > 0, "the run to go on when the database is calm again");
+        ExpectSpeeds(governor, LoadLevel.Calm, 5_500, 6_000);
+        Expect.Equal(3_000, governor.Decide([LoadLevel.Calm, LoadLevel.High]), "speed when one of two databases is busy");
+        ExpectSpeeds(governor, LoadLevel.High, 3_000, 1_500, 1_500, 750);
+        ExpectSpeeds(governor, LoadLevel.Calm, 1_250);
+        ExpectSpeeds(governor, LoadLevel.High, 625);
+        for (var check = 0; check < 30; check++) governor.Decide([LoadLevel.Calm]);
+        ExpectSpeeds(governor, LoadLevel.Calm, 10_000);
         return Task.CompletedTask;
+    }
+
+    private static Task PauseEndsCarefully()
+    {
+        var governor = new SpeedGovernor(10_000);
+        ExpectSpeeds(governor, LoadLevel.Calm, 5_500, 6_000);
+        ExpectSpeeds(governor, LoadLevel.Critical, 0, 0);
+        ExpectSpeeds(governor, LoadLevel.High, 0);
+        ExpectSpeeds(governor, LoadLevel.Unknown, 0);
+        ExpectSpeeds(governor, LoadLevel.Calm, 3_000, 3_500);
+        ExpectSpeeds(governor, LoadLevel.Unknown, 1_000);
+        ExpectSpeeds(governor, LoadLevel.Calm, 1_500);
+        return Task.CompletedTask;
+    }
+
+    private static Task SpeedFindsLimit()
+    {
+        const int DatabaseCanTake = 6_000;
+        var governor = new SpeedGovernor(10_000);
+        var speed = 0.0;
+        var speeds = new List<double>();
+        for (var check = 0; check < 200; check++) speeds.Add(speed = governor.Decide([LevelOf(speed, DatabaseCanTake)]));
+        Expect.That(speeds.Max() <= DatabaseCanTake * 1.1, $"at most 10% above {DatabaseCanTake}, but it reached {speeds.Max():N0}");
+        Expect.That(speeds.Average() >= DatabaseCanTake * 0.6, $"most of {DatabaseCanTake} to be used, but it was {speeds.Average():N0}");
+        return Task.CompletedTask;
+    }
+
+    private static Task RunsShareFairly()
+    {
+        const int DatabaseCanTake = 8_000;
+        var (early, late) = (new SpeedGovernor(10_000), new SpeedGovernor(10_000));
+        for (var check = 0; check < 5; check++) early.Decide([LoadLevel.Calm]);
+        var (fast, slow) = (early.Decide([LoadLevel.Calm]), late.Decide([LoadLevel.Unknown]));
+        Expect.That(fast > slow * 5, $"very different speeds at the start, but they are {fast:N0} and {slow:N0}");
+        for (var check = 0; check < 200; check++)
+        {
+            var level = LevelOf(fast + slow, DatabaseCanTake);
+            (fast, slow) = (early.Decide([level]), late.Decide([level]));
+        }
+        Expect.That(fast < slow * 1.05, $"nearly the same speed, but they are {fast:N0} and {slow:N0}");
+        return Task.CompletedTask;
+    }
+
+    private static LoadLevel LevelOf(double recordsPerSecond, int databaseCanTake) => recordsPerSecond > databaseCanTake ? LoadLevel.High : LoadLevel.Calm;
+
+    private static void ExpectSpeeds(SpeedGovernor governor, LoadLevel level, params double[] expected)
+    {
+        foreach (var speed in expected) Expect.Equal(speed, governor.Decide([level]), $"speed when the load is {level}");
     }
 
     private static async Task GrafanaPanelsAreRead()
