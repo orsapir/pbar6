@@ -16,6 +16,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Send to Kafka, or keep its messages | [docs/kafka.md](docs/kafka.md) |
 | Use or deploy the web pages for the team | [docs/ui.md](docs/ui.md) |
 | Run it on OpenShift | [docs/openshift.md](docs/openshift.md) |
+| Bring it into a closed company network | [company/README.md](company/README.md) |
 | Know which server versions work | [docs/versions.md](docs/versions.md) |
 | Add a new type of data source | [docs/new-data-source-type.md](docs/new-data-source-type.md) |
 | Let Claude Code do it | [docs/claude-code.md](docs/claude-code.md) |
@@ -70,7 +71,8 @@ Terminal 2 uses a script:
 | `scripts` | One folder for each script and each check |
 | `config` | Data sources and settings |
 | `docs` | Help |
-| `deploy` | Helm chart |
+| `deploy` | Helm charts |
+| `company` | What is different in your company: packages, images, OpenShift |
 | `src` | The platform |
 | `tests` | Tests |
 

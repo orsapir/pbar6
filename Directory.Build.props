@@ -10,7 +10,10 @@
     <SerilogVersion>4.4.2</SerilogVersion>
     <SerilogExtensionsVersion>10.0.0</SerilogExtensionsVersion>
     <SerilogConsoleVersion>6.1.2</SerilogConsoleVersion>
+    <ImageFolder>pbar6</ImageFolder>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</WarningsNotAsErrors>
   </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)company/company.props" Condition="Exists('$(MSBuildThisFileDirectory)company/company.props')" />
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

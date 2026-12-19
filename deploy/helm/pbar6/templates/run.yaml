@@ -4,9 +4,12 @@ kind: Job
 metadata:
   name: {{ .Release.Name }}
   labels: {{- include "pbar6.labels" . | nindent 4 }}
+    {{- include "pbar6.companyLabels" . | nindent 4 }}
+  {{- include "pbar6.companyAnnotations" . | nindent 2 }}
 spec:
   parallelism: {{ .Values.pods }}
   backoffLimit: {{ .Values.replacementsForDeadPods }}
+  {{- if .Values.podFailurePolicy }}
   podFailurePolicy:
     rules:
       - action: FailJob
@@ -17,9 +20,12 @@ spec:
       - action: Ignore
         onPodConditions:
           - type: DisruptionTarget
+  {{- end }}
   template:
     metadata:
       labels: {{- include "pbar6.labels" . | nindent 8 }}
+        {{- include "pbar6.companyLabels" . | nindent 8 }}
+      {{- include "pbar6.companyAnnotations" . | nindent 6 }}
     spec:
       restartPolicy: Never
       {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "run" "--name" .Release.Name) .Values.arguments)) | nindent 6 }}

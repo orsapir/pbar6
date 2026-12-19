@@ -8,6 +8,7 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 
 | When | Skill |
 | --- | --- |
+| pbar6 is new in your company network, or a package, an image or OpenShift makes trouble | `set-up-company` |
 | Data must be filled or repaired, and Claude should do everything | `do-reflow` |
 | You only want the script | `new-reflow` |
 | Data sources should be compared all the time | `new-check` |

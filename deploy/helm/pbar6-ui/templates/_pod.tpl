@@ -9,8 +9,13 @@ terminationGracePeriodSeconds: 60
 automountServiceAccountToken: false
 securityContext:
   runAsNonRoot: true
+  {{- if .Values.seccomp }}
   seccompProfile:
     type: RuntimeDefault
+  {{- end }}
+{{- with .Values.pod }}
+{{ toYaml . }}
+{{- end }}
 containers:
   - name: {{ .component }}
     image: {{ required "Set the image with --set image=..." .Values.image | quote }}
@@ -29,6 +34,14 @@ containers:
         value: {{ eq .component "worker" | quote }}
       - name: DOTNET_EnableDiagnostics
         value: "0"
+      {{- range $name, $value := .Values.environment }}
+      - name: {{ $name }}
+        value: {{ $value | quote }}
+      {{- end }}
+      {{- if .Values.trustedCertificates }}
+      - name: SSL_CERT_FILE
+        value: /certificates/ca-bundle.crt
+      {{- end }}
     ports:
       - name: http
         containerPort: 8080
@@ -54,6 +67,11 @@ containers:
     volumeMounts:
       - name: temporary
         mountPath: /tmp
+      {{- if .Values.trustedCertificates }}
+      - name: certificates
+        mountPath: /certificates
+        readOnly: true
+      {{- end }}
       {{- range .Values.secrets }}
       - name: {{ . }}
         mountPath: /secrets/{{ . }}
@@ -62,9 +80,29 @@ containers:
 volumes:
   - name: temporary
     emptyDir: {}
+  {{- if .Values.trustedCertificates }}
+  - name: certificates
+    configMap:
+      name: {{ .Release.Name }}-certificates
+      items:
+        - key: ca-bundle.crt
+          path: ca-bundle.crt
+  {{- end }}
   {{- range .Values.secrets }}
   - name: {{ . }}
     secret:
       secretName: {{ . }}
   {{- end }}
+{{- end }}
+
+{{- define "pbar6-ui.companyLabels" -}}
+{{- with .Values.labels }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
+
+{{- define "pbar6-ui.companyAnnotations" -}}
+{{- with .Values.annotations }}
+annotations: {{- toYaml . | nindent 2 }}
+{{- end }}
 {{- end }}

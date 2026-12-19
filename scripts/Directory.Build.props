@@ -2,7 +2,7 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <ContainerRepository>pbar6/$(MSBuildProjectName)</ContainerRepository>
+    <ContainerRepository>$(ImageFolder)/$(MSBuildProjectName)</ContainerRepository>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Scripting/Pbar6.Scripting.csproj" />

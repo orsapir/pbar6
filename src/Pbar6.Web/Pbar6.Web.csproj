@@ -8,7 +8,7 @@
     <ProjectReference Include="..\Pbar6.Hermetic\Pbar6.Hermetic.csproj" />
   </ItemGroup>
   <PropertyGroup>
-    <ContainerRepository>pbar6/ui</ContainerRepository>
+    <ContainerRepository>$(ImageFolder)/ui</ContainerRepository>
     <ScriptsFolder>$(MSBuildThisFileDirectory)../../scripts/</ScriptsFolder>
     <ConfigFolder>$(MSBuildThisFileDirectory)../../config/</ConfigFolder>
   </PropertyGroup>

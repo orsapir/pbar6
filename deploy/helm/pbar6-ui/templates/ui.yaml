@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: {{ .Release.Name }}
   labels: {{- include "pbar6-ui.labels" $ui | nindent 4 }}
+    {{- include "pbar6-ui.companyLabels" $ui | nindent 4 }}
+  {{- include "pbar6-ui.companyAnnotations" $ui | nindent 2 }}
 spec:
   replicas: 1
   strategy:
@@ -13,6 +15,8 @@ spec:
   template:
     metadata:
       labels: {{- include "pbar6-ui.labels" $ui | nindent 8 }}
+        {{- include "pbar6-ui.companyLabels" $ui | nindent 8 }}
+      {{- include "pbar6-ui.companyAnnotations" $ui | nindent 6 }}
     spec:
       {{- include "pbar6-ui.pod" $ui | nindent 6 }}
 ---
@@ -21,6 +25,8 @@ kind: Service
 metadata:
   name: {{ .Release.Name }}
   labels: {{- include "pbar6-ui.labels" $ui | nindent 4 }}
+    {{- include "pbar6-ui.companyLabels" $ui | nindent 4 }}
+  {{- include "pbar6-ui.companyAnnotations" $ui | nindent 2 }}
 spec:
   selector: {{- include "pbar6-ui.labels" $ui | nindent 4 }}
   ports:
@@ -33,6 +39,8 @@ kind: Route
 metadata:
   name: {{ .Release.Name }}
   labels: {{- include "pbar6-ui.labels" $ui | nindent 4 }}
+    {{- include "pbar6-ui.companyLabels" $ui | nindent 4 }}
+  {{- include "pbar6-ui.companyAnnotations" $ui | nindent 2 }}
 spec:
   {{- if .Values.host }}
   host: {{ .Values.host }}

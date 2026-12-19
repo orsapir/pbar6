@@ -25,3 +25,15 @@ workerResources:
     memory: 512Mi
   limits:
     memory: 2Gi
+
+labels: {}
+
+annotations: {}
+
+environment: {}
+
+trustedCertificates: false
+
+seccomp: true
+
+pod: {}

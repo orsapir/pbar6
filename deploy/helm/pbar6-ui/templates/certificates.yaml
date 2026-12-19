@@ -1,0 +1,9 @@
+{{- if .Values.trustedCertificates }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-certificates
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    config.openshift.io/inject-trusted-cabundle: "true"
+{{- end }}

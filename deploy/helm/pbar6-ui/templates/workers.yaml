@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: {{ .Release.Name }}-workers
   labels: {{- include "pbar6-ui.labels" $worker | nindent 4 }}
+    {{- include "pbar6-ui.companyLabels" $worker | nindent 4 }}
+  {{- include "pbar6-ui.companyAnnotations" $worker | nindent 2 }}
 spec:
   replicas: {{ .Values.workers }}
   selector:
@@ -11,5 +13,7 @@ spec:
   template:
     metadata:
       labels: {{- include "pbar6-ui.labels" $worker | nindent 8 }}
+        {{- include "pbar6-ui.companyLabels" $worker | nindent 8 }}
+      {{- include "pbar6-ui.companyAnnotations" $worker | nindent 6 }}
     spec:
       {{- include "pbar6-ui.pod" $worker | nindent 6 }}

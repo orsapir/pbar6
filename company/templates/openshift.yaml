@@ -1,0 +1,13 @@
+labels: {}
+
+annotations: {}
+
+environment: {}
+
+trustedCertificates: false
+
+seccomp: true
+
+pod:
+  imagePullSecrets:
+    - name: NAME-OF-THE-PULL-SECRET

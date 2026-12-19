@@ -3,5 +3,7 @@ kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}-settings
   labels: {{- include "pbar6.labels" . | nindent 4 }}
+    {{- include "pbar6.companyLabels" . | nindent 4 }}
+  {{- include "pbar6.companyAnnotations" . | nindent 2 }}
 data:
   settings.json: {{ required "Pass the settings with --set-file settings=settings.json, see docs/openshift.md" .Values.settings | quote }}

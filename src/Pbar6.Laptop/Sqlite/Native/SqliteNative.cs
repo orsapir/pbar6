@@ -14,7 +14,9 @@ internal static class SqliteNative
     public const int NullType = 5;
     public static readonly IntPtr CopyText = new(-1);
 
-    private const string Library = "winsqlite3";
+    private const string Library = SqliteLibrary.Name;
+
+    static SqliteNative() => NativeLibrary.SetDllImportResolver(typeof(SqliteNative).Assembly, SqliteLibrary.Resolve);
 
     public static byte[] ToUtf8(string text) => Encoding.UTF8.GetBytes(text + '\0');
 

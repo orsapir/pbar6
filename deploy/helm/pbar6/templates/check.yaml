@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: {{ .Release.Name }}
   labels: {{- include "pbar6.labels" . | nindent 4 }}
+    {{- include "pbar6.companyLabels" . | nindent 4 }}
+  {{- include "pbar6.companyAnnotations" . | nindent 2 }}
 spec:
   replicas: 1
   strategy:
@@ -13,6 +15,8 @@ spec:
   template:
     metadata:
       labels: {{- include "pbar6.labels" . | nindent 8 }}
+        {{- include "pbar6.companyLabels" . | nindent 8 }}
+      {{- include "pbar6.companyAnnotations" . | nindent 6 }}
     spec:
       {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "watch" "--minutes" (.Values.minutesBetweenChecks | toString)) .Values.arguments)) | nindent 6 }}
 {{- end }}

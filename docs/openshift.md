@@ -56,14 +56,18 @@ helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/
 
 ## In a closed network
 
-These must be in your own feed and registry:
+Let Claude do it with the skill `set-up-company`. [company/README.md](../company/README.md) says how to bring pbar6 in.
 
-| What | Name |
+Everything that your cluster wants from each pod goes into `company/openshift.yaml`. Both charts read it with `-f company\openshift.yaml`:
+
+| Setting | Meaning |
 | --- | --- |
-| NuGet packages | `Oracle.ManagedDataAccess.Core`, `Confluent.Kafka`, `librdkafka.redist`, `Serilog`, `Serilog.Extensions.Logging`, `Serilog.Sinks.Console`, and the packages that they need |
-| Base image | `mcr.microsoft.com/dotnet/aspnet:10.0` |
-
-Name your copy of the base image when you build: `-p:ContainerBaseImage=YOUR-REGISTRY/dotnet/aspnet:10.0`.
+| `labels`, `annotations` | Added to every workload and pod |
+| `environment` | More variables, such as a proxy |
+| `trustedCertificates` | `true` puts the certificates of the company into the pods |
+| `seccomp` | `false` for OpenShift 4.10 and older |
+| `podFailurePolicy` | `false` for OpenShift 4.12 and older. Only for runs |
+| `pod` | Anything else that belongs into a pod, such as `imagePullSecrets` or `nodeSelector` |
 
 ## Slow down without changing the pods
 

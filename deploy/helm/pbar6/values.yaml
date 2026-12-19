@@ -8,6 +8,7 @@ arguments: []
 
 pods: 4
 replacementsForDeadPods: 1000
+podFailurePolicy: true
 minutesBetweenChecks: 5
 
 resources:
@@ -18,3 +19,15 @@ resources:
     memory: 1Gi
 
 secrets: []
+
+labels: {}
+
+annotations: {}
+
+environment: {}
+
+trustedCertificates: false
+
+seccomp: true
+
+pod: {}

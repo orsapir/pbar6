@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <ContainerRegistry>REGISTRY-HOST</ContainerRegistry>
+    <ImageFolder>FOLDER-OF-THE-TEAM/pbar6</ImageFolder>
+    <ContainerBaseImage>REGISTRY-HOST/FOLDER/BASE-IMAGE:TAG</ContainerBaseImage>
+  </PropertyGroup>
+</Project>

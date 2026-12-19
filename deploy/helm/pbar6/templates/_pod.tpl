@@ -8,8 +8,13 @@ app.kubernetes.io/component: {{ .Values.mode }}
 terminationGracePeriodSeconds: 60
 securityContext:
   runAsNonRoot: true
+  {{- if .Values.seccomp }}
   seccompProfile:
     type: RuntimeDefault
+  {{- end }}
+{{- with .Values.pod }}
+{{ toYaml . }}
+{{- end }}
 containers:
   - name: worker
     image: {{ required "Set the image of the script with --set image=..." .Values.image | quote }}
@@ -17,6 +22,14 @@ containers:
     env:
       - name: PBAR6_CONFIG
         value: /settings/settings.json
+      {{- range $name, $value := .Values.environment }}
+      - name: {{ $name }}
+        value: {{ $value | quote }}
+      {{- end }}
+      {{- if .Values.trustedCertificates }}
+      - name: SSL_CERT_FILE
+        value: /certificates/ca-bundle.crt
+      {{- end }}
     resources: {{ .Values.resources | toJson }}
     securityContext:
       allowPrivilegeEscalation: false
@@ -29,6 +42,11 @@ containers:
         readOnly: true
       - name: temporary
         mountPath: /tmp
+      {{- if .Values.trustedCertificates }}
+      - name: certificates
+        mountPath: /certificates
+        readOnly: true
+      {{- end }}
       {{- range .Values.secrets }}
       - name: {{ . }}
         mountPath: /secrets/{{ . }}
@@ -40,9 +58,29 @@ volumes:
       name: {{ .Release.Name }}-settings
   - name: temporary
     emptyDir: {}
+  {{- if .Values.trustedCertificates }}
+  - name: certificates
+    configMap:
+      name: {{ .Release.Name }}-certificates
+      items:
+        - key: ca-bundle.crt
+          path: ca-bundle.crt
+  {{- end }}
   {{- range .Values.secrets }}
   - name: {{ . }}
     secret:
       secretName: {{ . }}
   {{- end }}
+{{- end }}
+
+{{- define "pbar6.companyLabels" -}}
+{{- with .Values.labels }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
+
+{{- define "pbar6.companyAnnotations" -}}
+{{- with .Values.annotations }}
+annotations: {{- toYaml . | nindent 2 }}
+{{- end }}
 {{- end }}

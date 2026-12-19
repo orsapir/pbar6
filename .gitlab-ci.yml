@@ -1,0 +1,42 @@
+include:
+  - local: company/gitlab.yml
+    rules:
+      - exists:
+          - company/gitlab.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check, image]
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+scripts:
+  stage: check
+  script:
+    - dotnet run --project src/Pbar6.Tool -- check
+
+tests:
+  stage: check
+  parallel:
+    matrix:
+      - PBAR6_TEST_PART: ["1/4", "2/4", "3/4", "4/4"]
+  variables:
+    PBAR6_CRASH_RUNS: "10"
+  script:
+    - dotnet run --project tests/Pbar6.Tests
+
+image:
+  stage: image
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      exists:
+        - company/company.props
+  variables:
+    ContainerImageTag: $CI_COMMIT_SHORT_SHA
+  script:
+    - dotnet publish src/Pbar6.Web -t:PublishContainer

@@ -1,0 +1,11 @@
+Confluent.Kafka 2.16.0
+librdkafka.redist 2.16.0
+Oracle.ManagedDataAccess.Core 23.26.401
+Serilog 4.4.2
+Serilog.Extensions.Logging 10.0.0
+Serilog.Sinks.Console 6.1.2
+System.Configuration.ConfigurationManager 8.0.0
+System.Diagnostics.PerformanceCounter 8.0.0
+System.DirectoryServices.Protocols 8.0.2
+System.Security.Cryptography.Pkcs 10.0.13
+System.Security.Cryptography.ProtectedData 8.0.0

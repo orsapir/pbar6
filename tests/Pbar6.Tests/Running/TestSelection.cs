@@ -2,7 +2,11 @@ namespace Pbar6.Tests.Running;
 
 public static class TestSelection
 {
+    public const string PartVariable = "PBAR6_TEST_PART";
+
     private const string PartOption = "--part";
+
+    public static IReadOnlyList<string> ReadWords(IReadOnlyList<string> arguments, string? part) => arguments.Count == 0 && !string.IsNullOrEmpty(part) ? [PartOption, part] : arguments;
 
     public static IReadOnlyList<TestCase> Choose(IReadOnlyList<TestCase> tests, IReadOnlyList<string> words)
     {
