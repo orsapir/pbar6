@@ -2,7 +2,7 @@ using Pbar6.Core.Problems;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Loading;
 
-namespace Pbar6.Scripting.Hosting;
+namespace Pbar6.Scripting.Hosting.Logs;
 
 public static class LoggingChoice
 {

@@ -1,7 +1,7 @@
 using Pbar6.Core.Runs;
 using Pbar6.Core.Runs.Monitoring;
 
-namespace Pbar6.Web.Monitoring;
+namespace Pbar6.Web.Monitoring.Views;
 
 public sealed record RunView(
     long Id, string Name, string ScriptName, string Script, string? Variant, string Version, RunState State, RunPhase Phase, string? Reason, long Records, bool IsWhole, DateTimeOffset StartedAt, DateTimeOffset? LastChunkAt,

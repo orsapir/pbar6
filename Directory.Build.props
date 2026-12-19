@@ -7,6 +7,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <OracleDriverVersion>23.26.401</OracleDriverVersion>
     <KafkaClientVersion>2.16.0</KafkaClientVersion>
+    <SerilogVersion>4.4.2</SerilogVersion>
+    <SerilogExtensionsVersion>10.0.0</SerilogExtensionsVersion>
+    <SerilogConsoleVersion>6.1.2</SerilogConsoleVersion>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

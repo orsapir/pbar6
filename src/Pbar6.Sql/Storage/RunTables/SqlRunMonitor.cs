@@ -10,16 +10,20 @@ namespace Pbar6.Sql.Storage.RunTables;
 public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
 {
     private const string RunTable = "PBAR6_RUN";
+    private const string SelectRun = $"select {RunRows.Columns}, CREATED_AT from {RunTable}";
     private const int MillisecondsPerSecond = 1_000;
     private const int ChunksPerPoint = 3;
 
     private static readonly string[] ChunkTables = ["PBAR6_CHUNK", "PBAR6_FINISHED_CHUNK"];
 
-    public Task<IReadOnlyList<RunOverview>> ListNewest(int count, TimeSpan seenWithin, CancellationToken cancellation) => Query<IReadOnlyList<RunOverview>>([], async session =>
-        await Describe(session, await session.Read(session.Dialect.LimitRows($"select {RunRows.Columns}, CREATED_AT from {RunTable} order by ID desc", count), ReadRun), seenWithin), cancellation);
+    public Task<IReadOnlyList<StartedRun>> ListNewest(int count, CancellationToken cancellation) => Query<IReadOnlyList<StartedRun>>([], async session =>
+        await session.Read(session.Dialect.LimitRows($"{SelectRun} order by ID desc", count), ReadRun), cancellation);
 
-    public Task<RunOverview?> Find(long runId, TimeSpan seenWithin, CancellationToken cancellation) => Query<RunOverview?>(null, async session =>
-        (await Describe(session, await session.Read($"select {RunRows.Columns}, CREATED_AT from {RunTable} where ID = :run_id", ReadRun, ("run_id", runId)), seenWithin)).SingleOrDefault(), cancellation);
+    public Task<StartedRun?> Find(long runId, CancellationToken cancellation) => Query<StartedRun?>(null, async session =>
+        (await session.Read($"{SelectRun} where ID = :run_id", ReadRun, ("run_id", runId))).SingleOrDefault(), cancellation);
+
+    public Task<IReadOnlyList<RunOverview>> Describe(IReadOnlyList<StartedRun> runs, TimeSpan seenWithin, CancellationToken cancellation) =>
+        runs.Count == 0 ? Task.FromResult<IReadOnlyList<RunOverview>>([]) : Query<IReadOnlyList<RunOverview>>([], session => Describe(session, runs, seenWithin), cancellation);
 
     public Task<IReadOnlyList<SeenWorker>> ListWorkers(long runId, CancellationToken cancellation) => Query<IReadOnlyList<SeenWorker>>([], async session => await session.Read($"""
         select w.WORKER, {session.Dialect.CurrentTimeInMilliseconds} - w.SEEN_AT, (select count(*) from PBAR6_CHUNK c where c.RUN_ID = w.RUN_ID and c.WORKER = w.WORKER)
@@ -43,9 +47,8 @@ public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
     private Task<T> Query<T>(T answerWithoutTables, Func<SqlSession, Task<T>> work, CancellationToken cancellation) => database.Query(async session =>
         (await session.Read(session.Dialect.SelectTableNames, row => row.Text(0))).Contains(RunTable) ? await work(session) : answerWithoutTables, cancellation);
 
-    private static async Task<IReadOnlyList<RunOverview>> Describe(SqlSession session, IReadOnlyList<(RunInfo Run, DateTimeOffset StartedAt)> runs, TimeSpan seenWithin)
+    private static async Task<IReadOnlyList<RunOverview>> Describe(SqlSession session, IReadOnlyList<StartedRun> runs, TimeSpan seenWithin)
     {
-        if (runs.Count == 0) return [];
         var ids = runs.Select(run => (object)run.Run.Id).ToArray();
         var ofRuns = $"RUN_ID in ({SqlIdList.Placeholders(ids)})";
         var arguments = SqlIdList.Arguments(ids).ToArray();
@@ -68,7 +71,7 @@ public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
     private static async Task<Dictionary<long, long>> ReadNumbers(SqlSession session, string sql, SqlArgument[] arguments) =>
         (await session.Read(sql, row => (RunId: row.Number(0), Number: row.Number(1)), arguments)).ToDictionary(row => row.RunId, row => row.Number);
 
-    private static (RunInfo Run, DateTimeOffset StartedAt) ReadRun(SqlRow row) => (RunRows.Read(row), ToTime(row.Number(RunRows.ColumnCount)));
+    private static StartedRun ReadRun(SqlRow row) => new(RunRows.Read(row), ToTime(row.Number(RunRows.ColumnCount)));
 
     private static DateTimeOffset ToTime(long milliseconds) => DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
 }

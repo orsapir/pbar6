@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Serilog" Version="$(SerilogVersion)" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="$(SerilogExtensionsVersion)" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="$(SerilogConsoleVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Pbar6.IndexNames\Pbar6.IndexNames.csproj" />
     <ProjectReference Include="..\Pbar6.Core\Pbar6.Core.csproj" />
     <ProjectReference Include="..\Pbar6.Sql\Pbar6.Sql.csproj" />

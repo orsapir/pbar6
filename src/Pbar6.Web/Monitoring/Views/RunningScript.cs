@@ -1,4 +1,4 @@
-namespace Pbar6.Web.Monitoring;
+namespace Pbar6.Web.Monitoring.Views;
 
 public sealed record RunningScript(string Script, string? Variant, IReadOnlyList<string> Replacements)
 {

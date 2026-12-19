@@ -6,6 +6,7 @@ using Pbar6.Tool.Repository;
 using Pbar6.Web.Hosting;
 using Pbar6.Web.Jobs.Running;
 using Pbar6.Web.Monitoring;
+using Pbar6.Web.Monitoring.Views;
 using Pbar6.Web.Places;
 using Pbar6.Web.Scripts;
 

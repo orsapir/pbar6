@@ -52,7 +52,7 @@ helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/
 - `--set "arguments={--variant,archive}"` runs a variant.
 - `--set mode=check` starts an always-on check.
 - `--set mode=store` keeps the messages of a Kafka topic. See [kafka.md](kafka.md).
-- With `logging.format` set to `json`, each log line is one JSON object with the run and the worker.
+- With `logging.format` set to `json`, each log line is one JSON object with `time`, `level` and `message`. `Run` and `Worker` say where it comes from. The logs are written with Serilog.
 
 ## In a closed network
 
@@ -60,7 +60,7 @@ These must be in your own feed and registry:
 
 | What | Name |
 | --- | --- |
-| NuGet packages | `Oracle.ManagedDataAccess.Core`, `Confluent.Kafka`, `librdkafka.redist`, and the packages that they need |
+| NuGet packages | `Oracle.ManagedDataAccess.Core`, `Confluent.Kafka`, `librdkafka.redist`, `Serilog`, `Serilog.Extensions.Logging`, `Serilog.Sinks.Console`, and the packages that they need |
 | Base image | `mcr.microsoft.com/dotnet/aspnet:10.0` |
 
 Name your copy of the base image when you build: `-p:ContainerBaseImage=YOUR-REGISTRY/dotnet/aspnet:10.0`.

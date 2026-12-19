@@ -25,6 +25,7 @@ public static class WebServices
         services.AddSingleton<ScriptLibrary>();
         services.AddSingleton<ScriptVersions>();
         services.AddSingleton<DraftWriter>();
+        services.AddSingleton<SharedAnswers>();
         services.AddSingleton<RunReader>();
         services.AddSingleton<JobPlanner>();
         services.AddSingleton<JobRunner>();

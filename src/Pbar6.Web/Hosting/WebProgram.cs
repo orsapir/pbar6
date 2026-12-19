@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Hosting;
+using Pbar6.Scripting.Hosting.Logs;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Jobs;
 using Pbar6.Web.Monitoring;
