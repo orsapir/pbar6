@@ -32,6 +32,9 @@ public sealed class TestPages : IAsyncDisposable
         Write(folder, "scripts/orders-old/orders-old.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
         Write(folder, "scripts/orders-old/Program.cs", "return await Reflow.Table<Order>(\"ORDERS\").Run(args);\n");
         Write(folder, "scripts/orders-old/script.json", """{ "description": "An old script", "owner": "Noa" }""");
+        Write(folder, "scripts/orders-dated/orders-dated.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        Write(folder, "scripts/orders-dated/Program.cs", "return await Reflow.Table<Order>(\"ORDERS\").DateField(order => order.CreatedAt).Run(args);\n");
+        Write(folder, "scripts/orders-dated/script.json", """{ "description": "A script with dates", "owner": "Noa" }""");
         if (hasTables) await TaskTables.ForRuns(SqliteConnector.Connect(Path.Combine(folder.FullName, "pages.db"))).Create(CancellationToken.None);
         var port = FindFreePort();
         var application = WebProgram.Create(new RepositoryFolder(folder.FullName), new WebSettings(port, isDeployed, [], mayChangeProduction, false, true, 2, gitLab));

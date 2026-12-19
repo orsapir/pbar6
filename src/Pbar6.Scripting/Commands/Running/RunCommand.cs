@@ -10,11 +10,11 @@ public sealed class RunCommand(RunStarter starter, FullWay fullWay, RunFinder fi
 {
     public static string Name => "run";
 
-    public static string Description => "Starts a run, or helps with the active one. Options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --remote to let the pods in OpenShift do the work, --from and --until for dates, --keep-old-values to be able to undo it, which is expensive";
+    public static string Description => "Starts a run on the dates from --from until --until, or helps with the active one. Both dates are needed. More options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --remote to let the pods in OpenShift do the work, --keep-old-values to be able to undo it, which is expensive";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption) };
+        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { MustHaveDates = true, Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption) };
         return arguments.Has("full") ? await fullWay.Go(request, cancellation) : (await starter.Start(request, cancellation)).ExitCode;
     }
 }

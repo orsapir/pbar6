@@ -12,6 +12,7 @@ const personInputs = ['by', 'owner'];
 export async function openCommand({ place, form, script, variants = [], variant, values = {}, hasDates = true }) {
   const sources = await loadContents(place).catch(() => ({ indices: [], topics: [], datasets: [], dataSources: [] }));
   const inputs = form.inputs.filter(input => !personInputs.includes(input.name) && (hasDates || input.kind !== 'time'));
+  const lacksDates = !hasDates && form.inputs.some(input => input.kind === 'time' && input.isRequired) && !values.name;
   const rare = inputs.filter(input => input.isRare);
   const agreements = inputs.filter(input => input.confirms).map(input => createAgreement(input, inputs));
   const effect = h('div');
@@ -26,8 +27,9 @@ export async function openCommand({ place, form, script, variants = [], variant,
     h('header', {}, h('h2', {}, script ? `${form.title}: ${script}` : form.title), h('p', { class: 'quiet' }, form.about)),
     variants.length > 0 && h('div', { class: 'field' }, h('label', { for: 'variant' }, 'Variant'), variantSelect),
     inputs.filter(input => !rare.includes(input) && !input.confirms && input.kind !== 'time').map(input => createField(input, sources, values[input.name])),
-    inputs.some(input => input.kind === 'time') && createDateFields(values),
-    !hasDates && form.inputs.some(input => input.kind === 'time') && h('p', { class: 'quiet small' }, 'To choose dates here, add .DateField(row => row.SomeDate) to the script.'),
+    inputs.some(input => input.kind === 'time') && createDateFields(values, inputs.some(input => input.kind === 'time' && input.isRequired)),
+    lacksDates && notice('A run needs dates, and this script does not say which field holds them. Add .DateField(row => row.SomeDate) to the script first.', true),
+    !hasDates && !lacksDates && form.inputs.some(input => input.kind === 'time') && h('p', { class: 'quiet small' }, 'To choose dates here, add .DateField(row => row.SomeDate) to the script.'),
     rare.length > 0 && h('details', {}, h('summary', {}, 'More options'), rare.map(input => createField(input, sources, values[input.name]))),
     agreements.map(agreement => agreement.element), effect, confirmField, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));
@@ -44,7 +46,7 @@ export async function openCommand({ place, form, script, variants = [], variant,
     const needsName = (isProduction && changesData) || form.cantBeUndone;
     confirmField.hidden = !needsName || isForbidden;
     const isAgreed = agreements.map(agreement => agreement.refresh(body)).every(Boolean);
-    submit.disabled = isForbidden || !isAgreed || (needsName && confirmation.value !== place);
+    submit.disabled = isForbidden || lacksDates || !isAgreed || (needsName && confirmation.value !== place);
     submit.className = `button ${isFinal || (isProduction && changesData) ? 'danger' : 'main'}`;
     show(effect, describe(strongest, isForbidden, isFinal));
   }
@@ -58,7 +60,7 @@ export async function openCommand({ place, form, script, variants = [], variant,
 
   async function start(event) {
     event.preventDefault();
-    const missing = inputs.find(input => input.isRequired && readField(body, input).length === 0);
+    const missing = inputs.find(input => input.isRequired && readField(body, input).length === 0 && !(input.notNeededWith && body.elements[input.notNeededWith]?.value));
     if (missing) {
       showProblem(problem, { message: `Fill in "${missing.label}".` });
       body.elements[missing.name].focus();

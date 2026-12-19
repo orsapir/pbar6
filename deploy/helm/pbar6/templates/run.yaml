@@ -1,4 +1,6 @@
 {{- if eq .Values.mode "run" }}
+{{- $from := required "A run always needs dates. Set from, such as 2026-12-01" .Values.from | toString }}
+{{- $until := required "A run always needs dates. Set until, such as 2026-12-08" .Values.until | toString }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -28,5 +30,5 @@ spec:
       {{- include "pbar6.companyAnnotations" . | nindent 6 }}
     spec:
       restartPolicy: Never
-      {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "run" "--name" .Release.Name) .Values.arguments)) | nindent 6 }}
+      {{- include "pbar6.pod" (dict "Values" .Values "Release" .Release "arguments" (concat (list "run" "--name" .Release.Name "--from" $from "--until" $until) .Values.arguments)) | nindent 6 }}
 {{- end }}

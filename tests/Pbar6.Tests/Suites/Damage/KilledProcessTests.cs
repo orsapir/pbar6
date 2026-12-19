@@ -108,7 +108,7 @@ public static class KilledProcessTests
     private static Process StartWorker(string configurationPath, ConcurrentQueue<string> output)
     {
         var script = Path.Combine(AppContext.BaseDirectory, "orders-country.dll");
-        var start = new ProcessStartInfo(FindDotnet(), [script, "run", "--name", "killed"]) { RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(FindDotnet(), [script, "run", "--name", "killed", "--from", "2000-01-01", "--until", "2100-01-01"]) { RedirectStandardOutput = true, RedirectStandardError = true };
         start.Environment["PBAR6_CONFIG"] = configurationPath;
         var process = Process.Start(start)!;
         process.OutputDataReceived += (_, line) => output.Enqueue($"{process.Id}: {line.Data}");

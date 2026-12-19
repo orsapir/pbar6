@@ -11,7 +11,7 @@ public sealed class CommandInputs(IReadOnlyDictionary<string, IReadOnlyList<stri
     public IReadOnlyList<string> ToWords(CommandForm form)
     {
         foreach (var unknown in (values?.Keys ?? []).Except(form.Inputs.Select(input => input.Name))) throw new UserDecisionNeededException($"The command '{form.Name}' has no input '{unknown}'.");
-        foreach (var missing in form.Inputs.Where(input => input.IsRequired && !Has(input.Name))) throw new UserDecisionNeededException($"'{missing.Label}' is empty.");
+        foreach (var missing in form.Inputs.Where(input => input.IsRequired && !Has(input.Name) && !(input.NotNeededWith is { } other && Has(other)))) throw new UserDecisionNeededException($"'{missing.Label}' is empty.");
         return [.. form.Inputs.Where(input => input.IsWord).SelectMany(input => ReadSafely(input)), .. form.Inputs.Where(input => !input.IsWord).SelectMany(ToOption)];
     }
 

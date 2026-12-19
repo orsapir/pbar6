@@ -24,7 +24,7 @@ The steps are in `src/Pbar6.Web/Commands/Catalog/Workflows.cs`.
 
 ## Only some dates
 
-The window of `try`, `rehearse` and `run` has "From" and "Until", as a date in your time zone or in milliseconds. "From" counts, "Until" does not.
+The window of `try`, `rehearse` and `run` has "From" and "Until", as a date in your time zone or in milliseconds. "From" counts, "Until" does not. `run` always needs both.
 
 - The database reads only these records. Give the date column an index, or a large table is still slow.
 - The dates are saved with the run. Every worker, the second pass, "Continue" and "Retry" use the same ones.
@@ -33,7 +33,7 @@ The window of `try`, `rehearse` and `run` has "From" and "Until", as a date in y
 
 ## Schedules
 
-A schedule belongs to one place. It says which script, how often, and which records: all, or the last hours or days.
+A schedule belongs to one place. It says which script, how often, and which records: the last hours or days. A script without a date can't have one.
 
 - The worker pods start it. Exactly one of them does, and another takes over when it dies.
 - Each worker can start two schedules while it also helps runs. With more long schedules than that, add workers.

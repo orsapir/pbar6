@@ -39,7 +39,7 @@ return await Reflow.From(Database("orders-db").Table<Order>("ORDERS"))
     .Run(args);
 ```
 
-All commands work as for a database: `try`, `rehearse`, `simulate`, `run --first 1000`, `run`.
+All commands work as for a database: `try`, `rehearse`, `simulate`, and `run` with [its dates](commands.md#a-run-always-needs-dates).
 
 - Before it sends, pbar6 looks at the newest messages. A time in milliseconds instead of text is refused, and so is a wrong choice of partitions.
 - When a record changes during the run, its newest version is sent again.
@@ -47,7 +47,7 @@ All commands work as for a database: `try`, `rehearse`, `simulate`, `run --first
 
 Know this before you send:
 
-- **There is no undo.** Start with `run --first 1000`.
+- **There is no undo.** Start with a small run: `--first 1000`.
 - pbar6 never creates a topic. Take the right to create topics away from its user too, because some Kafka servers create a missing topic by themselves.
 - **A message can come twice**, after a worker died or when you run a script again. Consumers must accept the same ID twice.
 - **Live messages go on.** Your pipeline may send a newer version, and the script an older one a moment later. The second pass sends the newest one again when the database has it.

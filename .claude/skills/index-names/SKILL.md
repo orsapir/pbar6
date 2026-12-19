@@ -69,7 +69,7 @@ Only **new** documents need this. A document that exists is found through the re
    ```
 
    Every index must say that all documents belong there. WRONG names one document, its real index, and the index of your rule. Then your rule is wrong, or the old code had an exception. Look at the document, go back to step 2, and ask the person. Do the same with `--on production`.
-8. **Try it on load.** Take a script that adds documents, such as `orders-missing`. Run `rehearse`, then `run --first 1000`, then step 7 again.
+8. **Try it on load.** Take a script that adds documents, such as `orders-missing`. Run `rehearse`, then `run --first 1000` with `--from` and `--until`, then step 7 again.
 9. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`. Show the person the table again, with the result of step 7 for each index. An index without documents proves nothing, so say which rows were not proven.
 
 Mistakes that happen easily when logic moves from other code:

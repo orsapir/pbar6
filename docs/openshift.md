@@ -31,7 +31,7 @@ Write the settings of the place into one file. It holds no passwords:
 Start a small run:
 
 ```powershell
-helm install orders-details-small deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=1 --set "arguments={--first,1000}" --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
+helm install orders-details-small deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set from=2026-12-01 --set until=2026-12-08 --set pods=1 --set "arguments={--first,1000}" --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
 ```
 
 Look at the result:
@@ -43,11 +43,12 @@ oc logs job/orders-details-small
 Start the whole run with 8 pods:
 
 ```powershell
-helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set pods=8 --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
+helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set from=2026-12-01 --set until=2026-12-08 --set pods=8 --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
 ```
 
 `secrets` names every secret that the settings use, also `pbar6-tasks` for the task tables, and `grafana` when you use it.
 
+- `from` and `until` are needed. Without them, Helm installs nothing.
 - Every run is its own release, so runs never replace each other.
 - `--set pods=20` with `helm upgrade` adds pods to a run.
 - `--set "arguments={--variant,archive}"` runs a variant.

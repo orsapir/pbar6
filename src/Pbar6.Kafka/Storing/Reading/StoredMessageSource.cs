@@ -6,9 +6,14 @@ using Pbar6.Sql.Access;
 
 namespace Pbar6.Kafka.Storing.Reading;
 
-public sealed class StoredMessageSource(SqlDatabase database, string tableName) : IRecordSource
+public sealed class StoredMessageSource(SqlDatabase database, string tableName, TimeWindow? window = null) : IDatedSource
 {
     private readonly string table = MessageTable.EnsureValid(tableName);
+    private readonly TimeWindow dates = window ?? TimeWindow.Everything;
+
+    public IDatedSource UseDateField(string field) => throw new UserDecisionNeededException("The date of a stored message is the time when it was sent. Remove .DateField from the script.");
+
+    public IDatedSource During(TimeWindow wanted) => new StoredMessageSource(database, tableName, wanted);
 
     public Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation) => database.QuerySnapshot(async session =>
     {
@@ -47,7 +52,13 @@ public sealed class StoredMessageSource(SqlDatabase database, string tableName) 
     public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) => NextRecord.At((await ReadNext(range, new BatchLimit(1, long.MaxValue), cancellation)).FirstOrDefault()?.Id);
 
     private string SelectIds(KeyRange range) =>
-        $"select distinct RECORD_ID from {table} where RECORD_ID is not null{(range.AfterId is null ? "" : " and RECORD_ID > :after_id")}{(range.UpToId is null ? "" : " and RECORD_ID <= :up_to_id")}";
+        $"select RECORD_ID from {table} where RECORD_ID is not null{(range.AfterId is null ? "" : " and RECORD_ID > :after_id")}{(range.UpToId is null ? "" : " and RECORD_ID <= :up_to_id")} group by RECORD_ID{NewestMessageIsInDates()}";
+
+    private string NewestMessageIsInDates()
+    {
+        string[] limits = [.. dates.From is null ? [] : (string[])["max(SENT_AT) >= :sent_from"], .. dates.Until is null ? [] : (string[])["max(SENT_AT) < :sent_until"]];
+        return limits.Length == 0 ? "" : $" having {string.Join(" and ", limits)}";
+    }
 
     private SourceRecord ToRecord(StoredMessage message)
     {
@@ -64,11 +75,13 @@ public sealed class StoredMessageSource(SqlDatabase database, string tableName) 
 
     private static StoredMessage ReadMessage(SqlRow row) => new((int)row.Number(0), row.Number(1), row.Number(2), row.Text(3), row.TextOrNull(4), row.TextOrNull(5));
 
-    private static SqlArgument[] Arguments(KeyRange range)
+    private SqlArgument[] Arguments(KeyRange range)
     {
         var arguments = new List<SqlArgument>();
         if (range.AfterId is not null) arguments.Add(("after_id", range.AfterId));
         if (range.UpToId is not null) arguments.Add(("up_to_id", range.UpToId));
+        if (dates.From is { } from) arguments.Add(("sent_from", from.ToUnixTimeMilliseconds()));
+        if (dates.Until is { } until) arguments.Add(("sent_until", until.ToUnixTimeMilliseconds()));
         return [.. arguments];
     }
 }

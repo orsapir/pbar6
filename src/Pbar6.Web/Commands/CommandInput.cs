@@ -6,6 +6,8 @@ public sealed record CommandInput(string Name, string Label, InputKind Kind)
 
     public bool IsRequired { get; init; }
 
+    public string? NotNeededWith { get; init; }
+
     public string? Hint { get; init; }
 
     public string? Suggestion { get; init; }

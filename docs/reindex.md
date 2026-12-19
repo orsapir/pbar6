@@ -112,5 +112,5 @@ Invoke-RestMethod -Method Post http://localhost:9202/playground/lose
 The archive has calculated names. This brings its lost documents back:
 
 ```powershell
-.\pbar orders-missing run --variant archive
+.\pbar orders-missing run --variant archive --from 2026-12-01 --until 2026-12-08
 ```

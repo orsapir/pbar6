@@ -7,6 +7,7 @@ public sealed record Rhythm(int? EveryMinutes, string? At, IReadOnlyList<DayOfWe
 {
     private const int MostMinutes = 7 * 24 * 60;
     private const int DaysToLookAhead = 8;
+    private const int HoursOfDay = 24;
     private const string TimeFormat = "HH:mm";
 
     public void EnsureRight()
@@ -32,12 +33,21 @@ public sealed record Rhythm(int? EveryMinutes, string? At, IReadOnlyList<DayOfWe
         return due;
     }
 
+    public DateTimeOffset GoBack(DateTimeOffset moment, int hours)
+    {
+        if (EveryMinutes is not null || hours % HoursOfDay != 0) return moment.AddHours(-hours);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZone!);
+        return ToMoment(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, zone).DateTime).AddDays(-hours / HoursOfDay).ToDateTime(ReadTime()), zone);
+    }
+
     public DateTimeOffset FindNextDay(DateTimeOffset after, TimeZoneInfo zone)
     {
-        var time = TimeOnly.ParseExact(At!, TimeFormat, CultureInfo.InvariantCulture);
+        var time = ReadTime();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(after, zone).DateTime);
         return Enumerable.Range(0, DaysToLookAhead).Select(today.AddDays).Where(day => Days!.Contains(day.DayOfWeek)).Select(day => ToMoment(day.ToDateTime(time), zone)).First(moment => moment > after);
     }
+
+    private TimeOnly ReadTime() => TimeOnly.ParseExact(At!, TimeFormat, CultureInfo.InvariantCulture);
 
     private static DateTimeOffset ToMoment(DateTime local, TimeZoneInfo zone)
     {

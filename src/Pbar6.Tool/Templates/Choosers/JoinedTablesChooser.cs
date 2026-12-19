@@ -35,8 +35,7 @@ public sealed class JoinedTablesChooser : ITemplateChooser
         var variables = joined.Prepend(source).Select(table => table.Variable).ToList();
         var parameters = variables.Count == 1 ? variables[0] : $"({string.Join(", ", variables)})";
         var fields = ProposeFields(joined.Count == 0 ? [source] : joined);
-        var dates = source.DateColumn is { } date ? $"    .DateField({source.Variable} => {source.Variable}.{date.PropertyName})\n" : "";
-        return $"return await Reflow.From({source.Reference.Code})\n{dates}{string.Concat(joins)}    .{target}, {parameters} => new\n    {{\n{string.Concat(fields.Select(field => $"        {field},\n"))}    }})\n    .Run(args);\n";
+        return $"return await Reflow.From({source.Reference.Code})\n{source.DateLine}{string.Concat(joins)}    .{target}, {parameters} => new\n    {{\n{string.Concat(fields.Select(field => $"        {field},\n"))}    }})\n    .Run(args);\n";
     }
 
     private static IEnumerable<string> ProposeFields(IReadOnlyList<DescribedTable> tables)

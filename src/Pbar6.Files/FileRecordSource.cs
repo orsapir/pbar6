@@ -1,12 +1,19 @@
+using System.Globalization;
 using Pbar6.Core.Databases.Sources;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 
 namespace Pbar6.Files;
 
-public sealed class FileRecordSource(FileFolder folder, string file, string idField) : IRecordSource
+public sealed class FileRecordSource(FileFolder folder, string file, string idField, string? dateField = null, TimeWindow? window = null) : IDatedSource
 {
-    private readonly Lazy<IReadOnlyList<SourceRecord>> records = new(() => folder.ReadLines(file).Select(fields => ToRecord(fields, idField, file)).Order(RecordIdOrder.Instance).ToList());
+    private readonly Lazy<IReadOnlyList<SourceRecord>> records = new(() => folder.ReadLines(file).Where(fields => IsWanted(fields, file, dateField, window ?? TimeWindow.Everything)).Select(fields => ToRecord(fields, idField, file)).Order(RecordIdOrder.Instance).ToList());
+
+    public IDatedSource UseDateField(string field) => new FileRecordSource(folder, file, idField, field, window);
+
+    public IDatedSource During(TimeWindow wanted) => dateField is not null || wanted.IsEverything
+        ? new FileRecordSource(folder, file, idField, dateField, wanted)
+        : throw new UserDecisionNeededException($"The script does not say which field of {file} holds the date. Add .DateField(row => row.SomeDate) to the script.");
 
     public Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation)
     {
@@ -30,6 +37,15 @@ public sealed class FileRecordSource(FileFolder folder, string file, string idFi
     private IEnumerable<SourceRecord> FindInRange(KeyRange range) => records.Value
         .SkipWhile(record => range.AfterId is not null && RecordIdOrder.CompareIds(record.Id, range.AfterId) <= 0)
         .TakeWhile(record => range.UpToId is null || RecordIdOrder.CompareIds(record.Id, range.UpToId) <= 0);
+
+    private static bool IsWanted(JsonObject fields, string file, string? dateField, TimeWindow window) => window.IsEverything || window.Contains(ReadDate(fields, file, dateField!));
+
+    private static DateTimeOffset ReadDate(JsonObject fields, string file, string dateField) => fields[dateField] switch
+    {
+        JsonValue value when value.TryGetValue<long>(out var milliseconds) => DateTimeOffset.FromUnixTimeMilliseconds(milliseconds),
+        JsonValue value when DateTimeOffset.TryParse(value.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) => time,
+        var other => throw new UserDecisionNeededException($"A line in {file} needs a date in {dateField}, but it has '{other}'. Correct the file, so that no line is forgotten."),
+    };
 
     private static SourceRecord ToRecord(JsonObject fields, string idField, string file) =>
         new(fields[idField]?.ToString() ?? throw new UserDecisionNeededException($"A line in {file} has no {idField}."), fields, fields);

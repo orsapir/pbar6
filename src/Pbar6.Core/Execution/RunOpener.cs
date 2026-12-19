@@ -38,6 +38,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
+        request.EnsureHasDates();
         await fields.EnsureUsable(cancellation);
         var source = script.During(request.Window).Source;
         foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) await target.EnsureUsable(cancellation);

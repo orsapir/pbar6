@@ -9,7 +9,7 @@ public sealed record Schedule(
 {
     public string ScriptName => Variant is null ? Script : $"{Script}@{Variant}";
 
-    public TimeWindow Window => LastHours is { } hours ? new TimeWindow(NextAt.AddHours(-hours), PlannedAt) : TimeWindow.Everything;
+    public TimeWindow Window => LastHours is { } hours ? new TimeWindow(Rhythm.GoBack(NextAt, hours), PlannedAt) : TimeWindow.Everything;
 
     public string RunName => $"{ScriptName}-{NextAt.UtcDateTime:yyyyMMdd-HHmmss}-s{Id}";
 

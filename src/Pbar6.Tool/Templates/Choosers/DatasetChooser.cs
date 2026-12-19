@@ -18,6 +18,7 @@ public sealed class DatasetChooser : ITemplateChooser
             RowRecord.CreateFile(table.Reference.RowName, table.Columns),
             ("Program.cs", $"""
                 return await Reflow.Table<{table.Reference.RowName}>("{dataset}")
+                {table.DateLine.TrimEnd()}
                     .Set({field}, {table.Variable} => throw new NotImplementedException("Write the rule here"))
                     .Run(args);
 

@@ -41,6 +41,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
 
     private async Task EnsureCanBegin(RunRequest request, CancellationToken cancellation)
     {
+        request.EnsureHasDates();
         if (request is { KeepOldValues: true, CostIsAccepted: false }) throw new UserDecisionNeededException($"See the cost first with 'run --{OldValueCost.KeepOption}'. Then add '--{OldValueCost.AcceptOption}' here.");
         await storage.Schema.EnsureReady(cancellation);
         new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).EnsureFree(request.Window);

@@ -53,7 +53,8 @@ public static class CommandFormTests
     private static async Task ValuesStayValues()
     {
         await ExpectRefusal("run", new() { ["name"] = ["--without-small-run"] }, "can't start with --");
-        await ExpectRefusal("run", new() { ["first"] = ["many"] }, "needs a number");
+        await ExpectRefusal("run", new() { ["first"] = ["many"], ["name"] = ["one"] }, "needs a number");
+        await ExpectRefusal("run", new() { ["from"] = ["1"] }, "'Until' is empty");
         await ExpectRefusal("run", new() { ["on"] = ["prod"] }, "has no input 'on'");
         await ExpectRefusal("run", new() { ["name"] = ["one", "two"] }, "takes one value");
         await ExpectRefusal("forget", [], "is empty");

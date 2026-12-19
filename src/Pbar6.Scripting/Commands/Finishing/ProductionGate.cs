@@ -15,8 +15,10 @@ public sealed class ProductionGate(PlatformSettings settings, AssembledScript as
     {
         if (!settings.IsProduction || request.FirstRecords is not null || arguments.Has(SkipOption)) return;
         await storage.Schema.EnsureReady(cancellation);
-        if (await FindToHelp(request, cancellation) is not { IsActive: true } && !await storage.Runs.HasPassed(assembled.Script.Name, assembled.Script.Version, cancellation))
-            throw new UserDecisionNeededException($"This is production, and this version of the script has not passed a small run here. Start with 'run --first 1000' and look at the result. '--{SkipOption}' skips this.");
+        if (await FindToHelp(request, cancellation) is { IsActive: true }) return;
+        request.EnsureHasDates();
+        if (!await storage.Runs.HasPassed(assembled.Script.Name, assembled.Script.Version, cancellation))
+            throw new UserDecisionNeededException($"This is production, and this version of the script has not passed a small run here. Add '--first 1000' to the same command first, and look at the result. '--{SkipOption}' skips this.");
     }
 
     private async Task<RunInfo?> FindToHelp(RunRequest request, CancellationToken cancellation) => request.Name is { } name

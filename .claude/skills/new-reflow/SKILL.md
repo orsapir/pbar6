@@ -14,7 +14,7 @@ description: Creates a pbar6 script that fills or repairs data, such as a reflow
    - A table and its index together: `pbar new NAME --dataset DATASET --owner WHO --about TEXT`
 4. Edit `Program.cs`: keep only the wanted fields and write the rules. Keep only the needed properties in the row records. Write `?` behind a type that can be empty.
 5. Run `try`, `rehearse` and `simulate`. Show the person the values before and after, fields that would become empty, failures and odd values. Fix the script until they agree.
-6. When the table has a date such as `CREATED_AT`, keep `.DateField(...)` in the script, so that people can run it for some dates and on a schedule. Keep a property for the column by which the table is partitioned, even when the rule does not need it: pbar6 is then much faster. `pbar NAME fields` says LOOK when it is missing.
+6. **A run always needs dates, so every script names one:** `.DateField(...)`. When the new script says `NameTheDateHere`, or the date that pbar6 chose looks wrong, ask the person which column says when a record belongs to a range. Ask also if that column can be empty, because a row without a date is in no run. An index can have `dateField` in the settings instead. Keep a property for the column by which the table is partitioned, even when the rule does not need it: pbar6 is then much faster. `pbar NAME fields` says LOOK when it is missing.
 7. Run `pbar check`.
 
 Rules:

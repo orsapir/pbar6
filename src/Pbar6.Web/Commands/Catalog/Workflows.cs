@@ -15,7 +15,7 @@ public static class Workflows
             new("rehearse", "Rehearse 2,000 records", "See what would change, and what would fail.") { IsSafe = true },
             new("simulate", "Simulate crashes", "A copy in memory, with dying workers and odd values. Not in production.") { IsSafe = true, IsPossibleInProduction = false },
             new("run", "Run the first 1,000", "A small real run. Production needs it before the whole run.") { Inputs = new Dictionary<string, IReadOnlyList<string>> { ["first"] = ["1000"] } },
-            new("run", "Run everything", "The whole source. A second pass checks every record again."),
+            new("run", "Run all chosen dates", "Every record of the dates you choose. A second pass checks them again."),
         ],
         [ScriptKind.Check] =
         [

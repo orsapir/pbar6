@@ -75,13 +75,13 @@ A variant gives the names in the script another meaning. It is a few lines in `s
 ```
 
 ```powershell
-.\pbar orders-details run --variant archive
+.\pbar orders-details run --variant archive --from 2026-12-01 --until 2026-12-08
 ```
 
 For one time, without a variant:
 
 ```powershell
-.\pbar orders-details run --use orders-db=archive-db --use orders=archive-orders
+.\pbar orders-details run --use orders-db=archive-db --use orders=archive-orders --from 2026-12-01 --until 2026-12-08
 ```
 
 Each variant has its own runs, status and undo. Several variants can run at the same time.
@@ -94,10 +94,10 @@ Each variant has its own runs, status and undo. Several variants can run at the 
 | `try` | A few records before and after. Writes nothing |
 | `rehearse` | 2,000 records from everywhere: values per field, fields that would become empty, failures. Writes nothing |
 | `simulate` | Dangerous situations and odd values on a copy in memory. Writes nothing |
-| `run --on load` | The whole run on load |
+| `run --on load --from DATE --until DATE` | The run on load. It always [needs both dates](commands.md#a-run-always-needs-dates) |
 | Pull request | Another person reads the rule |
-| `run --first 1000 --on production` | A small real run |
-| `run --on production` | The whole run. Refused until a small run of the same version passed |
+| `run --first 1000 --on production` with the dates | A small real run |
+| `run --on production` with the dates | The whole run. Refused until a small run of the same version passed |
 
 The second pass of a run uses the same script. It proves that the data is what the script says, not that the rule is right. A person has to judge the rule.
 
@@ -106,7 +106,7 @@ The second pass of a run uses the same script. It proves that the data is what t
 | Command | What it does |
 | --- | --- |
 | `run --full` | `try`, `rehearse`, a small run and then everything. Stops at the first problem, and in production after the small run |
-| `run` | Starts a run. Started in several terminals or pods, they share the work |
+| `run --from DATE --until DATE` | Starts a run. Started in several terminals or pods, they share the work |
 | `run --remote` | Opens the run here, and the worker pods in OpenShift do the work |
 | `status` | Shows the newest run |
 | `stop`, `continue` | Stops the run in all pods, and goes on later at the same place |

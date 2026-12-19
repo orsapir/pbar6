@@ -8,6 +8,8 @@ public sealed record TimeWindow(DateTimeOffset? From, DateTimeOffset? Until)
 
     public static TimeWindow FromMilliseconds(long? from, long? until) => new(ToTime(from), ToTime(until));
 
+    public bool Contains(DateTimeOffset moment) => !(moment < From) && !(moment >= Until);
+
     public bool Overlaps(TimeWindow other) => StartsBeforeEndOf(other) && other.StartsBeforeEndOf(this);
 
     public override string ToString() => (From, Until) switch

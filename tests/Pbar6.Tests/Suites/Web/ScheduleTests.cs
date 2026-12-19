@@ -16,6 +16,7 @@ public static class ScheduleTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("a schedule finds its next time, also when the clock changes", NextTimeIsFound),
+        new("a nightly schedule leaves no hour out when the clock changes", NoHourIsLeftOut),
         new("a schedule that was late covers everything it missed at once", MissedTimesAreCovered),
         new("only one worker starts a schedule, and another takes over when it dies", OneWorkerStarts),
         new("a failed start is tried again with the same dates, and a good one moves on", FailuresAreTriedAgain),
@@ -36,6 +37,22 @@ public static class ScheduleTests
         Expect.Equal(At("2026-03-28T00:30:00Z"), nightly.FindNextDay(At("2026-03-27T12:00:00Z"), zone), "night before the change, two hours ahead of UTC");
         Expect.Equal(At("2026-03-29T00:00:00Z"), nightly.FindNextDay(At("2026-03-28T12:00:00Z"), zone), "a time that does not exist moves to the first one that does");
         Expect.Equal(At("2026-03-29T23:30:00Z"), nightly.FindNextDay(At("2026-03-29T12:00:00Z"), zone), "night after the change, three hours ahead of UTC");
+        return Task.CompletedTask;
+    }
+
+    private static Task NoHourIsLeftOut()
+    {
+        foreach (var (time, hours) in new[] { ("02:00", 24), ("12:00", 24), ("01:30", 48) })
+        {
+            var rhythm = new Rhythm(null, time, EveryDay, OperatingSystem.IsWindows() ? "Israel Standard Time" : "Asia/Jerusalem");
+            var planned = At("2026-01-01T12:00:00Z");
+            for (var night = 0; night < 400; night++)
+            {
+                var next = rhythm.FindNext(planned);
+                Expect.That(rhythm.GoBack(next, hours) <= planned, $"the run at {next:O} to begin where the one at {planned:O} ended, but it begins at {rhythm.GoBack(next, hours):O}");
+                planned = next;
+            }
+        }
         return Task.CompletedTask;
     }
 
@@ -94,12 +111,13 @@ public static class ScheduleTests
     {
         await using var pages = await TestPages.Open(isDeployed: true, hasTables: true);
         var nightly = new { everyMinutes = 5 };
-        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-old", rhythm = nightly })).Contains("Type the name of the place"), "a schedule in production to need a confirmation");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-dated", rhythm = nightly, lastHours = 24 })).Contains("Type the name of the place"), "a schedule in production to need a confirmation");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-old", rhythm = nightly, lastHours = 24 })).Contains(".DateField("), "dates to need a date field");
-        Expect.Equal(HttpStatusCode.OK, (await pages.Send(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-old", rhythm = nightly })).Status, "adding");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-dated", rhythm = nightly })).Contains("always needs dates"), "a schedule without dates to be refused");
+        Expect.Equal(HttpStatusCode.OK, (await pages.Send(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-dated", rhythm = nightly, lastHours = 24 })).Status, "adding");
         async Task<JsonNode> Read() => (await pages.Send(HttpMethod.Get, "api/places/load/schedules")).Body!.AsArray().Single()!;
         var added = await Read();
-        Expect.Equal("Dana, orders-old, True", $"{added["createdBy"]}, {added["script"]}, {added["isActive"]!.GetValue<bool>()}", "new schedule");
+        Expect.Equal("Dana, orders-dated, True", $"{added["createdBy"]}, {added["script"]}, {added["isActive"]!.GetValue<bool>()}", "new schedule");
         await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/pause");
         Expect.Equal(false, (await Read())["isActive"]!.GetValue<bool>(), "after the pause");
         await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/resume");

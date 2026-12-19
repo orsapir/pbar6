@@ -20,6 +20,6 @@ public sealed record ReflowScript(
     {
         IDatedSource dated => this with { Source = dated.During(window) },
         _ when window.IsEverything => this,
-        _ => throw new UserDecisionNeededException("The source of this script can't be limited to dates. Run it without dates, or filter in the script with .Where."),
+        _ => throw new UserDecisionNeededException("The source of this script can't be limited to dates, so a run can't start. Use a source that knows dates, such as a table, an index, a file or stored messages."),
     };
 }

@@ -24,17 +24,31 @@ What a command can change:
 
 `forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
 
+### A run always needs dates
+
+A new run needs both `--from` and `--until`, also a small one, one on the pages and one of a schedule. So it never changes more than you want.
+
+```powershell
+.\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08
+```
+
+- Without them, pbar6 starts nothing. To take everything, name a range that holds everything.
+- Only helping needs no dates: `run` in a second terminal joins the run that is active, and takes its dates.
+- The script names the date: `.DateField(order => order.CreatedAt)`. This works for tables and files. An index can have `dateField` in the settings instead. For stored Kafka messages, it is the time when the newest message of a record was sent.
+- **A row without a date is in no run.** A table can have such rows when its date column may be empty. Look for them once. A file with such a line is refused.
+- `try` and `rehearse` change nothing, so dates are optional there.
+
 ### The whole way with one command
 
 ```powershell
-.\pbar orders-details run --on load --full
+.\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08 --full
 ```
 
 It does four steps, and stops at the first one that finds a problem:
 
 1. `try`: shows 5 records before and after
 2. `rehearse`: computes about 2,000 records from everywhere, and stops when one of them fails
-3. `run --first 1000`: a small run with its second pass
+3. The same with `--first 1000`: a small run with its second pass
 4. `run`: everything
 
 - **In production it stops after step 3.** A person looks at the result, and then starts `run`.
@@ -55,7 +69,7 @@ They work side by side when their dates don't overlap:
 .\pbar orders-details run --on load --from 2026-07-01 --until 2027-01-01
 ```
 
-- **Dates that overlap are refused.** Two runs never work on the same records. A run without dates overlaps with every other one.
+- **Dates that overlap are refused.** Two runs never work on the same records.
 - The same dates again help the run that is active.
 - When several runs are active, `stop`, `continue`, `undo` and the others need `--name`. They show the names.
 - All runs of one script share `maxRecordsPerSecond`. So several runs are not faster than one. They are useful when one range is more urgent, or when a long run must not block a short one.
@@ -63,7 +77,7 @@ They work side by side when their dates don't overlap:
 ### Start here and let OpenShift work
 
 ```powershell
-.\pbar orders-details run --on load --remote
+.\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08 --remote
 ```
 
 Your computer counts the records, opens the run and then only watches. The worker pods do the work. Close the window whenever you like, the run goes on.
@@ -85,7 +99,7 @@ Your computer counts the records, opens the run and then only watches. The worke
 So a run keeps nothing. To be able to undo one, start it with both options:
 
 ```powershell
-.\pbar orders-details run --on load --keep-old-values --accept-cost
+.\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08 --keep-old-values --accept-cost
 ```
 
 With only the first option, pbar6 shows the cost for your number of records and starts nothing. Delete the old values with `forget` when you are sure.
@@ -105,7 +119,7 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |

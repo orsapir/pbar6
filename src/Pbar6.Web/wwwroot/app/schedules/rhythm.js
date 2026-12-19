@@ -40,6 +40,12 @@ export function describeRhythm(rhythm) {
   return `${days} at ${rhythm.at} (${rhythm.timeZone})`;
 }
 
+export function hoursBetweenStarts(rhythm) {
+  if (rhythm.everyMinutes) return rhythm.everyMinutes / 60;
+  const days = (rhythm.days ?? []).map(day => dayNames.indexOf(day)).sort((one, other) => one - other);
+  return 24 * Math.max(1, ...days.map((day, position) => position + 1 < days.length ? days[position + 1] - day : days[0] + 7 - day));
+}
+
 export function describeHours(hours) {
   if (!hours) return 'All records';
   if (hours % 24 === 0) return hours === 24 ? 'The last 24 hours' : `The last ${hours / 24} days`;

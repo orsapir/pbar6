@@ -92,6 +92,9 @@ public sealed class TopicWorld : IAsyncDisposable
 
     public Task<IReadOnlyList<ReceivedMessage>> ReadAll() => TopicContent.ReadAll(Address, Topic);
 
+    public async Task<DateTimeOffset> FindLastSending() =>
+        DateTimeOffset.FromUnixTimeMilliseconds(await Inner.OrderDatabase.Query(session => session.ReadNumber($"select max(SENT_AT) from {StoreTable}"), CancellationToken.None));
+
     public async ValueTask DisposeAsync()
     {
         if (broker is null) await RealTopics.Delete(Address, Topic);

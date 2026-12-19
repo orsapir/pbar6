@@ -33,7 +33,9 @@ public sealed class ScheduleBook(ScheduleStores stores, PlaceCatalog places, Scr
         request.Rhythm.EnsureRight();
         if (!string.IsNullOrEmpty(request.Variant) && !script.Variants.Contains(request.Variant)) throw new UserDecisionNeededException($"{script.Name} has no variant '{request.Variant}'.");
         if (request.LastHours is < 1 or > MostHours) throw new UserDecisionNeededException("Choose between 1 hour and 1 year.");
-        if (request.LastHours is not null && !(changesData && script.HasDates)) throw new UserDecisionNeededException($"{script.Name} does not say which field holds the date. Add .DateField(row => row.SomeDate) to the script.");
+        if (request.LastHours is not null && !changesData) throw new UserDecisionNeededException($"{script.Name} changes no data, so it needs no dates.");
+        if (changesData && !script.HasDates) throw new UserDecisionNeededException($"{script.Name} does not say which field holds the date. Add .DateField(row => row.SomeDate) to the script.");
+        if (changesData && request.LastHours is null) throw new UserDecisionNeededException("A run always needs dates. Choose which records, such as the last 24 hours.");
         if (changesData && places.IsProduction(place) && request.Confirmation != place) throw new UserDecisionNeededException($"Type the name of the place to confirm: {place}");
         var id = await stores.Open(place).Add(script.Name, string.IsNullOrEmpty(request.Variant) ? null : request.Variant, request.Rhythm, request.LastHours, person, cancellation);
         logger.LogInformation("{Person} added schedule {Schedule} for {Script} on {Place}", person, id, script.Name, place);

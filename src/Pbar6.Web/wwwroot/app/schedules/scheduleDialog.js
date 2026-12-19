@@ -2,7 +2,7 @@ import { post } from '../common/api.js';
 import { h, show } from '../common/dom.js';
 import { findPlace, session } from '../common/session.js';
 import { notice, openDialog, showProblem } from '../parts/dialogs.js';
-import { createRhythm, describeHours } from './rhythm.js';
+import { createRhythm, describeHours, hoursBetweenStarts } from './rhythm.js';
 
 const hourChoices = [1, 6, 24, 48, 168, 720];
 
@@ -12,9 +12,10 @@ export function openSchedule({ place, scripts, scriptName, added }) {
   if (scriptName) script.value = scriptName;
   const variant = h('select', { id: 'variant' });
   const variantField = h('div', { class: 'field' }, h('label', { for: 'variant' }, 'Variant'), variant);
-  const hours = h('select', { id: 'hours' }, h('option', { value: '' }, 'All records'), hourChoices.map(number => h('option', { value: number }, describeHours(number))));
+  const hours = h('select', { id: 'hours' }, h('option', { value: '' }, 'Choose'), hourChoices.map(number => h('option', { value: number }, describeHours(number))));
   const hoursField = h('div', { class: 'field' }, h('label', { for: 'hours' }, 'Which records'), hours, h('span', { class: 'hint' }, 'Counted back from the planned time. After a break, the next run also covers the time that was missed.'));
   const explanation = h('div');
+  const gap = h('div');
   const rhythm = createRhythm();
   const confirmation = h('input', { type: 'text', id: 'confirmation', autocomplete: 'off', spellcheck: 'false' });
   const confirmField = h('div', { class: 'field' }, h('label', { for: 'confirmation' }, `Type ${place} to confirm`), confirmation);
@@ -23,7 +24,7 @@ export function openSchedule({ place, scripts, scriptName, added }) {
   const body = h('form', { class: 'dialog', novalidate: true, oninput: refreshButton, onsubmit: save },
     h('header', {}, h('h2', {}, 'New schedule'), h('p', { class: 'quiet' }, `The workers start it on ${place}. If the last run is still working, the next one waits for it.`)),
     h('div', { class: 'field' }, h('label', { for: 'script' }, 'Script'), script),
-    variantField, rhythm.element, hoursField, explanation, confirmField, problem,
+    variantField, rhythm.element, hoursField, gap, explanation, confirmField, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));
   const dialog = openDialog(body);
   refresh();
@@ -37,7 +38,6 @@ export function openSchedule({ place, scripts, scriptName, added }) {
     show(variant, h('option', { value: '' }, 'None, the normal data sources'), chosen.variants.map(name => h('option', { value: name }, name)));
     variantField.hidden = chosen.variants.length === 0;
     hoursField.hidden = chosen.kind !== 'reflow' || !chosen.hasDates;
-    if (hoursField.hidden) hours.value = '';
     show(explanation, explain(chosen));
     refreshButton();
   }
@@ -45,20 +45,30 @@ export function openSchedule({ place, scripts, scriptName, added }) {
   function explain(chosen) {
     if (chosen.kind === 'check') return h('p', { class: 'quiet small' }, 'It compares all data sources each time. It changes no data.');
     if (chosen.kind === 'store') return h('p', { class: 'quiet small' }, 'It copies every message that is new, and stops until the next time.');
-    return [notice(`Each run changes data on ${place}.`), !chosen.hasDates && h('p', { class: 'quiet small' }, 'Each run reads all records. To choose dates, add .DateField(row => row.SomeDate) to the script.')];
+    return [notice(`Each run changes data on ${place}.`), lacksDates(chosen) && notice('A run needs dates, and this script does not say which field holds them. Add .DateField(row => row.SomeDate) to the script first.', true)];
+  }
+
+  function leavesGap() {
+    return hoursBetweenStarts(rhythm.read()) > Number(hours.value);
+  }
+
+  function lacksDates(chosen) {
+    return chosen.kind === 'reflow' && !chosen.hasDates;
   }
 
   function refreshButton() {
     const needsName = isProduction && findScript().kind === 'reflow';
     confirmField.hidden = !needsName;
-    submit.disabled = (isProduction && !session.mayChangeProduction) || (needsName && confirmation.value !== place);
+    const needsHours = !hoursField.hidden;
+    show(gap, needsHours && hours.value && leavesGap() && notice(`Records are left out: it starts less often than that. Choose at least ${describeHours(Math.ceil(hoursBetweenStarts(rhythm.read()))).toLowerCase()}.`));
+    submit.disabled = (needsHours && !hours.value) || lacksDates(findScript()) || (isProduction && !session.mayChangeProduction) || (needsName && confirmation.value !== place);
   }
 
   async function save(event) {
     event.preventDefault();
     submit.disabled = true;
     try {
-      await post(`/api/places/${encodeURIComponent(place)}/schedules`, { script: script.value, variant: variant.value || null, rhythm: rhythm.read(), lastHours: hours.value ? Number(hours.value) : null, confirmation: confirmation.value || null });
+      await post(`/api/places/${encodeURIComponent(place)}/schedules`, { script: script.value, variant: variant.value || null, rhythm: rhythm.read(), lastHours: hoursField.hidden ? null : Number(hours.value), confirmation: confirmation.value || null });
       dialog.close();
       added();
     } catch (failure) {
