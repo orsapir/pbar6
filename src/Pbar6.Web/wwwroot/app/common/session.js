@@ -1,6 +1,6 @@
 import { get } from './api.js';
 
-export const session = { isDeployed: false, mayChangeProduction: false, places: [], commands: { tool: [], ofScripts: {} } };
+export const session = { isDeployed: false, opensRequests: false, mayChangeProduction: false, places: [], commands: { tool: [], ofScripts: {} } };
 
 const contents = new Map();
 

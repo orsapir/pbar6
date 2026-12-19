@@ -10,6 +10,11 @@ mostCommandsAtOnce: 4
 
 host: ""
 
+gitlab:
+  address: ""
+  project: ""
+  secret: ""
+
 secrets: []
 
 uiResources:

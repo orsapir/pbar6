@@ -36,7 +36,9 @@ Add a line to `company/company.props`. These names exist:
 | `Serilog.Extensions.Logging` | `<SerilogExtensionsVersion>` |
 | `Serilog.Sinks.Console` | `<SerilogConsoleVersion>` |
 
-The `System.*` packages come with the Oracle driver. It chooses their versions.
+The `System.*` packages come with the Oracle driver. It chooses their versions. The three `Serilog` packages belong together, so an older one of them often needs older ones of the others too.
+
+`look.ps1` goes on saying `ANOTHER VERSION` after your decision. That is fine.
 
 Other versions were not tested. When it builds, stage 2 shows if it works. Write the decision into the facts.
 
@@ -58,6 +60,7 @@ The folder `packages` that came with the code holds every file. Two ways:
 | `NU1101` or `NU1102` | The package or this version is not in the source |
 | `NU1301` | The address does not answer, the login is missing, or the certificate is not trusted |
 | `NU1302` | The address starts with `http://`. Ask for the `https` one. If there is none, add `allowInsecureConnections="true"` to the source |
+| `NU1605` | Two packages do not fit together. The line with `>=` says which one wants a newer version. Choose an older version of that one too, or bring the newer package along |
 | `NU1603` | The exact version is missing and NuGet took another one. Write that version into `company/company.props` |
 | `NETSDK1045` or `A compatible .NET SDK was not found` | The .NET 10 SDK is missing |
 

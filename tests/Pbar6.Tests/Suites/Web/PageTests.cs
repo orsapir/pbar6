@@ -57,8 +57,8 @@ public static class PageTests
     {
         await using var pages = await TestPages.Open(isDeployed: true);
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", new { place = "load", command = "settings", inputs = new { file = new[] { "settings.json" } } })).Contains("writes files"), "an option that writes a file to be refused");
-        Expect.That((await pages.FindProblem(HttpMethod.Put, "api/scripts/orders-old/files/Program.cs", new { content = "", version = "" })).Contains("pull request"), "a script not to be changed");
-        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/drafts/save", new { name = "orders-new", files = Array.Empty<object>() })).Contains("pull request"), "a new script not to be saved");
+        Expect.That((await pages.FindProblem(HttpMethod.Put, "api/scripts/orders-old/files/Program.cs", new { content = "", version = "" })).Contains("merge request"), "a script not to be changed");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/drafts/save", new { name = "orders-new", files = Array.Empty<object>() })).Contains("merge request"), "a new script not to be saved");
     }
 
     private static async Task OldTextIsNotSaved()

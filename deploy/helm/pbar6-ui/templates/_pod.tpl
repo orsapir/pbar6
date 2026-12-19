@@ -34,6 +34,14 @@ containers:
         value: {{ eq .component "worker" | quote }}
       - name: DOTNET_EnableDiagnostics
         value: "0"
+      {{- if and .Values.gitlab.project (eq .component "ui") }}
+      - name: PBAR6_UI_GITLAB
+        value: {{ .Values.gitlab.address | quote }}
+      - name: PBAR6_UI_GITLAB_PROJECT
+        value: {{ .Values.gitlab.project | quote }}
+      - name: PBAR6_UI_GITLAB_TOKEN_FILE
+        value: /gitlab/token
+      {{- end }}
       {{- range $name, $value := .Values.environment }}
       - name: {{ $name }}
         value: {{ $value | quote }}
@@ -67,6 +75,11 @@ containers:
     volumeMounts:
       - name: temporary
         mountPath: /tmp
+      {{- if and .Values.gitlab.project (eq .component "ui") }}
+      - name: gitlab
+        mountPath: /gitlab
+        readOnly: true
+      {{- end }}
       {{- if .Values.trustedCertificates }}
       - name: certificates
         mountPath: /certificates
@@ -80,6 +93,11 @@ containers:
 volumes:
   - name: temporary
     emptyDir: {}
+  {{- if and .Values.gitlab.project (eq .component "ui") }}
+  - name: gitlab
+    secret:
+      secretName: {{ required "Set gitlab.secret to the secret with the token" .Values.gitlab.secret }}
+  {{- end }}
   {{- if .Values.trustedCertificates }}
   - name: certificates
     configMap:

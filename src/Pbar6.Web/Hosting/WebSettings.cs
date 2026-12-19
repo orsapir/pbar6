@@ -1,8 +1,9 @@
 using Pbar6.Core.Problems;
+using Pbar6.Web.Scripts.Requests;
 
 namespace Pbar6.Web.Hosting;
 
-public sealed record WebSettings(int Port, bool IsDeployed, IReadOnlyList<string> Places, bool MayChangeProduction, bool HelpsRuns, bool ShowsPages, int MostJobsAtOnce)
+public sealed record WebSettings(int Port, bool IsDeployed, IReadOnlyList<string> Places, bool MayChangeProduction, bool HelpsRuns, bool ShowsPages, int MostJobsAtOnce, GitLabSettings? GitLab = null)
 {
     private const int LocalPort = 5170;
     private const int DefaultJobsAtOnce = 4;
@@ -14,7 +15,8 @@ public sealed record WebSettings(int Port, bool IsDeployed, IReadOnlyList<string
         !isDeployed || find("PBAR6_UI_PRODUCTION_CHANGES") == "true",
         find("PBAR6_UI_HELPS_RUNS") == "true",
         find("PBAR6_UI_SHOWS_PAGES") != "false",
-        ReadNumber(find, "PBAR6_UI_MOST_JOBS") ?? DefaultJobsAtOnce);
+        ReadNumber(find, "PBAR6_UI_MOST_JOBS") ?? DefaultJobsAtOnce,
+        GitLabSettings.Read(find));
 
     private static int? ReadNumber(Func<string, string?> find, string name) => find(name) switch
     {

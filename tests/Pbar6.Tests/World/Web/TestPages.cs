@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Hosting;
+using Pbar6.Web.Scripts.Requests;
 
 namespace Pbar6.Tests.World.Web;
 
@@ -18,7 +19,7 @@ public sealed class TestPages : IAsyncDisposable
 
     public HttpClient Browser { get; }
 
-    public static async Task<TestPages> Open(bool isDeployed, bool mayChangeProduction = true, string person = "Dana")
+    public static async Task<TestPages> Open(bool isDeployed, bool mayChangeProduction = true, string person = "Dana", GitLabSettings? gitLab = null)
     {
         var folder = Directory.CreateTempSubdirectory("pbar6-pages-");
         Write(folder, "Pbar6.slnx", "");
@@ -30,7 +31,7 @@ public sealed class TestPages : IAsyncDisposable
         Write(folder, "scripts/orders-old/Program.cs", "return await Reflow.Table<Order>(\"ORDERS\").Run(args);\n");
         Write(folder, "scripts/orders-old/script.json", """{ "description": "An old script", "owner": "Noa" }""");
         var port = FindFreePort();
-        var application = WebProgram.Create(new RepositoryFolder(folder.FullName), new WebSettings(port, isDeployed, [], mayChangeProduction, false, true, 2));
+        var application = WebProgram.Create(new RepositoryFolder(folder.FullName), new WebSettings(port, isDeployed, [], mayChangeProduction, false, true, 2, gitLab));
         await application.StartAsync();
         var browser = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}/") };
         if (person.Length > 0) browser.DefaultRequestHeaders.Add(PersonName.Header, Uri.EscapeDataString(person));
@@ -63,7 +64,7 @@ public sealed class TestPages : IAsyncDisposable
         File.WriteAllText(path, content);
     }
 
-    private static int FindFreePort()
+    public static int FindFreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

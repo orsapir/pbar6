@@ -49,7 +49,8 @@ workerResources:
 4. Look: `oc get pods`, `oc get events --sort-by=.lastTimestamp`, then open the address from `oc get route`.
 5. On the pages, choose the place, then Tools, then test the data sources.
 6. Take a script that the person trusts, and do its steps on the page, up to "Run the first 1,000".
-7. Write the commands that worked into the facts, and correct `docs/openshift.md` when something in it was wrong.
+7. Offer the button "Open merge request" for new scripts. `docs/ui.md` says how, under "Create a script".
+8. Write the commands that worked into the facts, and correct `docs/openshift.md` when something in it was wrong.
 
 | Problem | Reason |
 | --- | --- |

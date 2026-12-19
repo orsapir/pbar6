@@ -43,7 +43,7 @@ Terminal 2 uses a script:
 | --- | --- |
 | `pbar list` | Shows every script, what it does, who owns it, and its variants |
 | `pbar new NAME ...` | Creates a script folder |
-| `pbar check` | Checks the settings of every place and compiles every script. Meant for pull requests |
+| `pbar check` | Checks the settings of every place and compiles every script. Meant for merge requests |
 | `pbar check --on PLACE` | Also compares every script with the real tables and indices there |
 | `pbar fields NAME` | Shows which scripts use a field, a table or an index |
 | `pbar SCRIPT COMMAND` | Runs a command of a script |
@@ -60,8 +60,8 @@ Terminal 2 uses a script:
 ## How the team works
 
 1. `main` holds all scripts. Nobody keeps a script in a branch of their own.
-2. A new script is a short branch and a pull request. `pbar check` must pass there.
-3. A shared change in `src` is its own pull request, never part of a script.
+2. A new script is a short branch and a merge request. `pbar check` must pass there.
+3. A shared change in `src` is its own merge request, never part of a script.
 4. OpenShift only runs images that were built from `main`.
 
 ## Where things are

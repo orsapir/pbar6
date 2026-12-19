@@ -40,7 +40,7 @@ export function scriptPage(place, name, target) {
         h('details', {}, h('summary', {}, 'All commands of this script'), commandList(script)),
         script.kind === 'check' && differences(place, script),
         runs,
-        h('section', { class: 'section' }, h('header', {}, h('h2', {}, 'Code'), session.isDeployed && h('span', { class: 'small' }, 'To change it, open a pull request')), codeView(files, { script: name, canSave: !session.isDeployed, saved: file => { script.changedAt = file.changedAt ?? new Date().toISOString(); } })));
+        h('section', { class: 'section' }, h('header', {}, h('h2', {}, 'Code'), session.isDeployed && h('span', { class: 'small' }, 'To change it, open a merge request')), codeView(files, { script: name, canSave: !session.isDeployed, saved: file => { script.changedAt = file.changedAt ?? new Date().toISOString(); } })));
     } catch (problem) {
       return showProblem(body, problem);
     }

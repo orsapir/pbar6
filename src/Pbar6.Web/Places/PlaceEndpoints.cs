@@ -13,7 +13,7 @@ public static class PlaceEndpoints
 {
     public static void MapPlaces(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/api/session", (PlaceCatalog places, CommandCatalog commands, WebSettings settings) => new { settings.IsDeployed, settings.MayChangeProduction, Places = places.ReadAll(), Commands = commands });
+        routes.MapGet("/api/session", (PlaceCatalog places, CommandCatalog commands, WebSettings settings) => new { settings.IsDeployed, opensRequests = settings.GitLab is not null, settings.MayChangeProduction, Places = places.ReadAll(), Commands = commands });
         routes.MapGet("/api/places/{place}/contents", (string place, PlaceCatalog places) => places.ReadContents(place));
         routes.MapGet("/api/places/{place}/tables", (string place, string source, PlaceCatalog places, CancellationToken cancellation) =>
             places.Open(place).GetRequiredService<DataSourceCatalog>().Connect<SqlDatabase>(source).Query(session => session.Read(session.Dialect.SelectTableNames, row => row.Text(0)), cancellation));

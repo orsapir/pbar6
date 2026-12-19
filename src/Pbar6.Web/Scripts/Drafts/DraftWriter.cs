@@ -35,7 +35,7 @@ public sealed partial class DraftWriter(CommandCatalog commands, ScriptCatalog c
         using (var archive = new ZipArchive(packed, ZipArchiveMode.Create, leaveOpen: true))
             foreach (var file in draft.Files)
             {
-                using var writer = new StreamWriter(archive.CreateEntry($"scripts/{draft.Name}/{file.Name}").Open(), WithoutMark);
+                using var writer = new StreamWriter(archive.CreateEntry(DescribePath(draft, file)).Open(), WithoutMark);
                 writer.Write(file.Content);
             }
         return packed.ToArray();
@@ -43,12 +43,20 @@ public sealed partial class DraftWriter(CommandCatalog commands, ScriptCatalog c
 
     public void Save(Draft draft)
     {
-        if (settings.IsDeployed) throw new UserDecisionNeededException("A new script needs a pull request. Download it instead.");
+        if (settings.IsDeployed) throw new UserDecisionNeededException("A new script needs a merge request. Download it instead.");
         EnsureFileNames(draft);
         var folder = catalog.DescribeNew(EnsureNewName(draft.Name)).Path;
         Directory.CreateDirectory(folder);
         foreach (var file in draft.Files) File.WriteAllText(Path.Combine(folder, file.Name), file.Content.ReplaceLineEndings("\n"), WithoutMark);
     }
+
+    public void EnsureCanBeAdded(Draft draft)
+    {
+        EnsureFileNames(draft);
+        EnsureNewName(draft.Name);
+    }
+
+    public static string DescribePath(Draft draft, DraftFile file) => $"scripts/{draft.Name}/{file.Name}";
 
     private string EnsureNewName(string name)
     {

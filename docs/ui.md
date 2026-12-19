@@ -93,7 +93,27 @@ In a closed network, also read [openshift.md](openshift.md#in-a-closed-network).
 
 ## Create a script
 
-The deployed pages never run code that nobody has read. So a new script goes this way: create it, download it, try it, and open a pull request. The creator is saved in `script.json`.
+The deployed pages never run code that nobody has read. So a new script goes this way: create it, open a merge request, let somebody else read it, and merge. The creator is saved in `script.json`.
+
+The button "Open merge request" needs to know your GitLab. Without it, the pages offer a download.
+
+1. In GitLab, open the project, then Settings, Access tokens. Create one with the role Developer and the scope `api`.
+2. Put it into a secret. Only the pod of the pages gets it, the workers do not:
+
+   ```powershell
+   oc create secret generic pbar6-gitlab --from-file=token=PATH-TO-THE-FILE
+   ```
+
+3. Add this to `company/openshift.yaml`:
+
+   ```yaml
+   gitlab:
+     address: https://gitlab.example.com
+     project: gateway/pbar6
+     secret: pbar6-gitlab
+   ```
+
+Protect `main` in GitLab. Then nothing gets in without a person who approves, also not with this token.
 
 ## Work on the pages
 

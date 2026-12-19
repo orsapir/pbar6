@@ -23,8 +23,10 @@ The build makes the image by itself. It needs no Docker, no Dockerfile and no in
 
 | Problem | Do this |
 | --- | --- |
-| `CONTAINER1013` or a 401 | The login is missing, or may not write into this folder |
-| The base image is not found | Open the registry in a browser, and copy the exact name and tag |
+| `CONTAINER1013`, `CONTAINER1005` or a 401 | The login is missing, or may not write into this folder |
+| `CONTAINER1015` or `CONTAINER1016` | The name or the tag of the base image is wrong, or the login may not read it. Open the registry in a browser, and copy the exact name |
+| `CONTAINER1017`, or the connection was refused | The address of the registry is wrong, or the certificate is not trusted |
+| `CONTAINER1011` | The base image is not for Linux on x64 |
 | The registry refuses the upload in parts | Set `DOTNET_CONTAINER_REGISTRY_PARALLEL_UPLOAD=false` |
 | It may only be built inside OpenShift | Use the way below |
 

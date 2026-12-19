@@ -54,3 +54,5 @@
 .days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .wide { max-width: 340px; }
 .problem-text { color: var(--critical-ink); white-space: pre-line; overflow-wrap: anywhere; max-height: 110px; overflow: auto; }
+.done { display: flex; gap: 8px; align-items: center; padding: 11px 14px; }
+.done svg { color: var(--good-ink, var(--accent)); }
