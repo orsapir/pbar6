@@ -40,6 +40,7 @@ public static class CrashTests
     private static async Task RunWithCrashes(WriteMode mode, int seed, RunRequest request)
     {
         await using var world = await TestWorld.Create(60, seed);
+        world.CutsByTime = seed % 2 == 0;
         var random = new Random(seed);
         if (mode == WriteMode.Upsert) foreach (var id in world.OriginalOrders.Keys.Where(_ => random.Next(6) == 0)) await world.Index.Remove(id);
         var definition = TestWorld.FillCountry();

@@ -44,6 +44,26 @@ A record needs only the fields that the script uses. An existing DTO can be reus
 | `.AllowNewFormat("field")` | This field may get a format that the target has never seen |
 | `Index("orders").RefreshFirst()` | Refreshes the index before searching it, so documents written a moment ago are found |
 
+## How a run is cut into tasks
+
+pbar6 counts the records and cuts them into tasks of about `recordsPerChunk` records. It finds the best way by itself:
+
+| The table | A task is |
+| --- | --- |
+| Is partitioned by a date that the script reads | A range of time, such as December 3 from 10:00 to 10:20. Workers then open only one or two partitions |
+| Anything else | A range of IDs |
+
+- It asks Oracle how the table is partitioned. There is nothing to set. Oracle calls it range or interval partitioning, and the first column of the partition key has to be the date.
+- A worker reads the keys of its range once, and then the records in small batches. So the date needs no index of its own.
+- Every lookup and every update says the time too, so Oracle opens one partition and not all of them.
+- A minute with very many records, for example from an import, is cut by ID. Records without a date get tasks of their own.
+- When the date is a number with milliseconds, name it with `.DateField(...)`.
+- `pbar SCRIPT fields` says LOOK when a table is partitioned by a date that the script does not read. Add a property for it.
+
+Measured with 1.5 million records with GUIDs in 365 daily partitions: reading by time was 3 to 4 times faster than by ID, and read 10 times fewer blocks from disk.
+
+Counting needs one look through the dates before each pass. When an index holds the date, Oracle counts from the index. A unique local index always does. Without one, it reads the partitions once.
+
 ## The same script for other data sources
 
 A variant gives the names in the script another meaning. It is a few lines in `script.json`:

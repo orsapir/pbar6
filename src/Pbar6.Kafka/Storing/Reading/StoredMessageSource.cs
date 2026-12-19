@@ -44,7 +44,7 @@ public sealed class StoredMessageSource(SqlDatabase database, string tableName) 
         return newestOfEachPartition.GroupBy(message => message.RecordId).Select(group => group.MaxBy(message => (message.SentAt, message.Partition))!).Where(message => message.Body is not null).Select(ToRecord).ToList();
     }
 
-    public async Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) => (await ReadNext(range, new BatchLimit(1, long.MaxValue), cancellation)).FirstOrDefault()?.Id;
+    public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) => NextRecord.At((await ReadNext(range, new BatchLimit(1, long.MaxValue), cancellation)).FirstOrDefault()?.Id);
 
     private string SelectIds(KeyRange range) =>
         $"select distinct RECORD_ID from {table} where RECORD_ID is not null{(range.AfterId is null ? "" : " and RECORD_ID > :after_id")}{(range.UpToId is null ? "" : " and RECORD_ID <= :up_to_id")}";

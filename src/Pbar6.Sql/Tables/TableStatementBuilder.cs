@@ -2,6 +2,7 @@ using Pbar6.Core.Records.Writing;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Dialects;
 using Pbar6.Sql.Tables.Mapping;
+using Pbar6.Sql.Tables.Partitions;
 
 namespace Pbar6.Sql.Tables;
 
@@ -10,12 +11,17 @@ public sealed class TableStatementBuilder(TableMapping mapping, SqlDialect diale
     private readonly string unchangedSince = string.Join(" and ", mapping.Columns.Select((column, index) =>
         column == mapping.IdColumn ? $"{column.Name} = :seen{index}" : dialect.EqualsIncludingNull(column.Name, $":seen{index}")));
 
-    public TableStatement Build(RecordChange change) => change.Kind switch
+    public TableStatement Build(RecordChange change, PartitionTime? time) => change.Kind == ChangeKind.Add ? BuildInsert(change) : LimitToPartition(BuildChange(change), (JsonObject)change.Seen!.ChangeMarker, time);
+
+    private TableStatement BuildChange(RecordChange change) => change.Kind switch
     {
-        ChangeKind.Add => BuildInsert(change),
         ChangeKind.Remove => new TableStatement($"delete from {mapping.Table} where {unchangedSince}", [.. SeenArguments(change.Seen!)]),
         _ => BuildUpdate(change),
     };
+
+    private static TableStatement LimitToPartition(TableStatement statement, JsonObject seen, PartitionTime? time) => time?.FindMinute(seen) is { } minute
+        ? new TableStatement($"{statement.Sql} and {time.Column} >= :part_from and {time.Column} < :part_until", [.. statement.Arguments, ("part_from", time.StartOf(minute)), ("part_until", time.StartOf(minute + 1))])
+        : statement;
 
     private TableStatement BuildInsert(RecordChange change)
     {

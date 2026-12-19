@@ -57,7 +57,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
             var page = await source.ReadNext(rest, settings.LimitFor(Math.Min(missing, settings.RecordsPerBatch)), cancellation);
             if (page.Count == 0) return KeyRange.Everything;
             missing -= page.Count;
-            rest = rest with { AfterId = page[^1].Id };
+            rest = rest with { AfterId = page[^1].Position };
         }
         return new KeyRange(null, rest.AfterId);
     }

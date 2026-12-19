@@ -31,6 +31,15 @@ public sealed class OracleDialect : SqlDialect
 
     public override string SelectTableNames => "select TABLE_NAME from USER_TABLES union select VIEW_NAME from USER_VIEWS union select SYNONYM_NAME from USER_SYNONYMS order by 1";
 
+    public override string? SelectPartitionColumn => """
+        select key.COLUMN_NAME
+        from ALL_PART_KEY_COLUMNS key
+        where trim(key.OBJECT_TYPE) = 'TABLE' and key.COLUMN_POSITION = 1 and (key.OWNER, key.NAME) in (
+          select coalesce(:table_owner, sys_context('userenv', 'current_schema')), :table_name from dual
+          union all
+          select TABLE_OWNER, TABLE_NAME from ALL_SYNONYMS where SYNONYM_NAME = :table_name and OWNER in (coalesce(:table_owner, sys_context('userenv', 'current_schema')), 'PUBLIC'))
+        """.ReplaceLineEndings("\n");
+
     public override string SkipRowsLockedByOthers => " for update skip locked";
 
     public override IsolationLevel SnapshotIsolation => IsolationLevel.Serializable;
@@ -50,6 +59,8 @@ public sealed class OracleDialect : SqlDialect
     public override string LimitRows(string select, int rows) => $"select * from ({select}) where rownum <= {rows}";
 
     public override string Remainder(string dividend, int divisor) => $"mod({dividend}, {divisor})";
+
+    public override string TruncateToMinute(string column) => $"trunc({column}, 'MI')";
 
     public override string CreateTableIfMissing(string table, string columns) => $"""
         declare

@@ -63,7 +63,7 @@ public sealed class SecondPassStep(
         var repairable = suspicious.Where(record => repairableIds.Contains(record.Id)).ToList();
         if (repairable.Count == 0) return (repairableIds, 0, []);
         ShowExamples(differences.Where(difference => repairableIds.Contains(difference.RecordId)));
-        var progress = await worker.Work(chunk, new RecordBatch(repairable.Select(record => record.Id).ToList(), repairable), cancellation);
+        var progress = await worker.Work(chunk, new RecordBatch(repairable.Select(record => record.Id).ToList(), repairable, repairable[^1].Position), cancellation);
         return (repairableIds, progress.Counts.Written, progress.Attention);
     }
 
@@ -83,7 +83,7 @@ public sealed class SecondPassStep(
         suspicious.Select(record => new AttentionItem(record.Id, $"the second pass found a difference. {differences.First(difference => difference.RecordId == record.Id)}", KeepsEarlierReason: true));
 
     private static StepProgress ToProgress(RecordBatch batch, long written, IReadOnlyList<AttentionItem> attention) => new(
-        batch.Ids[^1],
+        batch.ReachedPosition,
         new RecordCounts(Read: batch.Ids.Count, Written: written, AlreadyRight: batch.Records.Count - written - attention.Count, GoneFromSource: batch.GoneFromSource, PutAside: attention.Count),
         attention,
         []);

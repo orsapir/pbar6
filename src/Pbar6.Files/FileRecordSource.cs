@@ -25,7 +25,7 @@ public sealed class FileRecordSource(FileFolder folder, string file, string idFi
         return Task.FromResult<IReadOnlyList<SourceRecord>>(records.Value.Where(record => wanted.Contains(record.Id)).ToList());
     }
 
-    public Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) => Task.FromResult(FindInRange(range).FirstOrDefault()?.Id);
+    public Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) => Task.FromResult(NextRecord.At(FindInRange(range).FirstOrDefault()?.Id));
 
     private IEnumerable<SourceRecord> FindInRange(KeyRange range) => records.Value
         .SkipWhile(record => range.AfterId is not null && RecordIdOrder.CompareIds(record.Id, range.AfterId) <= 0)

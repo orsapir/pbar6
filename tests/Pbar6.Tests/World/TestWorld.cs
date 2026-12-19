@@ -22,6 +22,7 @@ using Pbar6.Scripting.Computation.Lookups;
 using Pbar6.Scripting.Flows;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Tables;
+using Pbar6.Sql.Tables.Partitions;
 using Pbar6.TestData.Indices;
 using Pbar6.TestData.Orders;
 using Pbar6.Sql.Storage.Tables;
@@ -56,6 +57,8 @@ public sealed class TestWorld : IAsyncDisposable
     public SqlDatabase OrderDatabase => databases.Orders;
 
     public TaskStorage Storage { get; }
+
+    public bool CutsByTime { get; set; }
 
     public IReadOnlyDictionary<string, Order> OriginalOrders { get; }
 
@@ -92,7 +95,7 @@ public sealed class TestWorld : IAsyncDisposable
     {
         var rowFormat = new SqlValueFormat(databases.Orders.Dialect).SerializerOptions;
         var mapping = TableMappingFactory.Create(typeof(Order), "ORDERS", null);
-        var source = new SqlRecordSource(databases.Orders, mapping);
+        var source = new SqlRecordSource(databases.Orders, mapping, CutsByTime ? new PartitionGuide(databases.Orders, mapping, "CREATED_AT") : null);
         IRecordTarget search = new ElasticsearchTarget("search", index ?? ConnectIndex(writesToNextIndex), searchFormat ?? ElasticsearchValueFormat.Default);
         IRecordTarget[] targets = onlyIndex ? [search] : [search, new SqlRecordTarget("orders-db", databases.Orders, mapping, source)];
         var customers = new SourceRowLookup("CUSTOMERS", typeof(Customer), new SqlRecordSource(databases.Customers, TableMappingFactory.Create(typeof(Customer), "CUSTOMERS", null)), rowFormat);

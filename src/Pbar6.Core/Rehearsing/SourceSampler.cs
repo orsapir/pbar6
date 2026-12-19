@@ -23,7 +23,7 @@ public sealed class SourceSampler(IRecordSource source, ExecutionSettings settin
             {
                 yield return page;
                 missing -= page.Count;
-                range = range with { AfterId = page[^1].Id };
+                range = range with { AfterId = page[^1].Position };
             }
         }
     }
@@ -40,6 +40,6 @@ public sealed class SourceSampler(IRecordSource source, ExecutionSettings settin
         var records = (int)Random.Shared.NextInt64(Math.Clamp(most, 0, MostSkippedRecords) + 1);
         if (records == 0) return slot;
         var skipped = await source.ReadNext(slot, settings.LimitFor(records), cancellation);
-        return skipped.Count == 0 ? slot : slot with { AfterId = skipped[^1].Id };
+        return skipped.Count == 0 ? slot : slot with { AfterId = skipped[^1].Position };
     }
 }

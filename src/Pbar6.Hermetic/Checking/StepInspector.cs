@@ -55,7 +55,7 @@ public sealed class StepInspector(ChainStep step)
         while (await source.ReadNext(range, PageSize, cancellation) is { Count: > 0 } page)
         {
             yield return page;
-            range = range with { AfterId = page[^1].Id };
+            range = range with { AfterId = page[^1].Position };
         }
     }
 

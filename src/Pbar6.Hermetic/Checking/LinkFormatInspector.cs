@@ -27,7 +27,7 @@ public sealed class LinkFormatInspector(string linkName, IRecordSource records)
                 foreach (var (name, value) in record.Fields)
                     if (guard.FindUnknownFormat(linkName, RecordChange.Update(record.AsStored(), new JsonObject { [name] = value?.DeepClone() }, [])) is not null)
                         found.Add(new FoundDifference(linkName, record.Id, name, $"new format: {FormatClassifier.Describe(value)}", string.Join(" or ", profile.Targets[linkName].Fields[name].Seen), FormatClassifier.Shorten(value)));
-            range = range with { AfterId = page[^1].Id };
+            range = range with { AfterId = page[^1].Position };
         }
         return found;
     }

@@ -35,6 +35,8 @@ public sealed class SqliteDialect : SqlDialect
 
     public override string Remainder(string dividend, int divisor) => $"{dividend} % {divisor}";
 
+    public override string TruncateToMinute(string column) => $"substr({column}, 1, 16)";
+
     public override string CreateTableIfMissing(string table, string columns) => $"create table if not exists {table} ({columns})";
 
     public override bool IsUniqueViolation(DbException problem) => problem is SqliteException { IsUniqueViolation: true };

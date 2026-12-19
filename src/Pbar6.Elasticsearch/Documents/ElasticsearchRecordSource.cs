@@ -59,8 +59,8 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
     public async Task<IReadOnlyList<SourceRecord>> ReadByIds(IReadOnlyCollection<string> ids, CancellationToken cancellation) =>
         (await reader.ReadByIds(ids, FieldSelection.WholeRecord, cancellation)).Values.Select(ToSourceRecord).ToList();
 
-    public async Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) =>
-        (await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault();
+    public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) =>
+        NextRecord.At((await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault());
 
     protected virtual IDatedSource With(SearchDates otherDates) => new ElasticsearchRecordSource(client, indices, alias, schemas, sortField, refreshFirst, otherDates);
 

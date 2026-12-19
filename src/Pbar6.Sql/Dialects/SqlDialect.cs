@@ -19,6 +19,8 @@ public abstract class SqlDialect
 
     public abstract string FromNothing { get; }
 
+    public virtual string? SelectPartitionColumn => null;
+
     public abstract string SkipRowsLockedByOthers { get; }
 
     public abstract IsolationLevel SnapshotIsolation { get; }
@@ -36,6 +38,8 @@ public abstract class SqlDialect
     public abstract string LimitRows(string select, int rows);
 
     public abstract string Remainder(string dividend, int divisor);
+
+    public abstract string TruncateToMinute(string column);
 
     public abstract string CreateTableIfMissing(string table, string columns);
 

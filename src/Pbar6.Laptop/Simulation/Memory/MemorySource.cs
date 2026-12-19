@@ -17,7 +17,7 @@ public sealed class MemorySource(MemoryRecords records) : IRecordSource
     public Task<IReadOnlyList<SourceRecord>> ReadByIds(IReadOnlyCollection<string> ids, CancellationToken cancellation) =>
         Task.FromResult<IReadOnlyList<SourceRecord>>((from id in ids let record = records.Find(id) where record is not null select new SourceRecord(id, record.Value.Fields, record.Value.Version)).ToList());
 
-    public Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation) => Task.FromResult(FindIds(range).FirstOrDefault());
+    public Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) => Task.FromResult(NextRecord.At(FindIds(range).FirstOrDefault()));
 
     private IEnumerable<string> FindIds(KeyRange range)
     {

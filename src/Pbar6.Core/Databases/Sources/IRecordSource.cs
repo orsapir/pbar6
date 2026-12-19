@@ -8,5 +8,5 @@ public interface IRecordSource : IRecordReader
 
     Task<IReadOnlyList<SourceRecord>> ReadNext(KeyRange range, BatchLimit limit, CancellationToken cancellation);
 
-    Task<string?> PeekNextId(KeyRange range, CancellationToken cancellation);
+    Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation);
 }

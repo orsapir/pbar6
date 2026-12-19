@@ -47,6 +47,6 @@ public sealed class BatchLedger(RecordBatch batch)
     public StepProgress ToProgress()
     {
         var unsolved = attention.Where(item => item.State == AttentionState.Open).Select(item => item.RecordId).ToHashSet();
-        return new StepProgress(batch.Ids[^1], counts, attention, batch.Ids.Where(id => !unsolved.Contains(id)).ToList());
+        return new StepProgress(batch.ReachedPosition, counts, attention, batch.Ids.Where(id => !unsolved.Contains(id)).ToList());
     }
 }

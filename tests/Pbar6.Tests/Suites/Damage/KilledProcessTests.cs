@@ -18,7 +18,7 @@ namespace Pbar6.Tests.Suites.Damage;
 
 public static class KilledProcessTests
 {
-    private const int OrderCount = 25_000;
+    private const int OrderCount = 50_000;
     private const int Processes = 3;
     private const int Kills = 8;
     private const int Port = 9377;

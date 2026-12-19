@@ -10,7 +10,7 @@ public sealed class ReportPrinter(ICommandOutput output)
     {
         var work = report.CountsOf(report.Run.State == RunState.Undone ? RunPhase.Undo : RunPhase.Work);
         output.Show($"Run {report.Run.Name}: {DescribeState(report.Run.State)}");
-        if (!report.Run.IsWholeSource) output.Show($"  A small run: only the records up to ID {report.Run.Scope.UpToId}. Start the full one with 'run'.");
+        if (!report.Run.IsWholeSource) output.Show($"  A small run: only the first {report.Run.RecordCount:N0} records. Start the full one with 'run'.");
         if (!report.Run.Window.IsEverything) output.Show($"  Only records {report.Run.Window}");
         if (report.Run.Reason is not null) output.Show(report.Run.Reason);
         if (report.Run is { KeepsOldValues: true, State: RunState.Passed }) output.Show("  Its old values are kept and need space. 'undo' brings them back, 'forget' deletes them.");
