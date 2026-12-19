@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Hosting.Logs;
 using Pbar6.Tests.Running;
+using Pbar6.Web.Jobs.Running;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -17,6 +18,7 @@ public static class LogTests
         new("a log line for people is only the message", PeopleReadMessages),
         new("a log line for a log system is one JSON object with every detail", LogSystemsReadJson),
         new("a log line of a worker says which run and which worker", WorkersAreNamed),
+        new("a program that a worker starts keeps the level and the fields of its log lines", ProgramLinesKeepFields),
     ];
 
     private static Task PeopleReadMessages()
@@ -48,6 +50,15 @@ public static class LogTests
         using (logger.BeginScope(new Dictionary<string, object> { ["Run"] = "nightly", ["Worker"] = "pod-1" })) logger.LogWarning("Chunk {Chunk} was lost", 7);
         var json = (JsonObject)JsonNode.Parse(sink.Line)!;
         Expect.Equal("nightly, pod-1, 7", $"{json["Run"]}, {json["Worker"]}, {json["Chunk"]}", "details");
+        return Task.CompletedTask;
+    }
+
+    private static Task ProgramLinesKeepFields()
+    {
+        var line = ProgramLogLine.Read("""{"time":"2026-12-19T08:00:00.000Z","level":"Warning","message":"DIFFERENCE NEW in orders","Change":"NEW","Records":12}""", false);
+        Expect.Equal((LogLevel.Warning, "DIFFERENCE NEW in orders", "NEW", 12L), (line.Level, line.Message, line.Fields["Change"], line.Fields["Records"]), "line of a program");
+        foreach (var text in new[] { "only text", "[1, 2]", "{ \"a\": 1 }", "{ broken" })
+            Expect.Equal((LogLevel.Warning, text, 0), (ProgramLogLine.Read(text, true).Level, ProgramLogLine.Read(text, true).Message, ProgramLogLine.Read(text, true).Fields.Count), "any other line");
         return Task.CompletedTask;
     }
 

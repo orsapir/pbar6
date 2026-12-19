@@ -8,7 +8,7 @@ using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 
-namespace Pbar6.Tests.Suites.Sources;
+namespace Pbar6.Tests.Suites.Checks;
 
 public static class HermeticTests
 {

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Databases.Fields.Inspecting;
+using Pbar6.Hermetic.Alerting;
 using Pbar6.Hermetic.Building;
 using Pbar6.Hermetic.Checking;
 using Pbar6.Hermetic.Checking.Chains;
@@ -28,7 +29,10 @@ public static class HermeticServices
         services.AddSingleton<IDifferenceLog>(provider => new SqlDifferenceLog(provider.GetRequiredService<TaskDatabase>().Database));
         services.AddSingleton<IDifferenceRules>(provider => new SqlDifferenceRules(provider.GetRequiredService<TaskDatabase>().Database));
         services.AddSingleton<IFormatMemory>(provider => new SqlFormatMemory(provider.GetRequiredService<TaskDatabase>().Database));
+        services.AddSingleton<IReportedDifferences>(provider => new SqlReportedDifferences(provider.GetRequiredService<TaskDatabase>().Database));
         services.AddSingleton<ChainInspector>();
+        services.AddSingleton<DifferenceAlerts>();
+        services.AddSingleton<AlertingCheck>();
         services.AddSingleton<OpenGroups>();
         services.AddSingleton<SummaryPrinter>();
         services.AddSingleton(provider => new UsedData(provider.GetRequiredService<Chain>().Links.Select(link => link.Use).OfType<DataUse>().ToList()));

@@ -1,14 +1,10 @@
-using Microsoft.Extensions.Logging;
-using Pbar6.Core.Execution.Safety;
-using Pbar6.Hermetic.Checking;
-using Pbar6.Hermetic.Checking.Chains;
-using Pbar6.Hermetic.Storage.Tables;
+using Pbar6.Hermetic.Alerting;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
 
 namespace Pbar6.Hermetic.Commands.Looking;
 
-public sealed class WatchCommand(Chain chain, HermeticSchema schema, ChainInspector inspector, SummaryPrinter printer, CommandArguments arguments, ILogger<WatchCommand> logger) : INamedCommand
+public sealed class WatchCommand(AlertingCheck check, CommandArguments arguments) : INamedCommand
 {
     private const int DefaultMinutes = 5;
 
@@ -19,17 +15,9 @@ public sealed class WatchCommand(Chain chain, HermeticSchema schema, ChainInspec
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var interval = TimeSpan.FromMinutes(arguments.FindNumber("minutes") ?? DefaultMinutes);
-        await schema.EnsureReady(cancellation);
         while (!cancellation.IsCancellationRequested)
         {
-            try
-            {
-                printer.Print(await inspector.Inspect(cancellation));
-            }
-            catch (Exception problem) when (RetryPolicy.IsTransient(problem))
-            {
-                logger.LogError("{Chain} was NOT CHECKED: {Problem}", chain.Name, problem.Message);
-            }
+            await check.Run(cancellation);
             await Task.Delay(interval, cancellation);
         }
         return ExitCode.Success;

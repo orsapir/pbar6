@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Pbar6.Scripting.Configuration;
 using Pbar6.Core.Runs.Monitoring;
 using Pbar6.Core.Runs;
 using Pbar6.Tool.Repository;
@@ -52,7 +53,7 @@ public sealed class RunHelper(PlaceCatalog places, RunReader runs, ScriptCatalog
     private async Task Help(string place, RunView run, CancellationToken cancellation)
     {
         logger.LogInformation("Helping run {Run} on {Place}", run.Name, place);
-        var program = new JobProgram(scripts.Get(run.Script).ProjectPath, ["run", "--name", run.Name, .. RunningScript.Parse(run.ScriptName).Words], place);
-        await runner.Run(program, (text, isProblem) => logger.Log(isProblem ? LogLevel.Warning : LogLevel.Information, "{Run}: {Text}", run.Name, text), cancellation);
+        var program = new JobProgram(scripts.Get(run.Script).ProjectPath, ["run", "--name", run.Name, .. RunningScript.Parse(run.ScriptName).Words], place) { LogFormat = LoggingSettings.JsonFormat };
+        await runner.Run(program, (text, isProblem) => ProgramLogLine.Read(text, isProblem).WriteTo(logger, run.Name), cancellation);
     }
 }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Pbar6.Scripting.Configuration.Loading;
+using Pbar6.Scripting.Hosting.Logs;
 
 namespace Pbar6.Web.Jobs.Running;
 
@@ -9,11 +10,12 @@ public static class ProcessWatcher
     private const string MemoryShareVariable = "DOTNET_GCHeapHardLimitPercent";
     private const string ShareOfEachJob = "1E";
 
-    public static async Task<int> Watch(ProcessStartInfo start, string place, Action<string, bool> show, CancellationToken stopping)
+    public static async Task<int> Watch(ProcessStartInfo start, string place, string logFormat, Action<string, bool> show, CancellationToken stopping)
     {
         (start.RedirectStandardOutput, start.RedirectStandardError, start.CreateNoWindow) = (true, true, true);
         (start.StandardOutputEncoding, start.StandardErrorEncoding) = (Encoding.UTF8, Encoding.UTF8);
         start.Environment[SettingsFiles.PlaceVariable] = place;
+        start.Environment[LoggingChoice.FormatVariable] = logFormat;
         start.Environment[MemoryShareVariable] = ShareOfEachJob;
         using var process = Process.Start(start)!;
         await using var stop = stopping.Register(() => Kill(process));

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Pbar6.Scripting.Configuration;
 using Pbar6.Core.Runs;
 using Pbar6.Scripting.Commands.Output;
 using Pbar6.Tool.Repository;
@@ -43,14 +44,15 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
         var problems = new Queue<string>();
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         var renewing = KeepClaim(store, schedule.Id, ended.Token);
-        var program = new JobProgram(scripts.Get(schedule.Script).ProjectPath, Describe(schedule), place);
+        var program = new JobProgram(scripts.Get(schedule.Script).ProjectPath, Describe(schedule), place) { LogFormat = LoggingSettings.JsonFormat };
         var exitCode = await runner.Run(program, (text, isProblem) =>
         {
-            logger.Log(isProblem ? LogLevel.Warning : LogLevel.Information, "{Run}: {Text}", schedule.RunName, text);
+            var line = ProgramLogLine.Read(text, isProblem);
+            line.WriteTo(logger, schedule.RunName);
             if (!isProblem) return;
             lock (problems)
             {
-                problems.Enqueue(text);
+                problems.Enqueue(line.Message);
                 if (problems.Count > MostProblemLines) problems.Dequeue();
             }
         }, cancellation);

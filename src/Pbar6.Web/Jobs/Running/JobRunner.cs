@@ -13,9 +13,9 @@ public sealed class JobRunner(ProjectRunner projects, RepositoryFolder repositor
     {
         try
         {
-            if (program.ProjectPath is not { } project) return await ProcessWatcher.Watch(DotnetProcess.Describe(repository, [ToolProgram, .. program.Words]), program.Place, show, stopping);
+            if (program.ProjectPath is not { } project) return await ProcessWatcher.Watch(DotnetProcess.Describe(repository, [ToolProgram, .. program.Words]), program.Place, program.LogFormat, show, stopping);
             await projects.Prepare(project);
-            return await projects.Start(project, program.Words, start => ProcessWatcher.Watch(start, program.Place, show, stopping));
+            return await projects.Start(project, program.Words, start => ProcessWatcher.Watch(start, program.Place, program.LogFormat, show, stopping));
         }
         catch (Exception problem) when (KnownProblem.Includes(problem))
         {

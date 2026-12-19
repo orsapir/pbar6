@@ -3,6 +3,7 @@ using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Hosting;
 using Pbar6.Scripting.Hosting.Logs;
 using Pbar6.Tests.Running;
+using Pbar6.Tests.Suites.Checks;
 using Pbar6.Tests.Suites.Damage;
 using Pbar6.Tests.Suites.Project;
 using Pbar6.Tests.Suites.Running;
@@ -15,7 +16,7 @@ using Pbar6.Tests.Suites.Web;
 
 IReadOnlyList<TestCase>[] suites =
 [
-    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, ManySourcesTests.All, ContractTests.All, SendingTests.All, ConsumerTests.All, MessageStoreTests.All, IndexNameTests.All, CalculatedNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, ManyPodsTests.All, TableTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
+    ProcessingTests.All, FormatTests.All, AttentionTests.All, AddingTests.All, SourceAndApiTests.All, HermeticTests.All, AlertTests.All, ManySourcesTests.All, ContractTests.All, SendingTests.All, ConsumerTests.All, MessageStoreTests.All, IndexNameTests.All, CalculatedNameTests.All, PlaceTests.All, SchemaChangeTests.All, SpeedTests.All, ManyPodsTests.All, TableTests.All, LeaseTests.All, SettingsTests.All, OldVersionTests.All, SimulationTests.All,
     RehearsalTests.All, DateTests.All, ReindexTests.All, CompareTests.All, PlantedErrorTests.All, VersionAndUndoTests.All, OldValueTests.All, CrashTests.All, KilledProcessTests.All, KilledStoreTests.All, ArchitectureTests.All, CommandTests.All, CompanyTests.All, InitTests.All, LogTests.All, PageTests.All, MergeRequestTests.All, CommandFormTests.All, MonitorTests.All, ScheduleTests.All,
 ];
 using var loggers = LoggerFactory.Create(logging => logging.AddPbar6Logging(new LoggingSettings()));

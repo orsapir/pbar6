@@ -1,21 +1,14 @@
-using Pbar6.Hermetic.Checking;
-using Pbar6.Hermetic.Storage.Tables;
+using Pbar6.Hermetic.Alerting;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
 
 namespace Pbar6.Hermetic.Commands.Looking;
 
-public sealed class CheckCommand(HermeticSchema schema, ChainInspector inspector, SummaryPrinter printer) : INamedCommand
+public sealed class CheckCommand(AlertingCheck check) : INamedCommand
 {
     public static string Name => "check";
 
     public static string Description => "Compares everything once";
 
-    public async Task<int> Execute(CancellationToken cancellation)
-    {
-        await schema.EnsureReady(cancellation);
-        var summary = await inspector.Inspect(cancellation);
-        printer.Print(summary);
-        return summary.IsHermetic ? ExitCode.Success : ExitCode.NeedsDecision;
-    }
+    public async Task<int> Execute(CancellationToken cancellation) => await check.Run(cancellation) is not { } summary ? ExitCode.Problem : summary.IsHermetic ? ExitCode.Success : ExitCode.NeedsDecision;
 }
