@@ -32,6 +32,7 @@ public static class EnvironmentTests
         new("a comparison of some dates leaves all others alone, in an index and in a table", OnlyTheseDatesAreCompared),
         new("a record whose date moved out of the compared dates is not lost", MovedRecordIsFound),
         new("a source without a date can't be limited to dates", SourceWithoutDateIsRefused),
+        new("a comparison counts its records, and one without any is no success", EmptyComparisonIsNoSuccess),
     ];
 
     private static async Task EveryFieldIsCompared()
@@ -87,6 +88,17 @@ public static class EnvironmentTests
         var forgotten = Hermeticity.Chain<OrderFacts>("orders").From(Table(world), ToFacts).Then(Table(world), ToFacts);
         var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.Run(() => Connect(forgotten).During(window)));
         Expect.That(problem.Message.Contains("ORDERS") && problem.Message.Contains("date"), $"which date is missing, but it says: {problem.Message}");
+    }
+
+    private static async Task EmptyComparisonIsNoSuccess()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await world.Index.Remove("70");
+        var found = await Compare(world, TableAndIndex(world));
+        Expect.Equal($"table {OrderCount}, index {OrderCount - 1}", string.Join(", ", found.Listed.Select(source => $"{source.Source} {source.Count}")), "records of each source");
+        var longAgo = new TimeWindow(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1));
+        var nothing = await Compare(world, TableAndIndex(world), longAgo);
+        Expect.That(nothing is { ComparedNothing: true, IsHermetic: false, OpenGroups.Count: 0 }, "no success without records");
     }
 
     private static ChainBuilder<JsonObject> WholeDocuments(TestWorld production, TestWorld load) => Hermeticity.Chain<JsonObject>("orders").From(Documents(production, "production"), document => document).Then(Documents(load, "load"), document => document);

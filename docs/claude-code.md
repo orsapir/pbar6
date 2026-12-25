@@ -11,7 +11,7 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | pbar6 is new in your company network, or a package, an image or OpenShift makes trouble | `set-up-company` |
 | Data must be filled or repaired, and Claude should do everything | `do-reflow`. In an emergency, it reads [repair.md](repair.md) |
 | You only want the script | `new-reflow` |
-| Data sources should be compared all the time | `new-check` |
+| Data sources should be compared all the time, or load with production after a change | `new-check` |
 | A check shows differences | `check-diffs` |
 | A run did not pass, hangs, or wrote wrong data | `fix-run` |
 | An index or table gets a new schema, or the reindex is planned | `change-schema` |

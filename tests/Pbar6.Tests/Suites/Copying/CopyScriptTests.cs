@@ -35,6 +35,7 @@ public static class CopyScriptTests
     [
         new("a new script that copies documents needs no record", DocumentsNeedNoRecord),
         new("a new script that copies rows names every column and accepts empty values", RowsNameEveryColumn),
+        new("a new check compares whole documents, or every column of a table", CheckComparesEverything),
     ];
 
     private static async Task DocumentsNeedNoRecord()
@@ -56,6 +57,25 @@ public static class CopyScriptTests
         Expect.That(files["Program.cs"].Contains(".Update(Database(\"orders-db\").Table<Order>(\"ORDERS_NEW\"), order => order)") && files["Program.cs"].Contains(".DateField(order => order.CreatedAt)"), $"the other table and the date, but it is: {files["Program.cs"]}");
         foreach (var property in typeof(Order).GetProperties()) Expect.That(files["Order.cs"].Contains($" {property.Name} {{"), $"{property.Name} in the record");
         Expect.That(files["Order.cs"].Contains("public long OrderId") && files["Order.cs"].Contains("public decimal? Amount") && files["Order.cs"].Contains("public string? Kind"), $"an ID and values that may be empty, but it is: {files["Order.cs"]}");
+    }
+
+    private static async Task CheckComparesEverything()
+    {
+        using var folder = new SettingsFolder(Shared, Place);
+        var documents = await CreateFiles(folder, "--compare", "other-orders", "--index", "orders");
+        Expect.Equal("return await Hermeticity.Chain<JsonObject>(\"copy\")\n    .From(Index(\"other-orders\"), document => document)\n    .Then(Index(\"orders\"), document => document)\n    .Run(args);\n", documents["Program.cs"], "check of documents");
+        var other = SqliteConnector.Connect("b.db");
+        await new OrderTables(other, other).CreateAndFill(MadeUpData.CreateOrders(30, 1).ToList(), CancellationToken.None);
+        var rows = await CreateFiles(folder, "--compare", "other-orders-db/ORDERS", "--table", "orders-db/ORDERS");
+        foreach (var file in new[] { "a.db", "b.db" }) SqliteHandlePool.CloseIdle(file);
+        Expect.Equal("""
+            return await Hermeticity.Chain<Order>("copy")
+                .From(Database("other-orders-db").Table<Order>("ORDERS"), order => order, date: order => order.CreatedAt)
+                .Then(Database("orders-db").Table<Order>("ORDERS"), order => order, date: order => order.CreatedAt)
+                .Run(args);
+
+            """, rows["Program.cs"], "check of rows");
+        foreach (var property in typeof(Order).GetProperties()) Expect.That(rows["Order.cs"].Contains($" {property.Name} {{"), $"{property.Name} in the record");
     }
 
     private static async Task<Dictionary<string, string>> CreateFiles(SettingsFolder folder, params string[] options)

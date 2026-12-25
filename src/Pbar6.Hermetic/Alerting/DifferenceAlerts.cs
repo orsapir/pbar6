@@ -23,7 +23,7 @@ public sealed class DifferenceAlerts(IReportedDifferences reported, ILogger<Diff
         if (!IsSame(before, now)) await reported.Save(summary.Chain, now, cancellation);
     }
 
-    public void ReportFailure(string chain, Exception problem) => logger.LogError("DIFFERENCE {Change} in {Chain}: nothing was compared. {Problem}", "NOT CHECKED", chain, problem.Message);
+    public void ReportFailure(string chain, string problem) => logger.LogError("DIFFERENCE {Change} in {Chain}: nothing was compared. {Problem}", "NOT CHECKED", chain, problem);
 
     private void Warn(string chain, string change, DifferenceGroup group) => logger.LogWarning(
         "DIFFERENCE {Change} in {Chain}, {Step}: {Field}, {Pattern}, {Records:N0} records since {Since:u}. Group {Group}, for example record {ExampleId}",

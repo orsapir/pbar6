@@ -7,7 +7,7 @@ using Pbar6.Scripting.Commands.Output;
 
 namespace Pbar6.Hermetic.Commands.Judging;
 
-public sealed class DiffsCommand(Chain chain, OpenGroups openGroups, SummaryPrinter printer, CommandArguments arguments, ICommandOutput output) : INamedCommand
+public sealed class DiffsCommand(OpenGroups openGroups, SummaryPrinter printer, CommandArguments arguments, ICommandOutput output) : INamedCommand
 {
     private static readonly JsonSerializerOptions Format = new(LinkFactory.CommonFormat) { WriteIndented = true };
 
@@ -17,9 +17,9 @@ public sealed class DiffsCommand(Chain chain, OpenGroups openGroups, SummaryPrin
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var groups = await openGroups.Read(cancellation);
-        if (arguments.Has("json")) output.Show(JsonSerializer.Serialize(groups, Format));
-        else printer.Print(new CheckSummary(chain.Name, 0, groups));
-        return ExitCode.Success;
+        var summary = await openGroups.Read(cancellation);
+        if (summary.ComparedNothing || !arguments.Has("json")) printer.Print(summary);
+        else output.Show(JsonSerializer.Serialize(summary.OpenGroups, Format));
+        return summary.ComparedNothing ? ExitCode.Problem : ExitCode.Success;
     }
 }

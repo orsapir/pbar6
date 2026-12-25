@@ -24,12 +24,10 @@ public sealed class CopyChooser : ITemplateChooser
         return
         [
             ("Program.cs", CreateProgram(source.Code, table.DateLine, $"Database(\"{target.Connection}\").Table<{record}>(\"{target.Table}\")", table.Variable)),
-            RowRecord.CreateFile(record, table.Columns.Select(column => column.PropertyName == table.IdProperty ? column : AcceptEveryValue(column))),
+            RowRecord.CreateWholeFile(table),
         ];
     }
 
     private static string CreateProgram(string source, string dateLine, string target, string variable) =>
         $"return await Reflow.From({source})\n{dateLine}    .Update({target}, {variable} => {variable})\n    .InsertMissing()\n    .Run(args);\n";
-
-    private static TableColumn AcceptEveryValue(TableColumn column) => column with { TypeName = column.TypeName.TrimEnd('?') is var type && type is "long" or "double" ? "decimal?" : $"{type}?" };
 }

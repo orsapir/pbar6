@@ -5,6 +5,8 @@ description: Creates an always-on pbar6 check that compares two or more data sou
 
 # Create an always-on check
 
+To compare load with production after a change, read "Compare load with production after a change" in `docs/checks.md`. `pbar new NAME --compare` creates that one.
+
 1. When one of the sources is a Kafka topic, its messages must be stored first. See `docs/kafka.md` and `scripts/orders-events-store`.
 2. Find out the sources in the order in which the data flows, the fields that must be equal, and the normal delay between them.
 3. Read `scripts/orders-hermetic`. Copy its folder to `scripts/NAME`, and rename the `.csproj` file to `NAME.csproj`.

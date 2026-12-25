@@ -14,18 +14,22 @@ public sealed class ChainInspector(Chain chain, IDifferenceLog log, IFormatMemor
 
     private async Task<CheckSummary> Inspect(Func<IReadOnlyList<FoundDifference>, CancellationToken, Task<IReadOnlyList<FoundDifference>>> confirm, CancellationToken cancellation)
     {
-        var found = await confirm(await Compare(cancellation), cancellation);
+        var listed = new Dictionary<string, long>();
+        var found = await confirm(await Compare(listed, cancellation), cancellation);
         await log.Record(chain.Name, found, cancellation);
-        return new CheckSummary(chain.Name, found.Count, await log.ReadOpenGroups(chain.Name, chain.AllowedDelay, cancellation));
+        return new CheckSummary(chain.Name, found.Count, await log.ReadOpenGroups(chain.Name, chain.AllowedDelay, cancellation)) { Listed = listed.Select(source => new ListedRecords(source.Key, source.Value)).ToList() };
     }
 
-    private async Task<IReadOnlyList<FoundDifference>> Compare(CancellationToken cancellation)
+    private async Task<IReadOnlyList<FoundDifference>> Compare(Dictionary<string, long> listed, CancellationToken cancellation)
     {
         var found = new List<FoundDifference>();
         foreach (var link in chain.Links) found.AddRange(await InspectFormats(link, cancellation));
         foreach (var step in chain.Steps)
-            await foreach (var difference in new StepInspector(step).Inspect(cancellation))
-                found.Add(difference);
+        {
+            var inspector = new StepInspector(step);
+            await foreach (var difference in inspector.Inspect(cancellation)) found.Add(difference);
+            foreach (var (source, count) in inspector.Listed) listed[source] = count;
+        }
         return found;
     }
 

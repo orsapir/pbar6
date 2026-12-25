@@ -40,7 +40,7 @@ public static class AlertTests
     private static Task FailureIsError()
     {
         var logger = new RememberingLogger();
-        new DifferenceAlerts(null!, logger).ReportFailure("orders", new TimeoutException("the database is away"));
+        new DifferenceAlerts(null!, logger).ReportFailure("orders", "the database is away");
         Expect.Equal((LogLevel.Error, "NOT CHECKED"), (logger.Lines.Single().Level, logger.Lines.Single().Change), "level and change");
         return Task.CompletedTask;
     }

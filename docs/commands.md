@@ -146,7 +146,7 @@ Dates, for `run`, `try` and `rehearse`: `--from 2026-12-01 --until 2026-12-08`. 
 | Command | How it works | Changes |
 | --- | --- | --- |
 | `fields` | The same as above | nothing |
-| `check` | Compares all data sources once, and puts equal differences into one group | own tables |
+| `check` | Compares all data sources once, and puts equal differences into one group. `--from` and `--until` limit it to these dates, also for `watch` and `diffs` | own tables |
 | `watch` | Does that every 5 minutes. `--minutes` changes it | own tables |
 | `diffs` | Compares now and shows the groups of differences. When the script saves its differences, it shows the last comparison instead. `--json` is for programs | nothing |
 | `trace` | Reads one record from every data source and shows them together. Needs `--id` | nothing |
@@ -168,7 +168,7 @@ A check never changes the data that it compares.
 | Command | How it works | Changes |
 | --- | --- | --- |
 | `list` | Reads the `script.json` of every script | nothing |
-| `new` | Reads the columns of the real tables and writes the first version of a script | files |
+| `new` | Reads the columns of the real tables and writes the first version of a script, or of a [check](checks.md#compare-load-with-production-after-a-change) with `--compare` | files |
 | `check` | Reads the settings of every place and builds every script. With `--on PLACE`, it also compares them with the real tables and indices | nothing |
 | `fields` | Asks every script for its fields and searches for the one you named | nothing |
 | `sources` | Connects to every data source and asks for its version | nothing |

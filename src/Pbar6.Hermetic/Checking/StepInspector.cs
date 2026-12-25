@@ -10,16 +10,20 @@ public sealed class StepInspector(ChainStep step)
 {
     private static readonly BatchLimit PageSize = new(1_000, 16_000_000);
 
+    private readonly Dictionary<string, long> listed = [];
+
+    public IReadOnlyDictionary<string, long> Listed => listed;
+
     public async IAsyncEnumerable<FoundDifference> Inspect([EnumeratorCancellation] CancellationToken cancellation)
     {
         if (step.Left.Listable is { } listableLeft)
-            await foreach (var page in ReadPages(listableLeft, cancellation))
+            await foreach (var page in ReadPages(step.Left.Name, listableLeft, cancellation))
             {
                 var right = await ReadSameRecords(step.Right, page, cancellation);
                 foreach (var difference in page.SelectMany(left => Compare(left.Id, left, right.GetValueOrDefault(left.Id)))) yield return difference;
             }
         if (step.Right.Listable is { } listableRight)
-            await foreach (var page in ReadPages(listableRight, cancellation))
+            await foreach (var page in ReadPages(step.Right.Name, listableRight, cancellation))
             {
                 var left = await ReadSameRecords(step.Left, page, cancellation);
                 var notComparedYet = step.Left.Listable is null ? page : page.Where(record => !left.ContainsKey(record.Id));
@@ -49,11 +53,13 @@ public sealed class StepInspector(ChainStep step)
     private static async Task<IReadOnlyDictionary<string, SourceRecord>> ReadSameRecords(ChainLink link, IReadOnlyList<SourceRecord> page, CancellationToken cancellation) =>
         (await link.Records.ReadByIds(page.Select(record => record.Id).ToList(), cancellation)).ToDictionary(record => record.Id);
 
-    private static async IAsyncEnumerable<IReadOnlyList<SourceRecord>> ReadPages(IRecordSource source, [EnumeratorCancellation] CancellationToken cancellation)
+    private async IAsyncEnumerable<IReadOnlyList<SourceRecord>> ReadPages(string name, IRecordSource source, [EnumeratorCancellation] CancellationToken cancellation)
     {
         var range = KeyRange.Everything;
+        listed[name] = 0;
         while (await source.ReadNext(range, PageSize, cancellation) is { Count: > 0 } page)
         {
+            listed[name] += page.Count;
             yield return page;
             range = range with { AfterId = page[^1].Position };
         }

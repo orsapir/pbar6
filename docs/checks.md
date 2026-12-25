@@ -18,12 +18,41 @@ return await Hermeticity.Chain<OrderFacts>("orders")
 
 | Command | What it does |
 | --- | --- |
-| `check` | Compares everything once |
+| `check` | Compares everything once. `--from` and `--until` limit it to these dates, also for `diffs` and `watch` |
 | `watch --minutes 5` | Compares again and again |
 | `diffs --json` | Compares now, and shows the groups of differences |
 | `trace --id ID` | Shows one record in every source |
 | `propose --group ID --verdict harmless --reason TEXT` | Saves a verdict. Claude Code can do this |
 | `approve --group ID --by NAME` | Turns the verdict into a rule. Only a person does this |
+
+## Compare load with production after a change
+
+The new version runs on load, and got the same messages as production. Did it write the same?
+
+```powershell
+.\pbar new compare-orders --compare prod-orders --index orders --owner "my name" --about "load against production"
+.\pbar compare-orders diffs --on load --from 2026-12-25 --until 2026-12-26
+```
+
+It compares every field of every record of these dates, also a field that only one side has. It writes nothing. The left side is production, the right side is load:
+
+```text
+compare-orders: 3 kinds of differences
+  [6b509545] prod-orders -> orders: weightInKilos, left is empty, 3,411 records
+             for example 930550: empty | 0.4
+  [240a0f03] prod-orders -> orders: createdAt, right is +2 hours, 40 records
+             for example 931660: "2026-12-01T09:37:13.476Z" | "2026-12-01T11:37:13.476Z"
+  [7a53f0e4] prod-orders -> orders: the record, missing on the right, 2 records
+             for example 932810: there | not there
+```
+
+Here the first one is the change, and the other two are bugs.
+
+- `prod-orders` is an index in `config/places/load.json`. Its data source is production, with `"readOnly": true` and a login that can only read. See [repair.md](repair.md#the-other-production).
+- For a table: `--compare prod-orders-db/ORDERS --table orders-db/ORDERS`. Its record names every column. A column that you remove is not compared.
+- `.Ignore("updatedAt", "source")` in the script leaves out what always differs, `source` with everything inside.
+- Let `--until` be an hour ago, so that nothing is still on its way. `diffs` does not wait. `check` waits the allowed delay and looks again.
+- Do it once before the change goes to load. What differs then has another reason, such as other master data.
 
 ## Nothing is saved, so it looks twice
 

@@ -9,6 +9,12 @@ public sealed class SummaryPrinter(ICommandOutput output)
 {
     public void Print(CheckSummary summary)
     {
+        if (summary.ComparedNothing)
+        {
+            output.Show($"{summary.Chain}: NOTHING WAS COMPARED. There is no record in {string.Join(" and ", summary.Listed.Select(source => source.Source))}. Look at the dates and at the names.");
+            return;
+        }
+        if (summary.Listed.Count > 0) output.Show($"Compared {string.Join(" and ", summary.Listed.Select(source => $"{source.Count:N0} records of {source.Source}"))}");
         output.Show(summary.IsHermetic ? $"{summary.Chain}: HERMETIC" : $"{summary.Chain}: {summary.OpenGroups.Count} {(summary.OpenGroups.Count == 1 ? "kind" : "kinds")} of differences");
         foreach (var group in summary.OpenGroups)
         {

@@ -15,12 +15,17 @@ public sealed class AlertingCheck(Chain chain, HermeticSchema schema, ChainInspe
             await schema.EnsureReady(cancellation);
             var summary = await inspector.Inspect(cancellation);
             printer.Print(summary);
+            if (summary.ComparedNothing)
+            {
+                alerts.ReportFailure(chain.Name, "No source has a record.");
+                return null;
+            }
             await alerts.Report(summary, cancellation);
             return summary;
         }
         catch (Exception problem) when (RetryPolicy.IsTransient(problem))
         {
-            alerts.ReportFailure(chain.Name, problem);
+            alerts.ReportFailure(chain.Name, problem.Message);
             return null;
         }
     }
