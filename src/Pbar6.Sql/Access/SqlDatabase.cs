@@ -32,7 +32,7 @@ public sealed class SqlDatabase(DbProviderFactory provider, string connectionStr
         Change(async session => { await work(session); return true; }, cancellation);
 
     private SqlSession CreateSession(DbConnection connection, DbTransaction? transaction, CancellationToken cancellation) =>
-        new(connection, transaction, dialect, batcher, cancellation);
+        new(connection, transaction, dialect, batcher, dialect.CanCancelStatements ? cancellation : CancellationToken.None);
 
     private async Task<T> Connect<T>(Func<DbConnection, Task<T>> work, CancellationToken cancellation)
     {

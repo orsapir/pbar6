@@ -9,10 +9,19 @@ namespace Pbar6.Oracle;
 public sealed class OracleArrayBatcher : IStatementBatcher
 {
     private const int ErrorsInArray = 24381;
+    private const int FirstServerThatCountsEachRow = 12;
 
     public async Task<IReadOnlyList<RowOutcome>> Execute(DbCommand command, IReadOnlyList<SqlArgument[]> rows, CancellationToken cancellation)
     {
         var oracleCommand = (OracleCommand)command;
+        if (OracleType.ReadMainNumber(oracleCommand.Connection.ServerVersion) >= FirstServerThatCountsEachRow) return await ExecuteTogether(oracleCommand, rows, cancellation);
+        var outcomes = new List<RowOutcome>(rows.Count);
+        foreach (var row in rows) outcomes.AddRange(await ExecuteTogether(oracleCommand, [row], cancellation));
+        return outcomes;
+    }
+
+    private static async Task<IReadOnlyList<RowOutcome>> ExecuteTogether(OracleCommand oracleCommand, IReadOnlyList<SqlArgument[]> rows, CancellationToken cancellation)
+    {
         oracleCommand.ArrayBindCount = rows.Count;
         foreach (var (argument, index) in rows[0].Select((argument, index) => (argument, index)))
         {
@@ -21,24 +30,23 @@ public sealed class OracleArrayBatcher : IStatementBatcher
             OracleParameterTypes.Apply(parameter, values);
             parameter.Value = values;
         }
-        var problems = await ExecuteAndCollectProblems(oracleCommand, cancellation);
-        return rows.Select((_, index) => new RowOutcome((int)(oracleCommand.ArrayBindRowsAffected?.ElementAtOrDefault(index) ?? 0), problems.GetValueOrDefault(index))).ToList();
+        var (changedRows, problems) = await ExecuteAndCollectProblems(oracleCommand, cancellation);
+        return rows.Select((_, index) => new RowOutcome(rows.Count == 1 ? changedRows : (int)(oracleCommand.ArrayBindRowsAffected?.ElementAtOrDefault(index) ?? 0), problems.GetValueOrDefault(index))).ToList();
     }
 
-    private static async Task<IReadOnlyDictionary<int, OracleException>> ExecuteAndCollectProblems(OracleCommand command, CancellationToken cancellation)
+    private static async Task<(int ChangedRows, IReadOnlyDictionary<int, OracleException> Problems)> ExecuteAndCollectProblems(OracleCommand command, CancellationToken cancellation)
     {
         try
         {
-            await command.ExecuteNonQueryAsync(cancellation);
-            return new Dictionary<int, OracleException>();
+            return (await command.ExecuteNonQueryAsync(cancellation), new Dictionary<int, OracleException>());
         }
         catch (OracleException problem) when (command.ArrayBindCount == 1 && OracleProblems.BelongToOneRow.Contains(problem.Number))
         {
-            return new Dictionary<int, OracleException> { [0] = problem };
+            return (0, new Dictionary<int, OracleException> { [0] = problem });
         }
         catch (OracleException problem) when (problem.Number == ErrorsInArray || problem.Errors.Cast<OracleError>().Any(error => error.ArrayBindIndex >= 0 && error.Number != 0 && command.ArrayBindCount > 1 && IsRowProblem(error)))
         {
-            return problem.Errors.Cast<OracleError>().Where(error => error.Number != ErrorsInArray).GroupBy(error => error.ArrayBindIndex).ToDictionary(group => group.Key, _ => problem);
+            return (0, problem.Errors.Cast<OracleError>().Where(error => error.Number != ErrorsInArray).GroupBy(error => error.ArrayBindIndex).ToDictionary(group => group.Key, _ => problem));
         }
     }
 

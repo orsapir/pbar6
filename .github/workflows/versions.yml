@@ -96,9 +96,9 @@ jobs:
       matrix:
         include:
           - { search: 'elasticsearch:7.0.1', kafka: '1.1.1', scala: '2.12', java: 8, oracle: 'oracle-xe:11-slim', service: 'XE', driver: '2.19.*' }
-          - { search: 'elasticsearch:7.17.28', kafka: '2.8.2', scala: '2.13', java: 11, oracle: 'oracle-xe:21-slim', service: 'XEPDB1', driver: '23.26.401' }
-          - { search: 'elasticsearch:8.18.0', kafka: '3.9.0', scala: '2.13', java: 17, oracle: 'oracle-xe:18-slim', service: 'XEPDB1', driver: '2.19.*' }
-          - { search: 'elasticsearch:8.19.0', kafka: '3.6.2', scala: '2.13', java: 17, oracle: 'oracle-xe:21-slim', service: 'XEPDB1', driver: '3.21.*' }
+          - { search: 'elasticsearch:7.17.28', kafka: '2.8.2', scala: '2.13', java: 11, oracle: 'oracle-xe:18-slim', service: 'XEPDB1', driver: '2.19.*' }
+          - { search: 'elasticsearch:8.18.0', kafka: '3.9.0', scala: '2.13', java: 17, oracle: 'oracle-xe:21-slim', service: 'XEPDB1', driver: '3.21.*' }
+          - { search: 'elasticsearch:8.18.0', kafka: '3.6.2', scala: '2.13', java: 17, oracle: 'oracle-xe:21-slim', service: 'XEPDB1', driver: '23.26.401' }
           - { search: 'opensearchproject/opensearch:2.19.1', kafka: '4.0.0', scala: '2.13', java: 17, oracle: 'oracle-free:23-slim', service: 'FREEPDB1', driver: '23.26.401' }
     steps:
       - uses: actions/checkout@v4
@@ -134,6 +134,7 @@ jobs:
           ready 2
           docker ps --format '{{.Names}} {{.Status}}'
           tail -3 logs/server.log
+          (echo > /dev/tcp/localhost/9092) || tail -40 logs/kafkaServer.out
       - run: |
           echo '<Project><PropertyGroup><OracleDriverVersion>${{ matrix.driver }}</OracleDriverVersion></PropertyGroup></Project>' > company/company.props
           timeout 2400 dotnet run --project tests/Pbar6.Tests

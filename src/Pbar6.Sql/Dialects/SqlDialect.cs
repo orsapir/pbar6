@@ -23,6 +23,8 @@ public abstract class SqlDialect
 
     public virtual string? SelectPartitionColumn => null;
 
+    public virtual bool CanCancelStatements => true;
+
     public abstract string SkipRowsLockedByOthers { get; }
 
     public abstract IsolationLevel SnapshotIsolation { get; }

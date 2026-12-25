@@ -10,6 +10,11 @@ public sealed class OracleDialect : SqlDialect
 {
     private const int WholeLongText = -1;
     private const string UtcNow = "sys_extract_utc(systimestamp)";
+    private const int FirstDriverThatCancelsSafely = 23;
+
+    public static bool DriverCancelsSafely { get; } = typeof(OracleConnection).Assembly.GetName().Version!.Major >= FirstDriverThatCancelsSafely;
+
+    public override bool CanCancelStatements => DriverCancelsSafely;
 
     public override string TimeFormat => "yyyy-MM-ddTHH:mm:ss.fffffff";
 
