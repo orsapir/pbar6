@@ -87,7 +87,7 @@ public static class KilledStoreTests
             Logging = new { Level = "Warning" },
         };
         var path = Path.Combine(folder, "pbar6.json");
-        File.WriteAllText(path, JsonSerializer.Serialize(settings, JsonSerializerOptions.Web));
+        File.WriteAllText(path, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         return path;
     }
 }

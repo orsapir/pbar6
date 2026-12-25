@@ -138,7 +138,7 @@ public static class KilledProcessTests
             Execution = new { ParallelBatches = 3, RecordsPerChunk = 2_000, RecordsPerBatch = 200, LeaseSeconds = 2.0 },
         };
         var path = Path.Combine(folder, "pbar6.json");
-        File.WriteAllText(path, JsonSerializer.Serialize(configuration, JsonSerializerOptions.Web));
+        File.WriteAllText(path, JsonSerializer.Serialize(configuration, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         return path;
     }
 }

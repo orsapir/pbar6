@@ -1,3 +1,4 @@
+#if NET9_0_OR_GREATER
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json.Schema;
@@ -25,3 +26,13 @@ public static class SettingsSchema
         return schema;
     }
 }
+#else
+using Pbar6.Core.Problems;
+
+namespace Pbar6.Scripting.Configuration.Explaining;
+
+public static class SettingsSchema
+{
+    public static JsonObject Create() => throw new UserDecisionNeededException("This needs .NET 9 or newer. The file config/pbar6.schema.json is already there.");
+}
+#endif

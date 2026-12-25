@@ -5,7 +5,7 @@ namespace Pbar6.Tool.Repository.Programs;
 
 public sealed class BuiltPrograms(RepositoryFolder repository) : IProgramSource
 {
-    private static readonly string OutputFolder = Path.Combine("bin", "Debug", "net10.0");
+    private static readonly string OutputFolder = Path.Combine("bin", "Debug");
 
     private readonly SemaphoreSlim building = new(1);
 

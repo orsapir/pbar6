@@ -21,7 +21,7 @@ public static class SourceFingerprint
     public static string Compute(IEnumerable<(string Name, string Text)> sources)
     {
         var everything = string.Concat(sources.Select(source => $"{source.Name}\n{source.Text.Length}\n{source.Text}\n"));
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(everything)))[..FingerprintLength];
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(everything)))[..FingerprintLength].ToLowerInvariant();
     }
 
     private static IEnumerable<(string Name, string Text)> ReadSources(PEReader program, MetadataReader metadata)

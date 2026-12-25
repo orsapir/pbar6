@@ -3,6 +3,9 @@
     <EnginesToKeep>;$(NETCoreSdkRuntimeIdentifier);$(NETCoreSdkPortableRuntimeIdentifier);</EnginesToKeep>
     <EnginesToKeep Condition="'$(_IsPublishing)' == 'true' or '$(TogetherDir)' != ''">;$(NETCoreSdkRuntimeIdentifier);linux-x64;</EnginesToKeep>
   </PropertyGroup>
+  <Target Name="RemoveProgramsFromBefore" BeforeTargets="BeforeBuild">
+    <RemoveDir Directories="$(OutputPath)net8.0;$(OutputPath)net10.0" ContinueOnError="true" />
+  </Target>
   <Target Name="KeepOnlyEnginesOfThisComputer" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native' and !$(EnginesToKeep.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />

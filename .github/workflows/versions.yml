@@ -1,0 +1,101 @@
+name: versions
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [versions]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  libraries:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: '.NET 8 with libraries of 2023', sdk: '8.0', oracle: '3.21.*', kafka: '2.3.0', serilog: '3.1.1', logging: '8.0.0', console: '5.0.1' }
+          - { name: '.NET 8 with new libraries', sdk: '8.0', oracle: '23.26.401', kafka: '2.16.0', serilog: '4.4.2', logging: '8.0.0', console: '6.1.2' }
+          - { name: '.NET 10 with old libraries', sdk: '10.0', oracle: '2.19.*', kafka: '1.9.3', serilog: '2.12.0', logging: '7.0.0', console: '4.1.0' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.sdk }}.x
+      - name: Choose the versions like a company does
+        shell: bash
+        run: |
+          sed -i 's/"version": "10.0.100"/"version": "${{ matrix.sdk }}.100"/' global.json
+          cat > company/company.props <<END
+          <Project>
+            <PropertyGroup>
+              <TargetFramework>net${{ matrix.sdk }}</TargetFramework>
+              <OracleDriverVersion>${{ matrix.oracle }}</OracleDriverVersion>
+              <KafkaClientVersion>${{ matrix.kafka }}</KafkaClientVersion>
+              <SerilogVersion>${{ matrix.serilog }}</SerilogVersion>
+              <SerilogExtensionsVersion>${{ matrix.logging }}</SerilogExtensionsVersion>
+              <SerilogConsoleVersion>${{ matrix.console }}</SerilogConsoleVersion>
+            </PropertyGroup>
+          </Project>
+          END
+          dotnet --version
+      - run: .\pbar check
+        shell: cmd
+      - run: dotnet list src/Pbar6.LaptopServer package --include-transitive
+      - run: dotnet run --project tests/Pbar6.Tests
+        env:
+          PBAR6_CRASH_RUNS: 5
+
+  servers:
+    name: ${{ matrix.search }}, Kafka ${{ matrix.kafka }}, Oracle ${{ matrix.oracle }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { search: 'elasticsearch:7.0.1', kafka: '1.1.1', scala: '2.12', java: 8, oracle: 'oracle-xe:11-slim', service: 'XE', driver: '2.19.*' }
+          - { search: 'elasticsearch:7.17.28', kafka: '2.8.2', scala: '2.13', java: 11, oracle: 'oracle-xe:18-slim', service: 'XEPDB1', driver: '3.21.*' }
+          - { search: 'elasticsearch:8.18.0', kafka: '3.9.0', scala: '2.13', java: 17, oracle: 'oracle-xe:21-slim', service: 'XEPDB1', driver: '23.26.401' }
+          - { search: 'opensearchproject/opensearch:2.19.1', kafka: '4.0.0', scala: '2.13', java: 17, oracle: 'oracle-free:23-slim', service: 'FREEPDB1', driver: '23.26.401' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Start the servers
+        run: |
+          mkdir -p "$HOME/servers"
+          cd "$HOME/servers"
+          openssl rand -hex 12 | sed 's/^/P/' > password
+          docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat password)" gvenzl/${{ matrix.oracle }}
+          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true -e "ES_JAVA_OPTS=-Xms1g -Xmx1g" -e "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g" ${{ matrix.search }}
+          export JAVA_HOME="$JAVA_HOME_${{ matrix.java }}_X64"
+          curl -fsSL "https://archive.apache.org/dist/kafka/${{ matrix.kafka }}/kafka_${{ matrix.scala }}-${{ matrix.kafka }}.tgz" | tar xz --strip-components 1
+          if [ -f config/zookeeper.properties ]; then
+            bin/zookeeper-server-start.sh -daemon config/zookeeper.properties
+            sleep 5
+          else
+            bin/kafka-storage.sh format --standalone -t "$(bin/kafka-storage.sh random-uuid)" -c config/server.properties
+          fi
+          echo "auto.create.topics.enable=false" >> config/server.properties
+          bin/kafka-server-start.sh -daemon config/server.properties
+          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
+          for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
+          docker logs oracle 2>&1 | tail -3
+          tail -3 logs/server.log
+      - run: |
+          echo '<Project><PropertyGroup><OracleDriverVersion>${{ matrix.driver }}</OracleDriverVersion></PropertyGroup></Project>' > company/company.props
+          dotnet run --project tests/Pbar6.Tests
+        env:
+          PBAR6_TEST_DATABASES: real
+          PBAR6_CRASH_RUNS: 3
+          PBAR6_ORACLE_ADDRESS: localhost:1521/${{ matrix.service }}
+          PBAR6_ORACLE_PASSWORD_FILE: /home/runner/servers/password
