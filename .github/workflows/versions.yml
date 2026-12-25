@@ -48,10 +48,11 @@ jobs:
           dotnet --version
       - run: .\pbar check
         shell: cmd
-      - run: dotnet list src/Pbar6.LaptopServer package --include-transitive
       - run: dotnet run --project tests/Pbar6.Tests
         env:
           PBAR6_CRASH_RUNS: 5
+      - run: dotnet list tests/Pbar6.Tests package --include-transitive
+        if: always()
 
   servers:
     name: ${{ matrix.search }}, Kafka ${{ matrix.kafka }}, Oracle ${{ matrix.oracle }}
@@ -76,7 +77,11 @@ jobs:
           cd "$HOME/servers"
           openssl rand -hex 12 | sed 's/^/P/' > password
           docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat password)" gvenzl/${{ matrix.oracle }}
-          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true -e "ES_JAVA_OPTS=-Xms1g -Xmx1g" -e "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g" ${{ matrix.search }}
+          case "${{ matrix.search }}" in
+            elasticsearch*) options="-e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g" ;;
+            *) options="-e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true -e OPENSEARCH_JAVA_OPTS=-Xmx1g" ;;
+          esac
+          docker run -d --name search -p 9200:9200 -e discovery.type=single-node $options ${{ matrix.search }}
           export JAVA_HOME="$JAVA_HOME_${{ matrix.java }}_X64"
           curl -fsSL "https://archive.apache.org/dist/kafka/${{ matrix.kafka }}/kafka_${{ matrix.scala }}-${{ matrix.kafka }}.tgz" | tar xz --strip-components 1
           if [ -f config/zookeeper.properties ]; then
@@ -88,13 +93,18 @@ jobs:
           echo "auto.create.topics.enable=false" >> config/server.properties
           bin/kafka-server-start.sh -daemon config/server.properties
           for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
-          for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
-          docker logs oracle 2>&1 | tail -3
+          ready() { for try in $(seq 1 60); do [ "$(docker logs oracle 2>&1 | grep -c "DATABASE IS READY TO USE")" -ge "$1" ] && return; sleep 5; done; }
+          ready 1
+          echo "alter system set processes=600 scope=spfile;" | docker exec -i oracle sqlplus -s / as sysdba
+          docker restart oracle
+          ready 2
+          docker ps --format '{{.Names}} {{.Status}}'
           tail -3 logs/server.log
       - run: |
           echo '<Project><PropertyGroup><OracleDriverVersion>${{ matrix.driver }}</OracleDriverVersion></PropertyGroup></Project>' > company/company.props
           dotnet run --project tests/Pbar6.Tests
         env:
+          TZ: UTC
           PBAR6_TEST_DATABASES: real
           PBAR6_CRASH_RUNS: 3
           PBAR6_ORACLE_ADDRESS: localhost:1521/${{ matrix.service }}

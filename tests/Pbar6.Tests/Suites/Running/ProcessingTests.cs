@@ -2,6 +2,7 @@ using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Runs.Progress;
+using Pbar6.Scripting;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
@@ -15,6 +16,8 @@ public static class ProcessingTests
         new("a run changes only the wanted field in both databases", ChangesOnlyWantedField),
         new("a second run finds nothing to change", SecondRunChangesNothing),
         new("filtered records stay as they are", FilteredRecordsStay),
+        new("two filters in one script both count", TwoFiltersBothCount),
+        new("a filter can use what was joined, and what it leaves out is not joined further", JoinedFilterStopsEarly),
         new("every record has exactly one outcome", EveryRecordHasOneOutcome),
         new("processes that start at the same moment join one run", SimultaneousStartsJoinOneRun),
         new("two scripts on the same records keep each other's work", TwoScriptsAtOnce),
@@ -51,6 +54,29 @@ public static class ProcessingTests
         definition.IsWanted = order => order.Kind == "web";
         await world.RunToEnd(world.CreateScript(definition));
         await Verify.EveryOrderIs(world, order => order.Kind == "web" ? Verify.WithCountry(order) : order);
+    }
+
+    private static async Task TwoFiltersBothCount()
+    {
+        await using var world = await TestWorld.Create(90);
+        var definition = TestWorld.Define(flow => flow.Where(order => order.Kind == "web").Where(order => order.OrderId > 300).Set(order => order.Risk, RiskOf));
+        await world.RunToEnd(world.CreateScript(definition));
+        await Verify.EveryOrderIs(world, order => order is { Kind: "web", OrderId: > 300 } ? order with { Risk = RiskOf(order) } : order);
+    }
+
+    private static async Task JoinedFilterStopsEarly()
+    {
+        await using var world = await TestWorld.Create(90);
+        var customers = Connections.Database("crm").Table<Customer>("CUSTOMERS");
+        var definition = Reflow.Table<Order>("ORDERS")
+            .Join(customers, order => order.CustomerId)
+            .Where((_, customer) => customer.Country == "IL")
+            .Join(customers, (_, customer) => customer.Country == "IL" ? customer.CustomerId : throw new TestFailedException("only wanted records should be joined further"))
+            .Set(order => order.Country, (_, customer, _) => customer.Country)
+            .Definition;
+        Expect.Equal(RunState.Passed, (await world.RunToEnd(world.CreateScript(definition))).State, "state");
+        Expect.That(world.OriginalOrders.Values.Any(order => MadeUpData.CountryOf(order.CustomerId) == "IL") && world.OriginalOrders.Values.Any(order => MadeUpData.CountryOf(order.CustomerId) != "IL"), "orders of both kinds");
+        await Verify.EveryOrderIs(world, order => MadeUpData.CountryOf(order.CustomerId) == "IL" ? Verify.WithCountry(order) : order);
     }
 
     private static async Task EveryRecordHasOneOutcome()

@@ -99,7 +99,7 @@ public sealed class TestWorld : IAsyncDisposable
         IRecordTarget search = new ElasticsearchTarget("search", index ?? ConnectIndex(writesToNextIndex), searchFormat ?? ElasticsearchValueFormat.Default);
         IRecordTarget[] targets = onlyIndex ? [search] : [search, new SqlRecordTarget("orders-db", databases.Orders, mapping, source)];
         var customers = new SourceRowLookup("CUSTOMERS", typeof(Customer), new SqlRecordSource(databases.Customers, TableMappingFactory.Create(typeof(Customer), "CUSTOMERS", null)), rowFormat);
-        IRowLookup[] lookups = definition.Joins.Count == 0 ? [] : [customers];
+        IRowLookup[] lookups = [.. definition.Joins.Select(_ => customers)];
         return new ReflowScript(name, version, source, targets, new TypedRecordComputation<Order>(definition, lookups, targets, rowFormat), definition.Mode, new HashSet<string>());
     }
 

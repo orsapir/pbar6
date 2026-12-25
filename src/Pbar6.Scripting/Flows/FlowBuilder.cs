@@ -16,7 +16,11 @@ public abstract class FlowBuilder<TRow, TSelf>(FlowDefinition<TRow> definition)
 
     public TSelf DateField(Expression<Func<TRow, object?>> property) => Change(() => definition.DateProperty = PropertySelector.Find(property));
 
-    public TSelf Where(Func<TRow, bool> isWanted) => Change(() => definition.IsWanted = isWanted);
+    public TSelf Where(Func<TRow, bool> isWanted) => Change(() =>
+    {
+        var isWantedSoFar = definition.IsWanted;
+        definition.IsWanted = row => isWantedSoFar(row) && isWanted(row);
+    });
 
     public TSelf Upsert() => Change(() => definition.Mode = WriteMode.Upsert);
 
@@ -25,6 +29,8 @@ public abstract class FlowBuilder<TRow, TSelf>(FlowDefinition<TRow> definition)
     public TSelf AllowNewFormat(params string[] fields) => Change(() => definition.FieldsWithNewFormat.UnionWith(fields));
 
     public Task<int> Run(string[] arguments) => CommandLine.Run(definition, arguments);
+
+    protected TSelf AddFilter(Func<TRow, IReadOnlyList<object>, bool> isWanted) => Change(() => definition.JoinedFilters.Add(new JoinedFilter<TRow>(definition.Joins.Count, isWanted)));
 
     protected TSelf AddRule(FieldRule<TRow> rule) => Change(() => definition.Rules.Add(rule));
 

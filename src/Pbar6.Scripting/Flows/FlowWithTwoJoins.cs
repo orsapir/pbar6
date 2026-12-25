@@ -25,6 +25,8 @@ public sealed class Flow<TRow, TFirst, TSecond>(FlowDefinition<TRow> definition)
         return new Flow<TRow, TFirst, TSecond, TThird>(Definition);
     }
 
+    public Flow<TRow, TFirst, TSecond> Where(Func<TRow, TFirst, TSecond, bool> isWanted) => AddFilter((row, joined) => isWanted(row, (TFirst)joined[0], (TSecond)joined[1]));
+
     public Flow<TRow, TFirst, TSecond> Set<TValue>(Expression<Func<TRow, TValue>> property, Func<TRow, TFirst, TSecond, TValue> value) =>
         AddRule(FieldRule<TRow>.ForProperty(property, (row, joined) => value(row, (TFirst)joined[0], (TSecond)joined[1])));
 

@@ -12,7 +12,11 @@ public sealed class RowComputer<TRow>(FlowDefinition<TRow> definition, IReadOnly
     {
         var rows = records.Select(record => new RowInProgress<TRow>(record)).ToList();
         foreach (var row in rows) row.Attempt(() => ReadAndFilter(row));
-        foreach (var (join, lookup) in definition.Joins.Zip(lookups)) await Join(rows, join, lookup, cancellation);
+        foreach (var (join, lookup) in definition.Joins.Zip(lookups))
+        {
+            await Join(rows, join, lookup, cancellation);
+            foreach (var row in rows) row.Attempt(() => FilterJoined(row));
+        }
         foreach (var row in rows) row.Attempt(() => (row.Fields, row.Document) = (ComputeFields(row), ComputeDocument(row)));
         return rows.Select(row => row.Finish()).ToList();
     }
@@ -28,6 +32,11 @@ public sealed class RowComputer<TRow>(FlowDefinition<TRow> definition, IReadOnly
     {
         row.Row = row.Record.Fields.Deserialize<TRow>(rowFormat)!;
         if (!definition.IsWanted(row.Row)) row.Filter();
+    }
+
+    private void FilterJoined(RowInProgress<TRow> row)
+    {
+        if (definition.JoinedFilters.Any(filter => filter.JoinCount == row.JoinedRows.Count && !filter.IsWanted(row.Row!, row.JoinedRows))) row.Filter();
     }
 
     private static async Task Join(IReadOnlyList<RowInProgress<TRow>> rows, JoinDefinition<TRow> join, IRowLookup lookup, CancellationToken cancellation)

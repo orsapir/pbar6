@@ -13,6 +13,7 @@ public sealed class FlowDefinition<TRow>(ISourceReference<TRow> source) where TR
     public PropertyInfo? DateProperty { get; set; }
     public Func<TRow, bool> IsWanted { get; set; } = _ => true;
     public List<JoinDefinition<TRow>> Joins { get; } = [];
+    public List<JoinedFilter<TRow>> JoinedFilters { get; } = [];
     public List<FieldRule<TRow>> Rules { get; } = [];
     public WriteMode Mode { get; set; } = WriteMode.UpdateExisting;
     public HashSet<string> FieldsWithNewFormat { get; } = [];

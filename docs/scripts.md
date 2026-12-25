@@ -45,7 +45,8 @@ A record needs only the fields that the script uses. An existing DTO can be reus
 | In the script | Meaning |
 | --- | --- |
 | `.DateField(order => order.CreatedAt)` | This column is the date, for `--from` and `--until` and for schedules |
-| `.Where(...)` | Only some records. pbar6 still reads all of them, so use dates when you can |
+| `.Where(order => ...)` | Only some records. pbar6 still reads all of them, so use dates when you can. Several filters all count |
+| `.Where((order, customer) => ...)` | The same after a `.Join`, with what was joined. A small run counts its records before this filter, so give it a larger `--first` |
 | `.Upsert()` | Also adds records that are missing in the target |
 | `.InsertMissing()` | Only adds missing records |
 | `.AllowNewFormat("field")` | This field may get a format that the target has never seen |

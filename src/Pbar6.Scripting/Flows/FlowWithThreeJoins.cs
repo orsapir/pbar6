@@ -10,6 +10,8 @@ public sealed class Flow<TRow, TFirst, TSecond, TThird>(FlowDefinition<TRow> def
     where TSecond : class
     where TThird : class
 {
+    public Flow<TRow, TFirst, TSecond, TThird> Where(Func<TRow, TFirst, TSecond, TThird, bool> isWanted) => AddFilter((row, joined) => isWanted(row, (TFirst)joined[0], (TSecond)joined[1], (TThird)joined[2]));
+
     public Flow<TRow, TFirst, TSecond, TThird> Set<TValue>(Expression<Func<TRow, TValue>> property, Func<TRow, TFirst, TSecond, TThird, TValue> value) =>
         AddRule(FieldRule<TRow>.ForProperty(property, (row, joined) => value(row, (TFirst)joined[0], (TSecond)joined[1], (TThird)joined[2])));
 
