@@ -52,7 +52,7 @@ public static class CopyScriptTests
         var other = SqliteConnector.Connect("b.db");
         await new OrderTables(other, other).CreateAndFill(MadeUpData.CreateOrders(30, 1).ToList(), CancellationToken.None);
         var files = await CreateFiles(folder, "--copy", "other-orders-db/ORDERS", "--table", "orders-db/ORDERS_NEW");
-        SqliteHandlePool.CloseIdle(Environment.CurrentDirectory);
+        foreach (var file in new[] { "a.db", "b.db" }) SqliteHandlePool.CloseIdle(file);
         Expect.That(files["Program.cs"].Contains(".Update(Database(\"orders-db\").Table<Order>(\"ORDERS_NEW\"), order => order)") && files["Program.cs"].Contains(".DateField(order => order.CreatedAt)"), $"the other table and the date, but it is: {files["Program.cs"]}");
         foreach (var property in typeof(Order).GetProperties()) Expect.That(files["Order.cs"].Contains($" {property.Name} {{"), $"{property.Name} in the record");
         Expect.That(files["Order.cs"].Contains("public long OrderId") && files["Order.cs"].Contains("public decimal? Amount") && files["Order.cs"].Contains("public string? Kind"), $"an ID and values that may be empty, but it is: {files["Order.cs"]}");
