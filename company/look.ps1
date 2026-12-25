@@ -114,8 +114,8 @@ function Show-Sdk {
     Add-Part '.NET'
     Add-Answer 'SDKs' (Invoke-Program 'dotnet' '--list-sdks')
     $chosen = Invoke-Program 'dotnet' '--version'
-    $isRight = $chosen.Works -and $chosen.Text -match '^10\.'
-    Add-Line $(if ($isRight) { "pbar6 uses: $($chosen.Text)" } else { 'pbar6 uses: MISSING, it needs the .NET 10 SDK' })
+    $isRight = $chosen.Works -and $chosen.Text -match '^(10|8)\.'
+    Add-Line $(if ($isRight) { "pbar6 uses: $($chosen.Text)" } else { 'pbar6 uses: MISSING, it needs the .NET 10 SDK. For .NET 8, read docs/versions.md' })
     return $isRight
 }
 

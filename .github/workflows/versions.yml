@@ -54,6 +54,39 @@ jobs:
       - run: dotnet list tests/Pbar6.Tests package --include-transitive
         if: always()
 
+  closed-network:
+    name: Packed at home, built at work without internet
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\for-work" -WithSdk
+      - name: Unpack, and build with nothing but what was brought along
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}\empty
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Expand-Archive "$env:RUNNER_TEMP\for-work.zip" "$env:RUNNER_TEMP\work"
+          Set-Location "$env:RUNNER_TEMP\work"
+          Get-ChildItem sdk, packages | Measure-Object -Property Length -Sum | Format-List Count, Sum
+          git clone pbar6.bundle pbar6 --branch ${{ github.ref_name }}
+          Set-Location pbar6
+          Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
+          .\pbar check
+          powershell -ExecutionPolicy Bypass -File company\look.ps1 | Select-String 'pbar6 uses', 'there|MISSING|ANOTHER'
+          (Get-Content global.json) -replace '10\.0\.100', '8.0.100' | Set-Content global.json
+          Set-Content company\company.props '<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework><SerilogExtensionsVersion>8.0.0</SerilogExtensionsVersion></PropertyGroup></Project>'
+          dotnet --version
+          .\pbar check
+          dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic"
+
   servers:
     name: ${{ matrix.search }}, Kafka ${{ matrix.kafka }}, ${{ matrix.oracle }} with driver ${{ matrix.driver }}
     runs-on: ubuntu-latest

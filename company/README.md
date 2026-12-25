@@ -11,8 +11,8 @@ powershell -ExecutionPolicy Bypass -File company\pack.ps1
 This makes `pbar6-for-work.zip`, with the code, its history, and every NuGet package. Bring it in the way your company allows.
 
 Two things are not in it, because companies usually have their own:
-- The .NET 10 SDK for Windows
-- A base image with ASP.NET Core 10
+- The .NET 10 SDK for Windows. With `-WithSdk` at the end of the command, it is in the folder `sdk`: a zip that needs no installation. .NET 8 works too, and its packages are inside
+- A base image with ASP.NET Core 10, or 8. Only OpenShift needs it
 
 ## 2. At work
 
@@ -42,7 +42,7 @@ Have this ready. It saves most of the questions:
 Pack again at home. At work, in the folder `pbar6`:
 
 ```powershell
-git pull PATH-TO-THE-NEW\pbar6.bundle main
+git pull --no-rebase --no-edit PATH-TO-THE-NEW\pbar6.bundle main
 ```
 
 Your files in `company` and your places stay as they are.
