@@ -8,6 +8,7 @@ using Pbar6.Laptop.ElasticsearchStandIn.Endpoints;
 using Pbar6.Laptop.ElasticsearchStandIn.Faults;
 using Pbar6.Oracle;
 using Pbar6.Tests.Running;
+using Pbar6.Tests.World.Helpers;
 
 namespace Pbar6.Tests.Suites.Sources;
 
@@ -17,6 +18,7 @@ public static class OldVersionTests
     [
         new("the version of a search server decides which options are used", VersionDecidesOptions),
         new("an old Elasticsearch gets no option that it does not know", OldServerGetsOnlyKnownOptions),
+        new("no request to a search server names a charset, because an old one refuses it", RequestsNameNoCharset),
         new("the version of Oracle is understood, however many parts it has", OracleVersionIsUnderstood),
         new("the Oracle statements use no syntax that 11g does not know", OracleSyntaxIsOld),
     ];
@@ -50,6 +52,19 @@ public static class OldVersionTests
             request.Add("1", [], found.Place!);
             Expect.Equal(expected, request.Body.Contains("require_alias"), $"alias option for {version}");
         }
+    }
+
+    private static async Task RequestsNameNoCharset()
+    {
+        var kinds = new List<string>();
+        var client = new ElasticsearchClient(new HttpClient(new AnsweringHandler(request =>
+        {
+            kinds.Add($"{request.Content?.Headers.ContentType} {request.Content?.ReadAsStringAsync().Result}");
+            return "{}";
+        })) { BaseAddress = new Uri("http://stand-in/") });
+        await client.PostBulk("{\"note\":\"שלום\"}\n", CancellationToken.None);
+        await client.Post("read-orders/_search", new JsonObject { ["size"] = 1 }, CancellationToken.None);
+        Expect.Equal("application/x-ndjson {\"note\":\"שלום\"}\n|application/json {\"size\":1}", string.Join('|', kinds), "kind and body of the requests");
     }
 
     private static Task OracleVersionIsUnderstood()

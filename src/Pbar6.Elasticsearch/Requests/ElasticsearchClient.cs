@@ -1,5 +1,5 @@
 using System.Net;
-using System.Text;
+using System.Net.Http.Headers;
 using Pbar6.Core.Problems;
 
 namespace Pbar6.Elasticsearch.Requests;
@@ -38,7 +38,7 @@ public sealed class ElasticsearchClient(HttpClient http)
     private async Task<JsonObject> Send(HttpMethod method, string path, string? body, string contentType, CancellationToken cancellation)
     {
         using var request = new HttpRequestMessage(method, path);
-        if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, contentType);
+        if (body is not null) request.Content = new StringContent(body, new MediaTypeHeaderValue(contentType));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         if (BusyAnswers.Contains(response.StatusCode)) throw new TransientProblemException($"Elasticsearch is busy ({(int)response.StatusCode}).");
         if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"Elasticsearch refused {method} {path} ({(int)response.StatusCode}): {await response.Content.ReadAsStringAsync(cancellation)}");

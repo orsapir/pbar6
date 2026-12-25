@@ -1,4 +1,4 @@
-using System.Text;
+using System.Net.Http.Headers;
 using Pbar6.TestData.Orders;
 
 namespace Pbar6.TestData.Indices;
@@ -110,7 +110,7 @@ public sealed class ElasticsearchOrderIndex(HttpClient http, string prefix, stri
 
     private async Task<JsonObject> Send(HttpMethod method, string path, string? body, string contentType = "application/json")
     {
-        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : new StringContent(body, Encoding.UTF8, contentType) };
+        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : new StringContent(body, new MediaTypeHeaderValue(contentType)) };
         using var response = await http.SendAsync(request);
         var answer = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NotFound) throw new InvalidOperationException(answer);
