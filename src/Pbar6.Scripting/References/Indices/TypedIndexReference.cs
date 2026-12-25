@@ -21,7 +21,7 @@ public sealed record TypedIndexReference<TDocument>(string Index, bool Refreshes
         var index = connections.ConnectIndex(Index);
         var settings = connections.FindIndex(Index);
         var records = new IndexRecordSource(index, FindSortField(settings, idProperty), RefreshesFirst || settings.RefreshBeforeSearch, new SearchDates(settings.DateField, TimeWindow.Everything));
-        return new ConnectedSource(Index, records, Format, [new SourceIndexTarget(Index, index, ElasticsearchValueFormat.Default)]);
+        return new ConnectedSource(Index, records, Format, [new SourceIndexTarget(Index, index, ElasticsearchValueFormat.Default)]) { WritesTo = [settings.DataSource] };
     }
 
     private SortField FindSortField(IndexSettings settings, PropertyInfo? idProperty)

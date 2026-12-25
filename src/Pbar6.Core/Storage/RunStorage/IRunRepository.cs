@@ -15,6 +15,8 @@ public interface IRunRepository
 
     Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation);
 
+    Task<bool> HasPassedWithChanges(string scriptName, string scriptVersion, CancellationToken cancellation);
+
     Task<RunInfo> Get(long runId, CancellationToken cancellation);
 
     Task<RunInfo> CreateOrJoinActive(NewRun run, CancellationToken cancellation);

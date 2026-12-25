@@ -9,6 +9,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Try it on my laptop | [Start](#start) |
 | Write a script | [docs/scripts.md](docs/scripts.md) |
 | Know what each command does, and which ones change data | [docs/commands.md](docs/commands.md) |
+| Repair data in production, also in an emergency | [docs/repair.md](docs/repair.md) |
 | Add a data source or change a setting | [docs/settings.md](docs/settings.md) |
 | Compare data sources all the time | [docs/checks.md](docs/checks.md) |
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |

@@ -3,6 +3,7 @@ using Pbar6.Elasticsearch.Naming.Calculating;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Loading;
 using Pbar6.Scripting.Connecting;
@@ -26,6 +27,8 @@ public static class PlatformServices
         services.AddSingleton<GrafanaConnector>();
         services.AddSingleton<ICommandOutput, LoggedOutput>();
         services.AddSingleton<CommandSelector>();
+        services.AddSingleton(_ => CommandStarter.Read(Environment.GetEnvironmentVariable, canAnswer: !Console.IsInputRedirected));
+        services.AddSingleton<PersonGate>();
         return services.AddDataSourceTypes();
     }
 }

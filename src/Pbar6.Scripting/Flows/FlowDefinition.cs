@@ -18,4 +18,8 @@ public sealed class FlowDefinition<TRow>(ISourceReference<TRow> source) where TR
     public HashSet<string> FieldsWithNewFormat { get; } = [];
 
     public IEnumerable<RuleField> WrittenFields => Rules.SelectMany(rule => rule.Fields);
+
+    public bool WritesWholeDocuments => Rules.Any(rule => rule.ComputeDocument is not null);
+
+    public bool CopiesRows => Mode != WriteMode.UpdateExisting && Rules.Any(rule => rule.CopiesRow);
 }

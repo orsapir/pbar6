@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration.Loading;
 using Pbar6.Scripting.Hosting.Logs;
 
@@ -12,12 +13,14 @@ public static class ProcessWatcher
 
     public static async Task<int> Watch(ProcessStartInfo start, string place, string logFormat, Action<string, bool> show, CancellationToken stopping)
     {
-        (start.RedirectStandardOutput, start.RedirectStandardError, start.CreateNoWindow) = (true, true, true);
+        (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError, start.CreateNoWindow) = (true, true, true, true);
         (start.StandardOutputEncoding, start.StandardErrorEncoding) = (Encoding.UTF8, Encoding.UTF8);
         start.Environment[SettingsFiles.PlaceVariable] = place;
         start.Environment[LoggingChoice.FormatVariable] = logFormat;
         start.Environment[MemoryShareVariable] = ShareOfEachJob;
+        start.Environment[CommandStarter.PagesVariable] = "yes";
         using var process = Process.Start(start)!;
+        process.StandardInput.Close();
         await using var stop = stopping.Register(() => Kill(process));
         await Task.WhenAll(ReadLines(process.StandardOutput, text => show(text, false)), ReadLines(process.StandardError, text => show(text, true)));
         await process.WaitForExitAsync(CancellationToken.None);

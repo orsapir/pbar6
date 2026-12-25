@@ -16,5 +16,7 @@ public sealed record IndexReference(string Index, bool RefreshesFirst = false) :
         return new ElasticsearchTarget(Index, connections.ConnectIndex(Index), ElasticsearchValueFormat.Default);
     }
 
+    public string FindDataSource(PlatformConnections connections) => connections.FindIndex(Index).DataSource;
+
     public ConnectedSource Connect(PlatformConnections connections, PropertyInfo? idProperty) => new TypedIndexReference<JsonObject>(Index, RefreshesFirst).Connect(connections, idProperty);
 }

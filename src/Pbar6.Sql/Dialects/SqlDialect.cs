@@ -5,6 +5,8 @@ namespace Pbar6.Sql.Dialects;
 
 public abstract class SqlDialect
 {
+    public abstract string TimeFormat { get; }
+
     public abstract string NumberType { get; }
 
     public abstract string ShortTextType { get; }

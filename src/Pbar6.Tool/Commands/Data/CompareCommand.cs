@@ -20,6 +20,8 @@ public sealed class CompareCommand(PlatformConnections connections, ComparisonPr
 
     public static string Description => $"Shows what differs between the old and the new index: pbar compare OLD NEW --index orders. --{RepairOption} makes NEW equal to OLD, which also deletes documents in NEW and can't be undone";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => arguments.Has(RepairOption);
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var (oldIndex, newIndex) = (arguments.RequireWord(0, "the old index"), arguments.RequireWord(1, "the new index"));

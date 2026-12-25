@@ -37,6 +37,6 @@ public static class OutcomeVerifier
 
     private static IEnumerable<string> FindTouchedFields(string target, string id, JsonObject before, JsonObject after, HashSet<string> writtenFields) =>
         from name in before.Select(field => field.Key).Union(after.Select(field => field.Key))
-        where !writtenFields.Contains(name) && !JsonValues.AreSame(before[name], after[name])
+        where writtenFields.Count > 0 && !writtenFields.Contains(name) && !JsonValues.AreSame(before[name], after[name])
         select $"{name} of record {id} in {target} was changed, but the script does not write it";
 }

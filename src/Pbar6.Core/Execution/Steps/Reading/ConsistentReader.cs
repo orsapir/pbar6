@@ -22,8 +22,9 @@ public sealed class ConsistentReader(ReflowScript script)
 
     private FieldSelection SelectFields(string target, IReadOnlyList<RecordHistory> pastChanges)
     {
-        if (script.MayAddRecords) return FieldSelection.WholeRecord;
+        var written = script.Computation.ListWrittenFields(target);
+        if (script.MayAddRecords || written.Count == 0) return FieldSelection.WholeRecord;
         var changedBefore = pastChanges.Where(history => history.Target == target).SelectMany(history => history.Fields.Keys);
-        return FieldSelection.Only(script.Computation.ListWrittenFields(target).Concat(changedBefore));
+        return FieldSelection.Only(written.Concat(changedBefore));
     }
 }

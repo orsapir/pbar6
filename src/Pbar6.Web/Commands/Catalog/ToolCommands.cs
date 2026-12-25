@@ -42,6 +42,7 @@ public static class ToolCommands
             new("topic", "Topic", InputKind.Choice) { ChoicesFrom = CommonInputs.FromTopics },
             new("ask", "Ask these APIs", InputKind.List) { Hint = "One per line, API/PATH" },
             new("dataset", "Dataset", InputKind.Choice) { ChoicesFrom = CommonInputs.FromDatasets },
+            new("copy", "Copy everything from", InputKind.Text) { Hint = "An index, or DATA-SOURCE/TABLE" },
             new("owner", "Owner", InputKind.Text) { ChoicesFrom = CommonInputs.FromUser },
             new("about", "What it does", InputKind.Text),
         ]),

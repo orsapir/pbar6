@@ -13,6 +13,11 @@ public sealed record RunRequest(string? Name = null, bool StartNew = false, int?
 
     public bool CostIsAccepted { get; init; }
 
+    public void EnsureHoldsRecords()
+    {
+        if (FirstRecords < 1) throw new UserDecisionNeededException("A small run needs at least one record, such as --first 10. Nothing was started.");
+    }
+
     public void EnsureHasDates()
     {
         if (MustHaveDates && Window is not { From: not null, Until: not null }) throw new UserDecisionNeededException("""

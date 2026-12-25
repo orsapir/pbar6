@@ -1,0 +1,103 @@
+{
+  "$schema": "../pbar6.schema.json",
+  "isProduction": true,
+  "taskStorage": "orders-db",
+  "dataSources": {
+    "orders-db": {
+      "type": "sqlite",
+      "connection": "laptop-data/orders.db"
+    },
+    "crm": {
+      "type": "sqlite",
+      "connection": "laptop-data/orders.db"
+    },
+    "archive-db": {
+      "type": "sqlite",
+      "connection": "laptop-data/archive.db",
+      "readOnly": true
+    },
+    "search": {
+      "type": "elasticsearch",
+      "connection": "http://localhost:9201"
+    },
+    "archive-search": {
+      "type": "elasticsearch",
+      "connection": "http://localhost:9201",
+      "readOnly": true
+    },
+    "risk": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    },
+    "delivery": {
+      "type": "api",
+      "connection": "http://localhost:9202",
+      "maxParallelCalls": 20
+    },
+    "kafka": {
+      "type": "kafka",
+      "secretFile": "laptop-data/kafka-address",
+      "options": {
+        "session.timeout.ms": "6000"
+      }
+    }
+  },
+  "indices": {
+    "orders": {
+      "dataSource": "search",
+      "readAlias": "read-orders",
+      "idField": "orderId",
+      "dateField": "createdAt",
+      "names": [
+        {
+          "pattern": "orders-{version}-{yyyy}-{mm}",
+          "lastMonths": 3
+        },
+        {
+          "pattern": "orders-{version}-{kind}-{yyyy}"
+        }
+      ],
+      "schemas": {
+        "v4": {},
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    },
+    "archive-orders": {
+      "dataSource": "archive-search",
+      "readAlias": "archive-read-orders",
+      "idField": "orderId",
+      "dateField": "createdAt",
+      "names": [
+        {
+          "pattern": "archive-orders-{version}-{yyyy}-{mm}",
+          "lastMonths": 3
+        },
+        {
+          "pattern": "archive-orders-{version}-{size()}-{yyyy}"
+        }
+      ],
+      "schemas": {
+        "v4": {},
+        "v5": {
+          "country": "geo.country",
+          "kind": "channel"
+        }
+      }
+    }
+  },
+  "topics": {
+    "order-events": {
+      "dataSource": "kafka",
+      "topic": "orders.events",
+      "store": {
+        "dataSource": "orders-db",
+        "table": "ORDER_EVENTS_LOG",
+        "keepDays": 14
+      }
+    }
+  }
+}

@@ -19,6 +19,8 @@ public sealed class ProductionGate(PlatformSettings settings, AssembledScript as
         request.EnsureHasDates();
         if (!await storage.Runs.HasPassed(assembled.Script.Name, assembled.Script.Version, cancellation))
             throw new UserDecisionNeededException($"This is production, and this version of the script has not passed a small run here. Add '--first 1000' to the same command first, and look at the result. '--{SkipOption}' skips this.");
+        if (!await storage.Runs.HasPassedWithChanges(assembled.Script.Name, assembled.Script.Version, cancellation))
+            throw new UserDecisionNeededException($"This is production, and the small run of this version changed nothing, so it proved nothing. Do another one that changes some records: with dates where records are wrong, or with a larger '--first'. '--{SkipOption}' skips this.");
     }
 
     private async Task<RunInfo?> FindToHelp(RunRequest request, CancellationToken cancellation) => request.Name is { } name

@@ -9,7 +9,7 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | When | Skill |
 | --- | --- |
 | pbar6 is new in your company network, or a package, an image or OpenShift makes trouble | `set-up-company` |
-| Data must be filled or repaired, and Claude should do everything | `do-reflow` |
+| Data must be filled or repaired, and Claude should do everything | `do-reflow`. In an emergency, it reads [repair.md](repair.md) |
 | You only want the script | `new-reflow` |
 | Data sources should be compared all the time | `new-check` |
 | A check shows differences | `check-diffs` |
@@ -22,6 +22,6 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | `pbar` should get a new command or option | `new-command` |
 | pbar6 itself should do something else new | `change-platform` |
 
-Claude Code stops for a person at two places: the rule of each field, and everything that writes in production.
+Claude Code stops for a person at two places: the rule of each field, and everything that writes in production. pbar6 itself refuses the second one, when Claude Code starts it.
 
 The skills are plain text in `.claude/skills`. They work with any model, because every step is a command with a clear answer.

@@ -33,6 +33,10 @@
               "null"
             ]
           },
+          "readOnly": {
+            "description": "True when scripts may only read here, such as the other production that data is copied from",
+            "type": "boolean"
+          },
           "username": {
             "description": "User name, when the password is in its own file",
             "type": [

@@ -16,6 +16,7 @@ namespace Pbar6.Core.Execution.Steps;
 public sealed class SecondPassStep(
     ReflowScript script,
     ChunkReader reader,
+    OwnChanges ownChanges,
     IHistoryRepository histories,
     SecondPassChecker checker,
     RepairableRecordFinder repairableRecords,
@@ -44,9 +45,9 @@ public sealed class SecondPassStep(
         for (var look = 1; look <= settings.LooksInSecondPass && suspicious.Count > 0; look++)
         {
             if (look > 1) suspicious = await ReadAgainAfterLiveUpdatesArrived(suspicious, look - 1, cancellation);
-            var wishes = await script.Computation.Compute(suspicious, cancellation);
-            foreach (var wish in wishes.OfType<FailedRecord>()) failed[wish.Id] = new AttentionItem(wish.Id, wish.Reason);
             pastChanges = await histories.ReadByIds(chunk.RunId, suspicious.Select(record => record.Id).ToList(), cancellation);
+            var wishes = await script.Computation.Compute(ownChanges.TakeOut(suspicious, pastChanges), cancellation);
+            foreach (var wish in wishes.OfType<FailedRecord>()) failed[wish.Id] = new AttentionItem(wish.Id, wish.Reason);
             differences = await checker.FindDifferences(wishes.Where(wish => wish is not FailedRecord).ToList(), pastChanges, cancellation);
             var differentIds = differences.Select(difference => difference.RecordId).ToHashSet();
             suspicious = suspicious.Where(record => differentIds.Contains(record.Id)).ToList();

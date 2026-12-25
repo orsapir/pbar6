@@ -16,6 +16,9 @@ public sealed record DataSourceSettings
     [Description("A file that holds the address or connection text. In OpenShift it is a mounted secret")]
     public string? SecretFile { get; init; }
 
+    [Description("True when scripts may only read here, such as the other production that data is copied from")]
+    public bool ReadOnly { get; init; }
+
     [Description("User name, when the password is in its own file")]
     public string? Username { get; init; }
 

@@ -18,4 +18,6 @@ public sealed record TopicReference(string Topic) : ITargetReference
         cluster.Remember(settings);
         return new SendOnlyTarget(new KafkaTopic(Topic, settings, cluster));
     }
+
+    public string FindDataSource(PlatformConnections connections) => connections.FindTopic(Topic).DataSource;
 }

@@ -17,6 +17,7 @@ public static class SettingsValidator
     private static IEnumerable<string> FindProblems(PlatformSettings settings)
     {
         if (!settings.DataSources.ContainsKey(settings.TaskStorage)) yield return $"taskStorage names the data source '{settings.TaskStorage}', which does not exist";
+        else if (settings.DataSources[settings.TaskStorage].ReadOnly) yield return $"taskStorage names the data source '{settings.TaskStorage}', which is 'readOnly', but pbar6 writes its own tables there";
         var calculatedNames = new CalculatedNameParts(Modules.FindAll<ICalculatedNamePart>()).Names.ToList();
         foreach (var (name, index) in settings.Indices)
         {

@@ -10,6 +10,7 @@ public sealed class RowInProgress<TRow>(SourceRecord record) where TRow : class
     public List<object> JoinedRows { get; } = [];
     public string? NextKey { get; set; }
     public IReadOnlyList<ComputedField> Fields { get; set; } = [];
+    public JsonObject? Document { get; set; }
     public Wish? FinalWish { get; private set; }
     public bool IsOpen => FinalWish is null;
 
@@ -25,5 +26,5 @@ public sealed class RowInProgress<TRow>(SourceRecord record) where TRow : class
         catch (Exception problem) { Fail($"the script failed: {problem.GetType().Name}: {problem.Message}"); }
     }
 
-    public ComputedRow Finish() => new(record, Fields, FinalWish);
+    public ComputedRow Finish() => new(record, Fields, Document, FinalWish);
 }

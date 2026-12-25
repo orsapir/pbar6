@@ -11,6 +11,8 @@ public sealed class OracleDialect : SqlDialect
     private const int WholeLongText = -1;
     private const string UtcNow = "sys_extract_utc(systimestamp)";
 
+    public override string TimeFormat => "yyyy-MM-ddTHH:mm:ss.fffffff";
+
     public override string NumberType => "number(19)";
 
     public override string ShortTextType => "varchar2(400 char)";
@@ -91,7 +93,7 @@ public sealed class OracleDialect : SqlDialect
     public override JsonNode? FromColumn(object value, Type type) => value switch
     {
         DBNull => null,
-        DateTime time => JsonValue.Create(time.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture)),
+        DateTime time => JsonValue.Create(time.ToString(TimeFormat, CultureInfo.InvariantCulture)),
         string text => JsonValue.Create(text),
         _ when type == typeof(bool) => JsonValue.Create(Convert.ToInt32(value, CultureInfo.InvariantCulture) != 0),
         _ when type == typeof(long) => JsonValue.Create(Convert.ToInt64(value, CultureInfo.InvariantCulture)),

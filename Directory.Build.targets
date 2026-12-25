@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <EnginesToKeep>;$(NETCoreSdkRuntimeIdentifier);</EnginesToKeep>
+    <EnginesToKeep>;$(NETCoreSdkRuntimeIdentifier);$(NETCoreSdkPortableRuntimeIdentifier);</EnginesToKeep>
     <EnginesToKeep Condition="'$(_IsPublishing)' == 'true' or '$(TogetherDir)' != ''">;$(NETCoreSdkRuntimeIdentifier);linux-x64;</EnginesToKeep>
   </PropertyGroup>
   <Target Name="KeepOnlyEnginesOfThisComputer" AfterTargets="ResolvePackageAssets">

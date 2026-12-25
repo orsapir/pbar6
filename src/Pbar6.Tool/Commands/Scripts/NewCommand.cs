@@ -10,7 +10,7 @@ public sealed class NewCommand(ScriptCatalog catalog, ScriptTemplates templates,
 {
     public static string Name => "new";
 
-    public static string Description => "Creates a script folder: pbar new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX (or --topic TOPIC), or --index INDEX --ask API/PATH, or --dataset NAME";
+    public static string Description => "Creates a script folder: pbar new NAME --table DB/TABLE [--join DB/TABLE]... --index INDEX (or --topic TOPIC), or --index INDEX --ask API/PATH, or --dataset NAME, or --copy OTHER-INDEX --index INDEX, or --copy OTHER-DB/TABLE --table DB/TABLE";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

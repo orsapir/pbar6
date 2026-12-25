@@ -11,6 +11,8 @@ public sealed class AcceptCommand(RunFinder finder, TaskStorage storage, Command
 
     public static string Description => "Takes responsibility for all open records. Options: --by, --reason";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var run = await finder.Find(cancellation);

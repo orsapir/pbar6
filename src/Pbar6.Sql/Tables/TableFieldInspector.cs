@@ -13,7 +13,7 @@ public sealed class TableFieldInspector(SqlDatabase database, string table) : II
         {
             var columns = await database.Query(session => session.DescribeColumns($"select * from {table} where 1 = 0"), cancellation);
             var kinds = columns.ToDictionary(column => column.Name, column => FieldKinds.Of(column.Type), StringComparer.OrdinalIgnoreCase);
-            return fields.Select(field => FindConcern(usage, field, kinds)).OfType<FieldConcern>().ToList();
+            return [.. fields.Select(field => FindConcern(usage, field, kinds)).OfType<FieldConcern>(), .. usage == FieldUsage.Copies ? FindForgotten(kinds.Keys, fields) : []];
         }
         catch (DbException problem)
         {
@@ -28,6 +28,10 @@ public sealed class TableFieldInspector(SqlDatabase database, string table) : II
         if (field.Kind != FieldKind.Text) return new FieldConcern(field.Name, Concern.CertainlyWrong, $"the script says {Describe(field.Kind)}, but the column holds {Describe(kind)}");
         return usage == FieldUsage.Writes ? new FieldConcern(field.Name, Concern.ProbablyWrong, $"the script writes a text, but the column holds {Describe(kind)}") : null;
     }
+
+    private IEnumerable<FieldConcern> FindForgotten(IEnumerable<string> columns, IReadOnlyList<UsedField> fields) =>
+        columns.Where(column => !fields.Any(field => string.Equals(field.Name, column, StringComparison.OrdinalIgnoreCase)))
+            .Select(column => new FieldConcern(column, Concern.CertainlyWrong, $"{table} has this column, but the script does not name it, so the copy would lose it"));
 
     private static string Describe(FieldKind kind) => kind switch { FieldKind.Number => "a number", FieldKind.Time => "a time", _ => "a text" };
 }

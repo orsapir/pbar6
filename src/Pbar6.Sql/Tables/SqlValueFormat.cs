@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization.Metadata;
@@ -9,17 +10,20 @@ namespace Pbar6.Sql.Tables;
 
 public sealed class SqlValueFormat(SqlDialect dialect) : ITargetValueFormat
 {
-    private static readonly JsonSerializerOptions ColumnNames = new()
+    private static readonly ConcurrentDictionary<string, JsonSerializerOptions> OptionsByTimeFormat = [];
+
+    public JsonSerializerOptions SerializerOptions => OptionsByTimeFormat.GetOrAdd(dialect.TimeFormat, CreateOptions);
+
+    public JsonNode? AsStored(JsonNode? value) => dialect.AsStored(value);
+
+    private static JsonSerializerOptions CreateOptions(string timeFormat) => new()
     {
+        Converters = { new TimeConverter(timeFormat) },
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseUpper,
         PropertyNameCaseInsensitive = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameFieldsLikeColumns } },
     };
-
-    public JsonSerializerOptions SerializerOptions => ColumnNames;
-
-    public JsonNode? AsStored(JsonNode? value) => dialect.AsStored(value);
 
     private static void NameFieldsLikeColumns(JsonTypeInfo type)
     {

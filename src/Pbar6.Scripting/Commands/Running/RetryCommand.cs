@@ -12,6 +12,8 @@ public sealed class RetryCommand(RunFinder finder, AssembledScript assembled, Ta
 
     public static string Description => "Does the records again that need a decision";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var run = await finder.Find(cancellation);

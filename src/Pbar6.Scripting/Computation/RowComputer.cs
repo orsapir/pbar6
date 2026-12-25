@@ -1,4 +1,5 @@
 using Pbar6.Core.Records.Reading;
+using Pbar6.Core.Scripts.Wishes;
 using Pbar6.Scripting.Computation.Lookups;
 using Pbar6.Scripting.Flows;
 using Pbar6.Scripting.Flows.Rules;
@@ -12,8 +13,15 @@ public sealed class RowComputer<TRow>(FlowDefinition<TRow> definition, IReadOnly
         var rows = records.Select(record => new RowInProgress<TRow>(record)).ToList();
         foreach (var row in rows) row.Attempt(() => ReadAndFilter(row));
         foreach (var (join, lookup) in definition.Joins.Zip(lookups)) await Join(rows, join, lookup, cancellation);
-        foreach (var row in rows) row.Attempt(() => row.Fields = ComputeFields(row));
+        foreach (var row in rows) row.Attempt(() => (row.Fields, row.Document) = (ComputeFields(row), ComputeDocument(row)));
         return rows.Select(row => row.Finish()).ToList();
+    }
+
+    public bool Wants(SourceRecord record)
+    {
+        var row = new RowInProgress<TRow>(record);
+        row.Attempt(() => ReadAndFilter(row));
+        return row.FinalWish is not FilteredRecord;
     }
 
     private void ReadAndFilter(RowInProgress<TRow> row)
@@ -33,6 +41,12 @@ public sealed class RowComputer<TRow>(FlowDefinition<TRow> definition, IReadOnly
             if (result?.Row is null) row.Fail(result?.Problem ?? lookup.DescribeMissing(row.NextKey));
             else row.JoinedRows.Add(result.Row);
         }
+    }
+
+    private JsonObject? ComputeDocument(RowInProgress<TRow> row)
+    {
+        var parts = definition.Rules.Where(rule => rule.ComputeDocument is not null).Select(rule => rule.ComputeDocument!(row.Row!, row.JoinedRows)).ToList();
+        return parts.Count == 0 ? null : new JsonObject(parts.SelectMany(part => part).Select(field => KeyValuePair.Create(field.Key, field.Value?.DeepClone())));
     }
 
     private IReadOnlyList<ComputedField> ComputeFields(RowInProgress<TRow> row) =>

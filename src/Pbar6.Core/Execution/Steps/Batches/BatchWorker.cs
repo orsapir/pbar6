@@ -12,6 +12,7 @@ namespace Pbar6.Core.Execution.Steps.Batches;
 public sealed class BatchWorker(
     ReflowScript script,
     ConsistentReader consistentReader,
+    OwnChanges ownChanges,
     IHistoryRepository histories,
     ChangePlanner planner,
     GuardedWriter writer,
@@ -48,7 +49,7 @@ public sealed class BatchWorker(
         var view = await consistentReader.ReadTargetsBeforeSource(ledger.OpenIds, pastChanges, cancellation);
         ledger.ReplaceOpenRecords(view.SourceRecords);
         await observer.Reached(ExecutionPoint.RecordsRead);
-        return planner.Plan(await script.Computation.Compute(view.SourceRecords, cancellation), view.Targets);
+        return planner.Plan(await script.Computation.Compute(ownChanges.TakeOut(view.SourceRecords, pastChanges), cancellation), view.Targets);
     }
 
     private static void SettleRecordsWithoutChanges(BatchLedger ledger, ChangePlan plan)

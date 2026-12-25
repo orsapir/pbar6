@@ -30,6 +30,9 @@ public static class FullWayTests
         new("run --full stops before any change when a record fails", StopsAtProblem),
         new("run --full waits for a person in production after the small run", WaitsInProduction),
         new("run --full does not mix with an active run, and needs no second run for few records", KnowsWhenNotToGoOn),
+        new("run --full can undo the small run too when old values are kept", SmallRunCanBeUndone),
+        new("a small run of no records is refused", NoRecordsAreRefused),
+        new("in production, a small run that changed nothing does not open the way for the whole run", SmallRunMustChangeSomething),
     ];
 
     private static async Task GoesTheWholeWay()
@@ -71,11 +74,45 @@ public static class FullWayTests
         Expect.That(problem.Message.Contains("still working"), $"the active run, but it says: {problem.Message}");
     }
 
+    private static async Task SmallRunCanBeUndone()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await Go(world, TestWorld.FillCountry(), TestWorld.KeepingOldValues with { FirstRecords = 20 }, isProduction: true);
+        var run = await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None);
+        Expect.That(run!.KeepsOldValues, "the small run to keep old values");
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        Expect.Equal(RunState.Undone, (await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()))).State, "state after undo");
+        await Verify.NothingChanged(world);
+    }
+
+    private static async Task NoRecordsAreRefused()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await Expect.Throws<UserDecisionNeededException>(() => Go(world, TestWorld.FillCountry(), new RunRequest(FirstRecords: 0), isProduction: true));
+        await Verify.NothingChanged(world);
+    }
+
+    private static async Task SmallRunMustChangeSomething()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        await world.RunToEnd(world.CreateScript(TestWorld.FillCountry(), name: "filled-before"));
+        var script = world.CreateScript(TestWorld.FillCountry());
+        var gate = ActivatorUtilities.CreateInstance<ProductionGate>(world.CreateServices(script), DescribePlace(isProduction: true), new CommandArguments(["run"]));
+        await world.RunToEnd(script);
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => gate.EnsureMayStart(new RunRequest(), CancellationToken.None));
+        Expect.That(problem.Message.Contains("changed nothing"), $"the reason, but it says: {problem.Message}");
+        await world.Tables.Save(world.OriginalOrders["250"], CancellationToken.None);
+        await world.RunToEnd(script, startNew: true);
+        await gate.EnsureMayStart(new RunRequest(), CancellationToken.None);
+    }
+
+    private static PlatformSettings DescribePlace(bool isProduction) => new() { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
+
     private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false)
     {
         var output = new RecordedOutput();
         var arguments = new CommandArguments(["run", "--full"]);
-        var settings = new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
+        var settings = DescribePlace(isProduction);
         var provider = world.CreateServices(world.CreateScript(definition));
         var finder = Make<RunFinder>(arguments);
         var gate = Make<ProductionGate>(settings, arguments);

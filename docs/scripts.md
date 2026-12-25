@@ -14,15 +14,22 @@ Send every document of an index to two APIs, and save the answers in the index:
 .\pbar new my-script --index orders --ask risk/risk/score --ask delivery/delivery/estimate --owner "my name" --about "what it does"
 ```
 
+Copy what is missing from another index or another table, such as those of the other production:
+
+```powershell
+.\pbar new my-script --copy other-orders --index orders --owner "my name" --about "what it does"
+.\pbar new my-script --copy other-orders-db/ORDERS --table orders-db/ORDERS --owner "my name" --about "what it does"
+```
+
 Finished examples are `scripts/orders-details` and `scripts/orders-apis`.
 
 ## Data sources in a script
 
 | In the script | Meaning |
 | --- | --- |
-| `Database("orders-db").Table<Order>("ORDERS")` | A table |
+| `Database("orders-db").Table<Order>("ORDERS")` | A table. `.Update(...)` can also write to the table of another database |
 | `Index<Order>("orders")` | An index, with a record for the fields that you use |
-| `Index("orders")` | An index, as whole documents |
+| `Index("orders")` | An index, as whole documents. `.Update(Index("orders"), document => document)` copies them whole from another index |
 | `Topic("order-events")` | A Kafka topic, with `.Send`. See [kafka.md](kafka.md) |
 | `Topic("order-events").Stored<Order>()` | The newest stored message of each record |
 | `File<Order>("exports", "orders.jsonl")` | A file with one JSON record in each line |
@@ -96,8 +103,10 @@ Each variant has its own runs, status and undo. Several variants can run at the 
 | `simulate` | Dangerous situations and odd values on a copy in memory. Writes nothing |
 | `run --on load --from DATE --until DATE` | The run on load. It always [needs both dates](commands.md#a-run-always-needs-dates) |
 | Pull request | Another person reads the rule |
-| `run --first 1000 --on production` with the dates | A small real run |
-| `run --on production` with the dates | The whole run. Refused until a small run of the same version passed |
+| `run --first 1000 --on production` with the dates | A small real run, with the first 1,000 records that the script wants |
+| `run --on production` with the dates | The whole run. Refused until a small run of the same version passed and changed something |
+
+In production, only a person starts what changes data. pbar6 asks for the name of the place, and refuses Claude Code and other programs.
 
 The second pass of a run uses the same script. It proves that the data is what the script says, not that the rule is right. A person has to judge the rule.
 

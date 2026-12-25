@@ -11,6 +11,8 @@ public sealed class UpdateCommand(RunFinder finder, WorkerStopper stopper, Assem
 
     public static string Description => "Brings this version of the script into the newest run and goes on";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var run = await finder.Find(cancellation);

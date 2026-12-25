@@ -1,3 +1,4 @@
+using Pbar6.Core.Problems;
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Naming;
@@ -15,6 +16,12 @@ namespace Pbar6.Scripting.Assembling;
 public sealed class PlatformConnections(PlatformSettings settings, SourceNames names, DataSourceCatalog dataSources, CalculatedNameParts calculatedParts)
 {
     public TConnection Connect<TConnection>(string dataSource) where TConnection : class => dataSources.Connect<TConnection>(dataSource);
+
+    public void EnsureMayWrite(string dataSource)
+    {
+        var name = names.Resolve(dataSource);
+        if (settings.FindDataSource(name).ReadOnly) throw new UserDecisionNeededException($"The script writes to the data source '{name}', but the settings of this place say that it is only read there ('readOnly'). Is the direction of the script right?");
+    }
 
     public DatasetSettings FindDataset(string name) => settings.FindDataset(names.Resolve(name));
 

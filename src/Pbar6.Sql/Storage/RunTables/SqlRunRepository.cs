@@ -35,8 +35,13 @@ public sealed class SqlRunRepository(SqlDatabase database) : IRunRepository
     public Task<IReadOnlyList<RunInfo>> FindActive(string scriptName, CancellationToken cancellation) =>
         database.Query(session => ActiveRunRows.Read(session, scriptName), cancellation);
 
-    public Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation) => database.Query(async session =>
-        await session.ReadNumber($"select count(*) from {RunRows.Table} where SCRIPT_NAME = :script_name and SCRIPT_VERSION = :script_version and RUN_STATE in (:passed, :forgotten)",
+    public Task<bool> HasPassed(string scriptName, string scriptVersion, CancellationToken cancellation) => HasPassed(scriptName, scriptVersion, "", cancellation);
+
+    public Task<bool> HasPassedWithChanges(string scriptName, string scriptVersion, CancellationToken cancellation) =>
+        HasPassed(scriptName, scriptVersion, $" and exists (select 1 from {TaskTable.Name} where RUN_ID = {RunRows.Table}.ID and WRITTEN_COUNT > 0)", cancellation);
+
+    private Task<bool> HasPassed(string scriptName, string scriptVersion, string condition, CancellationToken cancellation) => database.Query(async session =>
+        await session.ReadNumber($"select count(*) from {RunRows.Table} where SCRIPT_NAME = :script_name and SCRIPT_VERSION = :script_version and RUN_STATE in (:passed, :forgotten){condition}",
             ("script_name", scriptName), ("script_version", scriptVersion), ("passed", nameof(RunState.Passed)), ("forgotten", nameof(RunState.Forgotten))) > 0, cancellation);
 
     public async Task<RunInfo> Get(long runId, CancellationToken cancellation) =>

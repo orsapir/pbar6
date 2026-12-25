@@ -19,6 +19,8 @@ public sealed class InitCommand(PlatformSettings settings, DataSourceCatalog dat
 
     public static string Description => "Shows which own tables pbar6 needs and creates nothing. Options: --create creates them, --only TABLE takes just this one, --sql FILE writes the statements for your database team";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => arguments.Has(CreateOption);
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var needed = Modules.FindAll<IOwnTablesModule>().SelectMany(module => module.Describe(settings, dataSources)).GroupBy(tables => tables.DataSource, tables => tables.Set).ToList();

@@ -24,6 +24,10 @@ What a command can change:
 
 `forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
 
+### In production, only a person changes data
+
+These commands, `accept`, `forget` and `init --create` ask for the name of the place when a person starts them in a production place. They refuse to start when Claude Code or another program started them, and wherever pbar6 can't ask a person. Claude Code can still use `fields`, `try`, `rehearse`, `status` and `stop` there. The web pages have their own question, and pods in OpenShift work without one.
+
 ### A run always needs dates
 
 A new run needs both `--from` and `--until`, also a small one, one on the pages and one of a schedule. So it never changes more than you want.
@@ -52,6 +56,7 @@ It does four steps, and stops at the first one that finds a problem:
 4. `run`: everything
 
 - **In production it stops after step 3.** A person looks at the result, and then starts `run`.
+- With `--keep-old-values --accept-cost`, the small run and the whole run can both be undone. Each has its own `undo`.
 - pbar6 can't know if a new value is what you *want*. When you don't know a script yet, do the steps one by one and look at the values.
 - `--first 5000` makes the small run larger. Dates count for all steps.
 - It refuses to begin while a run of this script is working.
@@ -119,7 +124,7 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |

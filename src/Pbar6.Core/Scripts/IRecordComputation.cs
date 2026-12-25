@@ -9,6 +9,8 @@ public interface IRecordComputation
 
     IReadOnlyCollection<string> ListWrittenFields(string target);
 
+    bool Wants(SourceRecord record);
+
     Task<IReadOnlyList<Wish>> Compute(IReadOnlyList<SourceRecord> records, CancellationToken cancellation);
 
     Task<IReadOnlyList<string>> FindIdsUnsafeToRepeat(IReadOnlyList<SourceRecord> records, CancellationToken cancellation);

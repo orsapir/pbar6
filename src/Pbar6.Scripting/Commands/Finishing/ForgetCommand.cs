@@ -12,6 +12,8 @@ public sealed class ForgetCommand(RunFinder finder, TaskStorage storage, IComman
 
     public static string Description => "Deletes the saved old values of a finished run. It can't be undone after that. Options: --name (needed)";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         if (finder.RunName is null) throw new UserDecisionNeededException("Name the run, so the wrong one is not forgotten: forget --name RUN");

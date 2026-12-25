@@ -39,6 +39,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
         request.EnsureHasDates();
+        request.EnsureHoldsRecords();
         await fields.EnsureUsable(cancellation);
         var source = script.During(request.Window).Source;
         foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) await target.EnsureUsable(cancellation);
@@ -56,14 +57,15 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     private async Task<KeyRange> FindScopeOfFirst(IRecordSource source, int records, CancellationToken cancellation)
     {
         var rest = KeyRange.Everything;
-        for (var missing = records; missing > 0;)
+        for (var missing = records;;)
         {
-            var page = await source.ReadNext(rest, settings.LimitFor(Math.Min(missing, settings.RecordsPerBatch)), cancellation);
+            var page = await source.ReadNext(rest, settings.LimitFor(settings.RecordsPerBatch), cancellation);
             if (page.Count == 0) return KeyRange.Everything;
-            missing -= page.Count;
+            var wanted = page.Where(script.Computation.Wants).ToList();
+            if (wanted.Count >= missing) return new KeyRange(null, wanted[missing - 1].Position);
+            missing -= wanted.Count;
             rest = rest with { AfterId = page[^1].Position };
         }
-        return new KeyRange(null, rest.AfterId);
     }
 
     private async Task<FormatProfile> LearnFormatsFromSamples(IRecordSource source, SourcePlan plan, CancellationToken cancellation)

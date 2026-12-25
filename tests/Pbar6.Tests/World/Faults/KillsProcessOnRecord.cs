@@ -14,5 +14,7 @@ public sealed class KillsProcessOnRecord(IRecordComputation inner, string danger
 
     public IReadOnlyCollection<string> ListWrittenFields(string target) => inner.ListWrittenFields(target);
 
+    public bool Wants(SourceRecord record) => inner.Wants(record);
+
     public Task<IReadOnlyList<string>> FindIdsUnsafeToRepeat(IReadOnlyList<SourceRecord> records, CancellationToken cancellation) => inner.FindIdsUnsafeToRepeat(records, cancellation);
 }

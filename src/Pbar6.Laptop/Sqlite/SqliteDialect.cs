@@ -8,7 +8,9 @@ namespace Pbar6.Laptop.Sqlite;
 
 public sealed class SqliteDialect : SqlDialect
 {
-    private const string TimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
+    private const string ColumnTimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
+
+    public override string TimeFormat => "yyyy-MM-ddTHH:mm:ss.fff";
 
     public override string NumberType => "integer";
 
@@ -50,7 +52,7 @@ public sealed class SqliteDialect : SqlDialect
         if (value is null) return DBNull.Value;
         if (type == typeof(bool)) return value.GetValue<bool>() ? 1L : 0L;
         if (type == typeof(string)) return value.GetValue<string>();
-        if (type == typeof(DateTime)) return DateTime.Parse(value.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal).ToString(TimeFormat, CultureInfo.InvariantCulture);
+        if (type == typeof(DateTime)) return DateTime.Parse(value.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal).ToString(ColumnTimeFormat, CultureInfo.InvariantCulture);
         if (type == typeof(long)) return long.Parse(value.ToJsonString(), CultureInfo.InvariantCulture);
         return double.Parse(value.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
     }

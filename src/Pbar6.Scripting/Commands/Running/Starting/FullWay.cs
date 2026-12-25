@@ -22,7 +22,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
 
         var firstRecords = request.FirstRecords ?? RecordsInSmallRun;
         Announce($"3 of 4: a small run with the first {firstRecords:N0} records");
-        var small = await starter.Start(request with { Name = request.Name is null ? null : $"{request.Name}-small", FirstRecords = firstRecords, KeepOldValues = false }, cancellation);
+        var small = await starter.Start(request with { Name = request.Name is null ? null : $"{request.Name}-small", FirstRecords = firstRecords }, cancellation);
         if (small.ExitCode != ExitCode.Success) return Stop("the small run", small.ExitCode);
         if (small.Run is not { } smallRun) return ExitCode.Success;
         if (smallRun.IsWholeSource)

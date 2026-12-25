@@ -10,6 +10,6 @@ public sealed record DatasetReference<TRow>(string Dataset) : ISourceReference<T
     {
         var settings = connections.FindDataset(Dataset);
         var table = new TableReference<TRow>(settings.DataSource, settings.Table).Connect(connections, idProperty);
-        return settings.Index is null ? table : table with { DefaultTargets = [new IndexReference(settings.Index).Connect(connections, table), .. table.DefaultTargets] };
+        return settings.Index is null ? table : table with { DefaultTargets = [new IndexReference(settings.Index).Connect(connections, table), .. table.DefaultTargets], WritesTo = [connections.FindIndex(settings.Index).DataSource, .. table.WritesTo] };
     }
 }

@@ -36,7 +36,7 @@ A place is one file in `config/places`. Its name is what you write after `--on`,
 - Use the same names for data sources and indices in every place. Then every script works everywhere.
 - Put what is the same everywhere into `config/shared.json`, such as the names of the indices.
 - Write `"isProduction": true` into every production place. Then a small run must come first, in each of them.
-- Without `--on`, the place is `laptop`.
+- Without `--on`, the place is `laptop`. The place `practice` has the same made-up data, but works like production.
 
 On your computer, the files with the connections are read from the same path as on OpenShift. `/secrets/orders-db/connection` is `C:\secrets\orders-db\connection` on Windows.
 
@@ -87,7 +87,8 @@ A message store also has one table for the messages of its topic. You choose its
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |
 | `taskStorage` | The task tables should have a database of their own |
 | `indices.NAME.names`, `schemas` | Index names or schemas change. See [reindex.md](reindex.md) and [schema-changes.md](schema-changes.md) |
-| `isProduction` | This place is production: no simulations, and a small run comes first |
+| `isProduction` | This place is production: no simulations, a small run comes first, and only a person changes data |
+| `dataSources.NAME.readOnly` | Scripts may only read there, such as the other production. See [repair.md](repair.md#the-other-production) |
 | `logging.format` | `json` for a log system |
 
 Everything else has a value that fits most runs.

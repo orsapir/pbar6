@@ -60,6 +60,7 @@ public static class ExecutionServices
     {
         services.AddScoped<ChunkReader>();
         services.AddScoped<ConsistentReader>();
+        services.AddScoped<OwnChanges>();
         services.AddScoped<TargetPlanner>();
         services.AddScoped<ChangePlanner>();
         services.AddScoped(provider => new FormatGuard(FormatProfile.FromJson(provider.GetRequiredService<RunInfo>().FormatProfile), provider.GetRequiredService<CurrentRun>().Script.FieldsWithNewFormat));

@@ -15,6 +15,8 @@ public sealed class UndoCommand(RunFinder finder, WorkerStopper stopper, Assembl
 
     public static string Description => "Brings back the values from before the newest run, when it was started with --keep-old-values. Options: --name";
 
+    public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var topics = assembled.Script.Targets.OfType<ISendOnlyTarget>().Select(target => target.Name).ToList();

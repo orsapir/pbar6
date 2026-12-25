@@ -6,4 +6,6 @@ namespace Pbar6.Scripting.References;
 public interface ITargetReference
 {
     IRecordTarget Connect(PlatformConnections connections, ConnectedSource source);
+
+    string FindDataSource(PlatformConnections connections);
 }
