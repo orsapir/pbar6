@@ -4,7 +4,7 @@ public static class CheckCommands
 {
     public static IReadOnlyList<CommandForm> All { get; } =
     [
-        new("check", "Compare once", "Compares all data sources and puts equal differences into one group. When records differ, it waits the allowed delay and looks at them again.", CommandEffect.OwnTables, [CommonInputs.OtherSources]),
+        new("check", "Compare once", "Compares all data sources and puts equal differences into one group. When records differ, it waits the allowed delay and looks at them again.", CommandEffect.OwnTables, [CommonInputs.From, CommonInputs.Until, CommonInputs.OtherSources]),
         new("watch", "Keep comparing", "Compares again and again, until you stop it.", CommandEffect.OwnTables, [new("minutes", "Minutes between comparisons", InputKind.Number) { Suggestion = "5" }, CommonInputs.OtherSources]) { KeepsWorking = true },
         new("diffs", "Show differences", "Compares now and shows the groups of differences. When the script saves them, it shows the last comparison.", CommandEffect.Nothing, [new("json", "As JSON, for programs", InputKind.Switch)]),
         new("trace", "Trace a record", "Shows one record in every data source.", CommandEffect.Nothing, [new("id", "Record ID", InputKind.Text) { IsRequired = true }]),

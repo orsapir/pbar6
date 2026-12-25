@@ -1,4 +1,5 @@
 using Pbar6.Core.Problems;
+using Pbar6.Core.Records.Reading;
 
 namespace Pbar6.Hermetic.Checking.Chains;
 
@@ -19,6 +20,8 @@ public sealed record Chain
     public TimeSpan AllowedDelay { get; }
 
     public bool SavesDifferences { get; init; }
+
+    public Chain During(TimeWindow window) => new(Name, Links.Select(link => link.During(window)).ToList(), AllowedDelay) { SavesDifferences = SavesDifferences };
 
     public IEnumerable<ChainStep> Steps => Links.Zip(Links.Skip(1), (left, right) => new ChainStep(left, right));
 }

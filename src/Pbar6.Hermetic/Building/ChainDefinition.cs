@@ -11,6 +11,7 @@ public sealed class ChainDefinition<TCommon>(string name) where TCommon : class
     public List<Func<PlatformConnections, ChainLink>> Links { get; } = [];
     public TimeSpan AllowedDelay { get; set; } = DefaultDelay;
     public bool SavesDifferences { get; set; }
+    public HashSet<string> IgnoredFields { get; } = [];
 
-    public Chain Connect(PlatformConnections connections) => new(name, Links.Select(connect => connect(connections)).ToList(), AllowedDelay) { SavesDifferences = SavesDifferences };
+    public Chain Connect(PlatformConnections connections) => new(name, Links.Select(connect => connect(connections).Without(IgnoredFields)).ToList(), AllowedDelay) { SavesDifferences = SavesDifferences };
 }

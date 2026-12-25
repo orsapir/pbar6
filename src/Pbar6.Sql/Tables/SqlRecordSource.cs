@@ -30,7 +30,7 @@ public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping, 
 
     public IDatedSource During(TimeWindow wanted) => dateColumn is not null || wanted.IsEverything
         ? new SqlRecordSource(database, mapping, Partitions, dateColumn, wanted)
-        : throw new UserDecisionNeededException($"The script does not say which column of {mapping.Table} holds the date. Add .DateField(row => row.SomeDate) to the script.");
+        : throw new UserDecisionNeededException($"The script does not say which column of {mapping.Table} holds the date. Add .DateField(row => row.SomeDate) to the script, or date: row => row.SomeDate to this table in a check.");
 
     public async Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation) =>
         await FindSlices(scope, cancellation) is { } found ? await found.Plan(scope, recordsPerRange, cancellation) : await PlanById(scope, recordsPerRange, cancellation);

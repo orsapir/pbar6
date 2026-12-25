@@ -65,8 +65,9 @@ public sealed class StepInspector(ChainStep step)
         if (right is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnRight, "there", "not there")];
         if (left is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnLeft, "not there", "there")];
         var (leftFields, rightFields) = (step.Left.ToCommon(left), step.Right.ToCommon(right));
-        return leftFields
-            .Where(field => ValueMeaning.Differs(field.Value, rightFields[field.Key]))
-            .Select(field => new FoundDifference(step.Name, id, field.Key, PatternDetector.Describe(field.Value, rightFields[field.Key]), ValueMeaning.Show(field.Value), ValueMeaning.Show(rightFields[field.Key])));
+        return leftFields.Concat(rightFields).Select(field => field.Key).Distinct()
+            .Select(name => (Name: name, Left: leftFields[name], Right: rightFields[name]))
+            .Where(field => ValueMeaning.Differs(field.Left, field.Right))
+            .Select(field => new FoundDifference(step.Name, id, field.Name, PatternDetector.Describe(field.Left, field.Right), ValueMeaning.Show(field.Left), ValueMeaning.Show(field.Right)));
     }
 }

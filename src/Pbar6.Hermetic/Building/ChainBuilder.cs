@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Pbar6.Hermetic.Commands;
 using Pbar6.Scripting.References;
 
@@ -7,9 +8,15 @@ public sealed class ChainBuilder<TCommon>(ChainDefinition<TCommon> definition) w
 {
     public ChainDefinition<TCommon> Definition => definition;
 
-    public ChainBuilder<TCommon> Then<TRow>(IReaderReference<TRow> source, Func<TRow, TCommon> toCommon) where TRow : class
+    public ChainBuilder<TCommon> Then<TRow>(IReaderReference<TRow> source, Func<TRow, TCommon> toCommon, Expression<Func<TRow, object?>>? date = null) where TRow : class
     {
-        definition.Links.Add(LinkFactory.Create(source, toCommon));
+        definition.Links.Add(LinkFactory.Create(source, toCommon, date));
+        return this;
+    }
+
+    public ChainBuilder<TCommon> Ignore(params string[] fields)
+    {
+        definition.IgnoredFields.UnionWith(fields);
         return this;
     }
 

@@ -13,6 +13,7 @@ using Pbar6.Hermetic.Storage.InProcess;
 using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Commands.Choosing.Dates;
 using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.DataSources;
 using Pbar6.Scripting.Hosting;
@@ -52,7 +53,7 @@ public static class HermeticServices
     private static Chain Connect<TCommon>(ChainDefinition<TCommon> definition, IServiceProvider provider) where TCommon : class
     {
         var variant = provider.GetRequiredService<VariantChoice>();
-        var chain = definition.Connect(provider.GetRequiredService<PlatformConnections>());
+        var chain = definition.Connect(provider.GetRequiredService<PlatformConnections>()).During(TimeWindowChoice.Read(provider.GetRequiredService<CommandArguments>()));
         provider.GetRequiredService<SourceNames>().EnsureAllUsed();
         return variant.Name is null ? chain : chain with { Name = $"{chain.Name}@{variant.Name}" };
     }
