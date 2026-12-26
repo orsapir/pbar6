@@ -56,5 +56,7 @@ jobs:
           foreach ($try in 1..90) { if ((Test-Path playground.log) -and (Select-String -Path playground.log -Pattern READY -Quiet)) { break }; Start-Sleep 2 }
           .\pbar orders-details fields
           .\pbar orders-details run --everything --full --first 10
-          .\pbar orders-details run --everything --new --keep-old-values; if ($LASTEXITCODE -eq 0) { throw 'undo has to be turned off' }
-        continue-on-error: false
+          $PSNativeCommandUseErrorActionPreference = $false
+          .\pbar orders-details run --everything --new --keep-old-values
+          if ($LASTEXITCODE -ne 4) { throw 'undo has to be turned off' }
+          exit 0
