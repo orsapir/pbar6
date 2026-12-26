@@ -1,0 +1,17 @@
+name: many
+on:
+  push:
+    branches: [repeat]
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: How long does it take to read 1,000 documents from many indices?
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx2g elasticsearch:8.18.0
+          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
+          python3 .github/measure.py
