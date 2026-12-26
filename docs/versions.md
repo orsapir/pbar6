@@ -32,7 +32,7 @@ Oracle 19c was not there to test. It lies between 18, which passed with an old d
 | Tested together | |
 | --- | --- |
 | .NET 8 | Libraries of 2023: Oracle driver 3.21, Kafka client 2.3, Serilog 3.1 |
-| .NET 8, 9 and 10 | The newest libraries |
+| .NET 8, 9, 10 and 11 | The newest libraries |
 | .NET 10 | Old libraries: Oracle driver 2.19, Kafka client 1.9, Serilog 2.12 |
 
 - pbar6 takes the newest .NET SDK of the computer, and fits itself to it. There is nothing to set.

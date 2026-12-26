@@ -11,7 +11,7 @@ Claude reads this file at the start of every session. It holds no passwords.
 | Address of the NuGet repository in Artifactory | | open |
 | Who can upload a package that is missing | | open |
 | How people log in to it. Only the way, never the password | | open |
-| Which .NET SDK builds pbar6: 8, 9 or 10 | | open |
+| Which .NET SDK builds pbar6, 8 or newer | | open |
 | **Images** | | |
 | Address of the image registry, and our folder in it | | open |
 | Base image with the same version of ASP.NET Core | | open |

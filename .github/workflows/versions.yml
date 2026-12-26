@@ -24,6 +24,7 @@ jobs:
           - { name: '.NET 8 with libraries of 2023', sdk: '8.0', oracle: '3.21.*', kafka: '2.3.0', serilog: '3.1.1', logging: '8.0.0', console: '5.0.1' }
           - { name: '.NET 8 with new libraries', sdk: '8.0' }
           - { name: '.NET 9 with new libraries', sdk: '9.0' }
+          - { name: '.NET 11 with new libraries', sdk: '11.0' }
           - { name: '.NET 10 with old libraries', sdk: '10.0', oracle: '2.19.*', kafka: '1.9.3', serilog: '2.12.0', logging: '7.0.0', console: '4.1.0' }
     steps:
       - uses: actions/checkout@v4
@@ -60,9 +61,13 @@ jobs:
         if: always()
 
   closed-network:
-    name: Packed at home, built at work without internet
+    name: Packed at home with .NET ${{ matrix.home }}, built at work without internet
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        home: [10, 11]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +77,14 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - run: powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\for-work" -WithSdk
+            11.0.x
+      - name: Pack at home
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          (Get-Content global.json) -replace '8.0.100', '${{ matrix.home }}.0.100' -replace 'latestMajor', 'latestFeature' | Set-Content global.json
+          git -c user.name=test -c user.email=test@example.com commit -q -a -m "Have only .NET ${{ matrix.home }} at home"
+          dotnet --version
+          powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\for-work" -WithSdk
       - name: A computer without .NET, with nothing but what was brought along
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty
@@ -86,22 +98,25 @@ jobs:
           $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:ProgramFiles\Git\cmd"
           if (Get-Command dotnet -ErrorAction SilentlyContinue) { throw 'This computer still has a .NET of its own.' }
           Expand-Archive (Get-Item ..\sdk\*.zip) company\sdk
+          (Get-Content global.json) -replace '${{ matrix.home }}.0.100', '8.0.100' -replace 'latestFeature', 'latestMajor' | Set-Content global.json
           Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
           .\pbar check
           powershell -ExecutionPolicy Bypass -File company\look.ps1 | Select-String 'pbar6 uses', 'there|MISSING|ANOTHER'
-      - name: A computer with only .NET 8, with nothing but what was brought along
+      - name: Computers with only .NET 8 or 10, with nothing but what was brought along
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty-too
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          Set-Location "$env:RUNNER_TEMP\work"
-          git clone pbar6.bundle pbar6-with-8 --branch ${{ github.ref_name }}
-          Set-Location pbar6-with-8
-          Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
-          (Get-Content global.json) -replace 'latestMajor', 'latestFeature' | Set-Content global.json
-          dotnet --version
-          .\pbar check
-          dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic"
+          foreach ($only in '8', '10') {
+            Set-Location "$env:RUNNER_TEMP\work"
+            git clone pbar6.bundle "pbar6-with-$only" --branch ${{ github.ref_name }}
+            Set-Location "pbar6-with-$only"
+            Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
+            (Get-Content global.json) -replace '${{ matrix.home }}.0.100', "$only.0.100" | Set-Content global.json
+            dotnet --version
+            .\pbar check
+            dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic"
+          }
 
   charts:
     name: The charts for OpenShift can be filled in

@@ -6,9 +6,9 @@
 
 | What is there | Do this |
 | --- | --- |
-| .NET 8, 9 or 10 | Nothing. pbar6 takes the newest one, and fits itself to it |
+| .NET 8 or newer | Nothing. pbar6 takes the newest one, and fits itself to it |
 | Only .NET 7 or older, and the folder `sdk` was brought along | `Expand-Archive (Get-Item PATH-OF-THAT-FOLDER\*.zip) company\sdk`. `pbar` finds it there by itself. For a `dotnet` command, first type `$env:Path = "$PWD\company\sdk;$env:Path"` in that terminal |
-| Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for the .NET 10 or .NET 8 SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
+| Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for a newer .NET SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
 
 Write into the facts which one builds pbar6. The image in stage 5 and the pipeline need the same one.
 

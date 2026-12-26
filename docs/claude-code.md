@@ -22,6 +22,10 @@ It chooses the skill by itself. You can also name one, such as `/change-schema`.
 | `pbar` should get a new command or option | `new-command` |
 | pbar6 itself should do something else new | `change-platform` |
 
-Claude Code stops for a person at two places: the rule of each field, and everything that writes in production. pbar6 itself refuses the second one, when Claude Code starts it.
+Claude Code stops for a person at three places:
+
+- **The time range.** It always asks from when until when. Without dates, pbar6 starts no run and no comparison, and above a million records it asks again. See [commands.md](commands.md#a-large-run-asks-first).
+- **The rule of each field.**
+- **Everything that writes in production.** pbar6 itself refuses that, when Claude Code starts it.
 
 The skills are plain text in `.claude/skills`. They work with any model, because every step is a command with a clear answer.

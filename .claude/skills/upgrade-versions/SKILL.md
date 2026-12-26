@@ -10,7 +10,7 @@ description: Changes the version of a server or a library that pbar6 works with,
 3. Change only what is needed:
    - **Any package, only for this company**: the same name in `company/company.props`. It wins over `Directory.Build.props`.
    - **Oracle driver**: `OracleDriverVersion` in `Directory.Build.props`. For servers from 11.2 to 18c the driver must be `2.19.331`.
-   - **.NET 8, 9 or 10**: nothing. pbar6 takes the newest SDK of the computer. For a newer .NET, change `TargetFramework` in `Directory.Build.props` and the versions in `.github/workflows`.
+   - **.NET**: nothing. pbar6 takes the newest SDK of the computer, and builds for that version. A .NET newer than 11 was not tested: run all tests with it.
    - **Kafka library**: `KafkaClientVersion` in `Directory.Build.props`. The feed needs `Confluent.Kafka` and `librdkafka.redist` in the same version.
    - **Elasticsearch**: usually nothing. What a server knows is decided in `src/Pbar6.Elasticsearch/Requests/ServerFeatures.cs`.
 4. Run all tests: `dotnet run --project tests/Pbar6.Tests`.
