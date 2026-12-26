@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ContainerRepository>$(ImageFolder)/$(MSBuildProjectName)</ContainerRepository>
+    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Pbar6.Scripting/Pbar6.Scripting.csproj" />

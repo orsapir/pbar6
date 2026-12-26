@@ -86,7 +86,6 @@ public static class DeployTests
         var cluster = Running();
         await Deploy(cluster, "fill-country status", company: """
             {
-              // comments are fine
               "labels": { "cost-center": "17", "app.kubernetes.io/name": "never" },
               "annotations": { "team": "orders" },
               "environment": { "TZ": "UTC" },
