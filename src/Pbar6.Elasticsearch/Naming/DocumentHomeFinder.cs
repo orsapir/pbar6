@@ -10,7 +10,8 @@ public sealed class DocumentHomeFinder(IndexNaming naming, string? dateField, Ca
     {
         var time = dateField is null ? null : ReadTime(FieldPath.Read(document, dateField));
         if (dateField is not null && time is null) return (null, $"it has no {dateField}, which decides its index");
-        if (naming.Rules.FirstOrDefault(rule => rule.LastMonths is not { } months || time >= StartOfLastMonths(months)) is not { } fitting) return (null, $"no entry of 'names' is for a document of {time:yyyy-MM}");
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (naming.Rules.FirstOrDefault(rule => rule.FindStart(now) is not { } start || time >= start) is not { } fitting) return (null, $"no entry of 'names' is for a document of {time:yyyy-MM}");
 
         var fields = new Dictionary<string, string>();
         foreach (var field in fitting.Pattern.DocumentFields)
@@ -21,17 +22,11 @@ public sealed class DocumentHomeFinder(IndexNaming naming, string? dateField, Ca
         var calculated = new Dictionary<string, string>();
         foreach (var name in fitting.Pattern.CalculatedParts)
         {
-            var (value, problem) = calculatedParts.Calculate(name, document, clock.GetUtcNow().UtcDateTime);
+            var (value, problem) = calculatedParts.Calculate(name, document, now);
             if (value is null) return (null, problem);
             calculated[name] = value;
         }
         return (new DocumentHome(fitting.Pattern, time, new DocumentValues(fields, calculated)), null);
-    }
-
-    private DateTime StartOfLastMonths(int months)
-    {
-        var now = clock.GetUtcNow();
-        return new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1 - months);
     }
 
     private static DateTime? ReadTime(JsonNode? value) => value?.GetValueKind() switch

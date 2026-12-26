@@ -15,7 +15,8 @@ public static class AttentionWriter
         var touchedIds = progress.SolvedIds.Concat(progress.Attention.Select(item => item.RecordId)).Distinct();
         var known = hasItems ? (await shelf.Find(touchedIds)).ToDictionary(row => row.Item, row => Enum.Parse<AttentionState>(row.State!)) : [];
         var newItems = progress.Attention.Where(item => !(item.KeepsEarlierReason && IsKnownAs(item.RecordId, AttentionState.Open))).ToList();
-        var replacedIds = progress.SolvedIds.Concat(newItems.Select(item => item.RecordId)).Distinct();
+        var solvedIds = progress.SolvedIds.Where(id => !progress.SolvesOnlyOpenItems || IsKnownAs(id, AttentionState.Open));
+        var replacedIds = solvedIds.Concat(newItems.Select(item => item.RecordId)).Distinct();
         await shelf.Delete(replacedIds.Where(id => known.ContainsKey(id) && !IsKnownAs(id, AttentionState.Accepted)));
         await shelf.Add(newItems.Where(item => !IsKnownAs(item.RecordId, AttentionState.Accepted)).Select(item => new MemoryRow(item.RecordId, item.Reason, item.State.ToString())).ToList());
 

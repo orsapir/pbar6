@@ -1,11 +1,11 @@
 ---
 name: index-names
-description: Finds out how the team's own code chooses the Elasticsearch index of a document, and teaches pbar6 the same, with settings or with a small C# class for calculated names. Use it when someone says "look at our index logic", when the index of a new document depends on a calculation, a list, several fields or an age, when `pbar indexes` says WRONG, or when documents are put aside because they have no index.
+description: Finds out how the team's own code chooses the Elasticsearch index of a document, and teaches pbar6 the same, with settings or with a small C# class for calculated names. Use it when someone says "look at our index logic", when the index of a new document depends on a calculation, a list, several fields or an age, when a job reindexes old documents to another name, when `pbar indexes` says WRONG, or when documents are put aside because they have no index.
 ---
 
 # Teach pbar6 our index names
 
-Only **new** documents need this. A document that exists is found through the read alias, and is changed where it is.
+A document that exists is found through the read alias, and is changed where it is. pbar6 needs the names for two things: to add new documents, and to see a job that reindexes while a script runs. Without them, such a job can bring old values back.
 
 1. **Find the logic.** Ask for the folder of the code that writes to Elasticsearch, when you do not know it. Only read there, never change anything. Search for:
    - the fixed part of the index name, such as `orders-`
@@ -13,6 +13,8 @@ Only **new** documents need this. A document that exists is found through the re
    - date formats such as `yyyy-MM`, `yyyy.MM` and `YYYY`
 
    Follow every value back to where it comes from, also into settings files, environment variables and database tables. Each place, such as load and production, can have its own.
+
+   **Look for the job that reindexes too,** often a cron job: `_reindex`, `CronJob`, `schedule`. Which names does it read and write, and from which age on?
 2. **Write down every case** in one table and show it to the person:
 
    | When | Index | Where you found it |
@@ -29,7 +31,7 @@ Only **new** documents need this. A document that exists is found through the re
    | Year, month, day or quarter of `dateField`, in UTC | `{yyyy}`, `{mm}`, `{dd}`, `{quarter}` |
    | The schema version | `{version}` |
    | A field of the document, as it is | `{kind}` or `{customer.type}` |
-   | Another name for the newest months | Two entries in `names`, the first one with `lastMonths` |
+   | Another name for the newest days or months | Two entries in `names`, the first one with `lastDays` or `lastMonths` |
    | A calculation, a list or a limit | `{size()}`, with a class from step 4 |
    | Completely own rules, such as another time zone or an own index for some customers | `orders-{version}-{place()}`, with a class that returns the whole rest of the name |
 

@@ -8,5 +8,7 @@ public sealed record SourceRecord(string Id, JsonObject Fields, object ChangeMar
 
     public string Position { get => position ?? Id; init => position = value; }
 
-    public StoredRecord AsStored() => new(Id, Fields, ChangeMarker);
+    public string? Problem { get; init; }
+
+    public StoredRecord AsStored() => new(Id, Fields, ChangeMarker, Problem);
 }

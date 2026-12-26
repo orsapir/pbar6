@@ -3,7 +3,7 @@ using Pbar6.Core.Records.Writing;
 
 namespace Pbar6.Core.Rehearsing;
 
-public sealed class RehearsalReport(long sourceRecords)
+public sealed class RehearsalReport(long sourceRecords, int tasksOfRun)
 {
     private readonly Dictionary<Verdict, long> countByVerdict = [];
     private readonly Dictionary<string, long> missingByTarget = [];
@@ -11,6 +11,8 @@ public sealed class RehearsalReport(long sourceRecords)
     private readonly Dictionary<(string Target, string Field), FieldSummary> fields = [];
 
     public long SourceRecords => sourceRecords;
+
+    public int TasksOfRun => tasksOfRun;
 
     public long Records => countByVerdict.Values.Sum();
 

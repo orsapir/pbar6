@@ -87,5 +87,5 @@ public sealed class SecondPassStep(
         batch.ReachedPosition,
         new RecordCounts(Read: batch.Ids.Count, Written: written, AlreadyRight: batch.Records.Count - written - attention.Count, GoneFromSource: batch.GoneFromSource, PutAside: attention.Count),
         attention,
-        []);
+        batch.Ids.Except(attention.Select(item => item.RecordId)).ToList()) { SolvesOnlyOpenItems = true };
 }

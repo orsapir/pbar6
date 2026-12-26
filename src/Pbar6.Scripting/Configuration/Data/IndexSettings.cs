@@ -37,5 +37,5 @@ public sealed record IndexSettings
 
     internal bool DecidesPlaceByDocument => DateField is not null || DescribeNaming().DependsOnDocument;
 
-    internal IndexNaming DescribeNaming() => new(Names.Select(name => new IndexNameRule(new IndexNamePattern(name.Pattern), name.LastMonths)).ToList());
+    internal IndexNaming DescribeNaming() => new(Names.Select(name => new IndexNameRule(new IndexNamePattern(name.Pattern), name.LastMonths, name.LastDays)).ToList());
 }

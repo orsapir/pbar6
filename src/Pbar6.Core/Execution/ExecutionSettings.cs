@@ -14,6 +14,7 @@ public sealed record ExecutionSettings
     public TimeSpan LoadInterval { get; init; } = TimeSpan.FromSeconds(30);
     public int RecordsPerChunk { get; init; } = 45_000;
     public long AskAboveRecords { get; init; } = 1_000_000;
+    public int DeployAboveTasks { get; init; } = 10;
     public int RecordsPerBatch { get; init; } = 1_000;
     public long BytesPerBatch { get; init; } = 16_000_000;
     public int? MaxRecordsPerSecond { get; init; }

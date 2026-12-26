@@ -43,6 +43,7 @@ public static class ScriptServices
         services.AddSingleton<ProductionGate>();
         services.AddSingleton<RunWorker>();
         services.AddSingleton<RunStarter>();
+        services.AddSingleton<DeployAdvice>();
         services.AddSingleton<RunWatcher>();
         services.AddSingleton<ProgressLog>();
         services.AddSingleton(WatchingPace.Usual);

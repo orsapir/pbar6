@@ -1,5 +1,7 @@
 using Pbar6.Core.Scripts;
 using Pbar6.Elasticsearch.Documents;
+using Pbar6.Elasticsearch.Indices.Places;
+using Pbar6.Elasticsearch.Targets;
 using Pbar6.Files;
 using Pbar6.Laptop.Simulation.Memory;
 using Pbar6.Scripting.Apis;
@@ -19,7 +21,8 @@ public static class ContractTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("a table keeps the contract of a source and of a target", TableKeepsContract),
-        new("an index keeps the contract of a source and of a target", IndexKeepsContract),
+        new("an index keeps the contract of a source and of a target", () => IndexKeepsContract(otherIndices: 0)),
+        new("one index for each month keeps the same contract", () => IndexKeepsContract(otherIndices: 12)),
         new("a file keeps the contract of a source", FileKeepsContract),
         new("an API keeps the contract of a reader", ApiKeepsContract),
         new("the memory of a simulation keeps the contract of a source and of a target", MemoryKeepsContract),
@@ -33,13 +36,14 @@ public static class ContractTests
         await TargetContract.Check(script.Targets[1], KnownId, UnknownId, "NOTE");
     }
 
-    private static async Task IndexKeepsContract()
+    private static async Task IndexKeepsContract(int otherIndices)
     {
         await using var world = await TestWorld.Create(OrderCount);
-        var index = world.ConnectIndex();
+        foreach (var month in Enumerable.Range(1, otherIndices)) await world.Index.CreateIndex(world.Index.NameMonth("v4", 2025, month));
+        var index = world.ConnectIndex() with { Places = new SamePlaceForAll(world.Search, world.Index.ReadAlias, world.Index.MainIndex) };
         await world.Index.Refresh();
         await SourceContract.Check(new ElasticsearchRecordSource(world.Search, index.Family, index.ReadAlias, index.Schemas, new SortField("orderId", true)), ListIds(world), UnknownId);
-        await TargetContract.Check(CreateScript(world).Targets[0], KnownId, UnknownId, "note");
+        await TargetContract.Check(new ElasticsearchTarget("search", index, ElasticsearchValueFormat.Default), KnownId, UnknownId, "note");
     }
 
     private static async Task FileKeepsContract()

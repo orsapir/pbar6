@@ -21,13 +21,14 @@ public sealed class Rehearsal(AssembledScript assembled, FieldInspector fields, 
     {
         await fields.EnsureUsable(cancellation);
         var plan = await script.Source.PlanRanges(KeyRange.Everything, settings.RecordsPerChunk, cancellation);
+        var tasksOfRun = plan.Ranges.Count;
         if (plan.Ranges.Count < RangesToChooseFrom && plan.RecordCount > 0)
             plan = await script.Source.PlanRanges(KeyRange.Everything, (int)Math.Max(1, plan.RecordCount / RangesToChooseFrom), cancellation);
 
         var pages = new List<IReadOnlyList<SourceRecord>>();
         await foreach (var page in new SourceSampler(script.Source, settings).ReadFromEverywhere(plan, records, cancellation)) pages.Add(page);
         var planner = new ChangePlanner(script, new TargetPlanner(script), new FormatGuard(await LearnFormats(pages, cancellation), script.FieldsWithNewFormat));
-        var report = new RehearsalReport(plan.RecordCount);
+        var report = new RehearsalReport(plan.RecordCount, tasksOfRun);
         foreach (var page in pages) await RehearsePage(page, planner, report, cancellation);
         return report;
     }

@@ -6,6 +6,7 @@ using Pbar6.Core.Records.Writing;
 using Pbar6.Elasticsearch.Documents;
 using Pbar6.Elasticsearch.Indices;
 using Pbar6.Elasticsearch.Reindexing;
+using Pbar6.Elasticsearch.Reindexing.Following;
 using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas.Fields;
 
@@ -17,6 +18,7 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
 
     private readonly DocumentReader reader = new(index.Client, index.Family, index.Schemas);
     private readonly ReindexWarnings warnings = new(name, index);
+    private readonly MoveFinder moves = new(index);
 
     public string Name => name;
 
@@ -33,7 +35,7 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
     public async Task<StructureState> ReadStructure(CancellationToken cancellation)
     {
         var family = await index.Family.ReadNow(cancellation);
-        var runningChange = index.Follower.WritesToNextIndex && family.NextByCurrent.Count > 0 ? $"a reindex from {family.NextByCurrent.First().Key} to {family.NextByCurrent.First().Value} is running" : null;
+        var runningChange = index.Follower.WritesToNextIndex && family.NextByCurrent.Count > 0 ? $"a reindex from {family.NextByCurrent.First().Key} to {family.NextByCurrent.First().Value} is running" : await moves.FindRunning(family, cancellation);
         return new StructureState(string.Join(',', family.Readable), runningChange);
     }
 

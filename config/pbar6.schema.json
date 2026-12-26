@@ -165,6 +165,15 @@
                     "null"
                   ],
                   "pattern": "^-?(?:0|[1-9]\\d*)$"
+                },
+                "lastDays": {
+                  "description": "The same in days, and today counts as one. For an index of each day, such as 90",
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "pattern": "^-?(?:0|[1-9]\\d*)$"
                 }
               },
               "required": [
@@ -398,6 +407,14 @@
         },
         "askAboveRecords": {
           "description": "A run or a comparison with more records than this shows its size first, and starts only with --accept-size. 0 always asks",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "deployAboveTasks": {
+          "description": "A run with more tasks than this is a lot for one computer. pbar then suggests \u0027pbar deploy\u0027, and never starts it by itself. A task has recordsPerChunk records",
           "type": [
             "string",
             "integer"

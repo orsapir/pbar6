@@ -6,7 +6,7 @@ using Pbar6.Scripting.Commands.Output;
 
 namespace Pbar6.Scripting.Commands.Running.Starting;
 
-public sealed class RunStarter(ReflowEngine engine, ProductionGate gate, RunWorker worker, ICommandOutput output)
+public sealed class RunStarter(ReflowEngine engine, ProductionGate gate, RunWorker worker, DeployAdvice advice, ICommandOutput output)
 {
     public async Task<StartResult> Start(RunRequest request, CancellationToken cancellation)
     {
@@ -14,6 +14,7 @@ public sealed class RunStarter(ReflowEngine engine, ProductionGate gate, RunWork
         try
         {
             var run = await engine.OpenOrJoin(request, cancellation);
+            advice.ShowAtStart(run);
             return new StartResult(await worker.WorkAndReport(run.Id, cancellation), run);
         }
         catch (NoRecordsInDatesException nothingToDo)

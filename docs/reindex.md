@@ -34,6 +34,15 @@ pbar6 looks behind the alias, finds the real index of the document, and changes 
 - A document of the last 3 months goes to `orders-v4-2026-12`. The current month counts as one of the three.
 - An older one goes to `orders-v4-web-2025`, because its field `kind` is `web`.
 
+An index for each day works the same way, with `lastDays`. Today counts as one of the 90:
+
+```json
+"names": [
+  { "pattern": "live-{yyyy}-{mm}-{dd}-orders", "lastDays": 90 },
+  { "pattern": "orders-old-{yyyy}-{mm}" }
+]
+```
+
 In a name you can use `{version}`, `{yyyy}`, `{mm}`, `{dd}`, `{quarter}`, and every field of the document, also `{customer.type}`. Times are read as UTC. `{version}` is the newest one behind the alias.
 
 When the index does not exist, the document is not written anywhere. It is put aside, and the report says which index is missing.
@@ -77,9 +86,17 @@ It takes 100 real documents from each index, and compares their index with the o
 
 ## When the job runs during a script
 
-- An index is replaced by another one when only `{version}` in its name is higher.
-- While both exist, every change is written to both.
-- The job can stay as it is. The run waits until the job has switched the alias, then checks every record again in the new index. Records that the job wrote over with old data are written again, and the report says how many.
+The job can stay as it is. pbar6 sees two kinds of jobs, and `names` tells it which is which:
+
+| The job | How pbar6 sees it |
+| --- | --- |
+| Builds the next version of an index, such as `orders-v5-2026-12` | Only `{version}` in the name is higher. While both exist, every change is written to both |
+| Moves old documents to another name, such as from the index of a day to the one of a month | The first name has `lastDays` or `lastMonths`, the second one is for older documents, and the same documents are in both |
+
+- The run waits until the job is done with the index, then checks every record again. Records that the job wrote over with old data are written again, and the report says how many.
+- While a job moves a document, it is in two indices. Such a document is put aside, and done at the end.
+- The run waits, although no job is running? Then a job stopped in the middle, and the same documents are still in both indices. The message names both.
+- **An index that fits to no entry of `names` is not watched.** A job can then bring old values back, and nobody notices. `pbar SCRIPT fields` says LOOK when there is one.
 - A script that adds documents can make the two counts of the job differ for a moment. The job should count again before it gives up.
 - A new schema version must be in `schemas` first. See [schema-changes.md](schema-changes.md).
 

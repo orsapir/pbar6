@@ -45,8 +45,9 @@ public static class SettingsValidator
         foreach (var unknown in patterns.SelectMany(pattern => pattern.CalculatedParts).Distinct().Except(calculatedNames)) yield return $"has {{{unknown}()}} in a name, but no class calculates it. There are: {string.Join(", ", calculatedNames.Select(name => $"{name}()"))}. They are in src/Pbar6.IndexNames";
         if (index.Schemas.Count > 0 && !patterns.Any(pattern => pattern.HasVersion)) yield return "has 'schemas', so one of its 'names' needs {version}";
         if (patterns.Any(pattern => !pattern.HasPlaceholders)) yield return "has a name without a placeholder, such as {version}";
-        if (index.DateField is null && index.Names.Any(name => name.LastMonths is not null)) yield return "has 'lastMonths', so it needs a 'dateField'";
+        if (index.DateField is null && index.Names.Any(name => (name.LastMonths ?? name.LastDays) is not null)) yield return "has 'lastMonths' or 'lastDays', so it needs a 'dateField'";
+        if (index.Names.Any(name => name.LastMonths is not null && name.LastDays is not null)) yield return "has a name with 'lastMonths' and 'lastDays'. Keep one of them";
         if (index.DateField is null && patterns.Any(pattern => pattern.NeedsTime && pattern.DependsOnDocument)) yield return "has a time and a value of the document in a name, so it needs a 'dateField'";
-        if (index.DateField is not null && index.Names.SkipLast(1).Any(name => name.LastMonths is null)) yield return "has a name without 'lastMonths' before the last one, so the names after it are never used";
+        if (index.DateField is not null && index.Names.SkipLast(1).Any(name => (name.LastMonths ?? name.LastDays) is null)) yield return "has a name without 'lastMonths' or 'lastDays' before the last one, so the names after it are never used";
     }
 }
