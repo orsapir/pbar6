@@ -9,7 +9,7 @@ Read this before you change pbar itself, or when you want to know why it does so
 | Place | One file in `config/places`, such as load or production. It says where the databases are |
 | Script | One folder in `scripts`: which records, and the rule for each field |
 | Run | One start of a script, for some dates. It has a name, and it always ends |
-| Task | A part of a run, at most 45,000 records. When its worker dies, another one does it again. In the code it is a `Chunk` |
+| Task | A part of a run, some ten thousand records. When its worker dies, another one does it again. In the code it is a `Chunk` |
 | Worker | A program that works on tasks: your computer, or a pod |
 | Target | Where a script writes: a table, an index or a topic |
 | Second pass | After the work, every record is read and computed once more. That proves the result |
@@ -20,7 +20,7 @@ Read this before you change pbar itself, or when you want to know why it does so
 ## What happens in a run
 
 1. **The wish.** `Program.cs` of the script says what it wants. `ScriptAssembler` connects it to the data sources of the place.
-2. **The start.** `RunOpener` compares the fields with the real tables and indices, counts the records and stops when there are too many. It learns how dates and numbers are written today. Then it cuts the run into tasks, and saves them in the tables of pbar.
+2. **The start.** `RunOpener` compares the fields with the real tables and indices, counts the records, and stops to ask when there are very many. It learns how dates and numbers are written today. Then it cuts the run into tasks, and saves them in the tables of pbar.
 3. **The work.** Every worker takes a task and reserves it for a few minutes (`LeaseHolder`). It does this for about 1,000 records at a time, in `BatchWorker`:
    - read the target, and after it the source
    - compute the values (`TypedRecordComputation`)
@@ -30,7 +30,7 @@ Read this before you change pbar itself, or when you want to know why it does so
 4. **The proof.** `SecondPassStep` does all of that again for every record, and corrects what changed during the run.
 5. **The end.** `PhaseAdvancer` goes from one step to the next. It says PASSED only when no record is open.
 
-A worker can die at any moment. Nothing is lost, because each batch is saved in the same tables, and a record can be done twice without harm.
+A worker can die at any moment. Nothing is lost: the progress of each batch is in the tables of pbar too, and a record can be done twice without harm.
 
 ## The parts in `src`
 

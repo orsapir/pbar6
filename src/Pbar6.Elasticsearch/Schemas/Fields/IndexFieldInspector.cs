@@ -50,7 +50,8 @@ public sealed class IndexFieldInspector(ElasticsearchIndex index, string? sortFi
     private FieldConcern DescribeFieldOfSomeIndices(UsedField field, IndexFields holder, IReadOnlyList<IndexFields> others, int all)
     {
         var type = holder.TypeByPath[index.Schemas.ToStoredName(holder.Index, field.Name)];
-        var consequence = others.Any(candidate => candidate.RefusesNewFields) ? "They refuse new fields" : "Otherwise Elasticsearch guesses the type from the first value";
+        var strict = others.Where(candidate => candidate.RefusesNewFields).ToList();
+        var consequence = strict.Count == 0 ? "Otherwise Elasticsearch guesses the type from the first value" : $"Otherwise {strict.Count} of them will refuse it, such as {strict[0].Index}";
         return new FieldConcern(field.Name, Concern.WorthALook, $"{others.Count} of {all} indices do not have it yet, such as {others[0].Index}. Add it to their mapping first, as {type} like in {holder.Index}. {consequence}");
     }
 

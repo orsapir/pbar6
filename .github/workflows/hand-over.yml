@@ -43,6 +43,7 @@ jobs:
           docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat password)" gvenzl/oracle-free:23-slim
           docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
           for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
+          docker run -d --name kafka -p 9092:9092 -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=false -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 apache/kafka:3.9.0
           for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
           docker ps --format '{{.Names}} {{.Status}}'
       - run: timeout 2400 dotnet run --project tests/Pbar6.Tests -- "old indices" "schema" "index" "undo" "old values" "run shows" "small" "run --full" "everything" "dates"
@@ -72,7 +73,7 @@ jobs:
           git log --oneline -1
           dotnet --version
           powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\pbar6-for-work"
-          Get-ChildItem "$env:RUNNER_TEMP\pbar6-for-work" -Recurse -File | Measure-Object -Property Length -Sum | Format-List Count, Sum
+          Get-Content "$env:RUNNER_TEMP\pbar6-for-work\checksums.txt" | ForEach-Object { "SUM $_" }
       - name: Build it with only .NET 8, and with only .NET 10, without internet
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty
