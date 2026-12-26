@@ -2,16 +2,18 @@ using Pbar6.Core.Databases.Fields;
 
 namespace Pbar6.Elasticsearch.Schemas.Fields;
 
-public sealed record IndexFields(string Index, string? Version, bool RefusesNewFields, bool ListsAllFields, IReadOnlyDictionary<string, string> TypeByPath)
+public sealed record IndexFields(string Index, string? Version, bool RefusesNewFields, bool ListsAllFields, bool IsReadOnly, IReadOnlyDictionary<string, string> TypeByPath)
 {
     private const string ObjectType = "object";
 
-    public static IndexFields Read(string index, string? version, JsonObject mappings)
+    private static readonly string[] BlocksAgainstWriting = ["write", "read_only", "read_only_allow_delete"];
+
+    public static IndexFields Read(string index, string? version, JsonObject mappings, JsonNode? blocks)
     {
         var newFields = mappings["dynamic"]?.ToString() ?? "true";
         var types = new Dictionary<string, string>();
         Collect(mappings, "", types);
-        return new IndexFields(index, version, newFields == "strict", newFields is "true" or "strict", types);
+        return new IndexFields(index, version, newFields == "strict", newFields is "true" or "strict", BlocksAgainstWriting.Any(name => blocks?[name]?.ToString() == "true"), types);
     }
 
     public bool Has(string path) => TypeByPath.ContainsKey(path);

@@ -16,7 +16,6 @@ export async function openCommand({ place, form, script, variants = [], variant,
   const canTakeEverything = form.inputs.some(input => input.name === everything);
   const lacksDates = !hasDates && !canTakeEverything && form.inputs.some(input => input.kind === 'time' && input.isRequired) && !values.name;
   const rare = inputs.filter(input => input.isRare);
-  const agreements = inputs.filter(input => input.confirms).map(input => createAgreement(input, inputs));
   const effect = h('div');
   const problem = h('div');
   const submit = h('button', { class: 'button main' }, form.title);
@@ -28,13 +27,13 @@ export async function openCommand({ place, form, script, variants = [], variant,
   const body = h('form', { class: 'dialog', novalidate: true, oninput: refresh, onsubmit: start },
     h('header', {}, h('h2', {}, script ? `${form.title}: ${script}` : form.title), h('p', { class: 'quiet' }, form.about)),
     variants.length > 0 && h('div', { class: 'field' }, h('label', { for: 'variant' }, 'Variant'), variantSelect),
-    inputs.filter(input => !rare.includes(input) && !input.confirms && input.kind !== 'time' && input.name !== everything).map(input => createField(input, sources, values[input.name])),
+    inputs.filter(input => !rare.includes(input) && input.kind !== 'time' && input.name !== everything).map(input => createField(input, sources, values[input.name])),
     inputs.some(input => input.kind === 'time') && createDateFields(values, explainDates(inputs, canTakeEverything)),
     inputs.filter(input => input.name === everything).map(input => createField(input, sources, values[input.name])),
     lacksDates && notice('A run needs dates, and this script does not say which field holds them. Add .DateField(row => row.SomeDate) to the script first.', true),
     !hasDates && !lacksDates && form.inputs.some(input => input.kind === 'time' || input.name === 'last-hours') && h('p', { class: 'quiet small' }, `To choose dates here, add ${canTakeEverything ? 'date: row => row.SomeDate to each table in the script' : '.DateField(row => row.SomeDate) to the script'}.`),
     rare.length > 0 && h('details', {}, h('summary', {}, 'More options'), rare.map(input => createField(input, sources, values[input.name]))),
-    agreements.map(agreement => agreement.element), effect, confirmField, problem,
+    effect, confirmField, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));
   const dialog = openDialog(body);
   refresh();
@@ -45,12 +44,11 @@ export async function openCommand({ place, form, script, variants = [], variant,
     const strongest = [form.effect, ...chosen].sort((one, other) => effects.indexOf(other) - effects.indexOf(one))[0];
     const changesData = strongest === 'yourData';
     const isForbidden = isProduction && effects.indexOf(strongest) >= effects.indexOf('ownTables') && !session.mayChangeProduction;
-    const isFinal = form.cantBeUndone || chosen.includes('yourData');
-    const needsName = (isProduction && changesData) || form.cantBeUndone;
+    const isFinal = chosen.includes('yourData');
+    const needsName = isProduction && changesData;
     confirmField.hidden = !needsName || isForbidden;
-    const isAgreed = agreements.map(agreement => agreement.refresh(body)).every(Boolean);
-    submit.disabled = isForbidden || lacksDates || !isAgreed || (needsName && confirmation.value !== place);
-    submit.className = `button ${isFinal || (isProduction && changesData) ? 'danger' : 'main'}`;
+    submit.disabled = isForbidden || lacksDates || (needsName && confirmation.value !== place);
+    submit.className = `button ${isFinal || needsName ? 'danger' : 'main'}`;
     show(effect, describe(strongest, isForbidden, isFinal));
   }
 
@@ -89,17 +87,4 @@ function isGiven(control) {
 function explainDates(inputs, canTakeEverything) {
   if (canTakeEverything) return 'A comparison needs both dates.';
   return inputs.some(input => input.kind === 'time' && input.isRequired) ? 'A run always needs both dates.' : 'Leave them empty for all records.';
-}
-
-function createAgreement(input, inputs) {
-  const reason = inputs.find(candidate => candidate.name === input.confirms);
-  const element = h('div', { class: 'agreement', hidden: true }, notice(reason.warning, true), createField(input, {}));
-  return { element, refresh };
-
-  function refresh(body) {
-    const isNeeded = readField(body, reason).length > 0;
-    element.hidden = !isNeeded;
-    if (!isNeeded) body.elements[input.name].checked = false;
-    return !isNeeded || body.elements[input.name].checked;
-  }
 }

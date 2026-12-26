@@ -25,5 +25,5 @@ public sealed class ProductionGate(PlatformSettings settings, AssembledScript as
 
     private async Task<RunInfo?> FindToHelp(RunRequest request, CancellationToken cancellation) => request.Name is { } name
         ? await storage.Runs.FindByName(name, cancellation)
-        : new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).FindToHelp(request.Window);
+        : new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).FindToHelp(request);
 }

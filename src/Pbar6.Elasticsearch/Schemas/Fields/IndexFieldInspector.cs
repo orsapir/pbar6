@@ -17,9 +17,14 @@ public sealed class IndexFieldInspector(ElasticsearchIndex index, string? sortFi
         [
             .. FindUnknownVersions(family),
             .. FindSortProblems(indices.Where(candidate => family.Readable.Contains(candidate.Index))),
+            .. usage == FieldUsage.Writes ? FindReadOnly(indices) : [],
             .. fields.SelectMany(field => FindMissing(usage, field, indices).Concat(usage == FieldUsage.Writes ? FindWrongKinds(field, indices) : [])),
         ];
     }
+
+    private static IEnumerable<FieldConcern> FindReadOnly(IReadOnlyList<IndexFields> indices) => indices.Where(candidate => candidate.IsReadOnly).ToList() is { Count: > 0 } closed
+        ? [new FieldConcern("every field", Concern.WorthALook, $"{closed.Count} of {indices.Count} indices are read-only, such as {closed[0].Index}, so a run can't change their documents. Choose dates without them, or a person opens them with 'index.blocks.write'")]
+        : [];
 
     private IEnumerable<FieldConcern> FindUnknownVersions(IndexFamily family) =>
         family.Readable.Concat(family.NextByCurrent.Values).Where(name => !index.Schemas.Knows(name)).DistinctBy(index.Schemas.FindVersion)
@@ -33,10 +38,20 @@ public sealed class IndexFieldInspector(ElasticsearchIndex index, string? sortFi
     {
         var holders = indices.Where(candidate => Has(candidate, field)).ToList();
         if (holders.Count == 0) return indices.Count == 0 ? [] : [DescribeFieldOfNoIndex(usage, field, indices)];
-        return indices.Except(holders)
-            .Where(candidate => holders.All(holder => holder.Version != candidate.Version) && holders.Any(holder => SchemaVersionOrder.Instance.Compare(holder.Version, candidate.Version) < 0))
+        var perhapsRenamed = indices.Except(holders)
+            .Where(candidate => holders.All(holder => holder.Version != candidate.Version) && holders.Any(holder => SchemaVersionOrder.Instance.Compare(holder.Version, candidate.Version) < 0)).ToList();
+        var others = usage == FieldUsage.Writes ? indices.Except(holders).Except(perhapsRenamed).ToList() : [];
+        return perhapsRenamed
             .DistinctBy(candidate => candidate.Version)
-            .Select(candidate => new FieldConcern(field.Name, candidate.ListsAllFields ? Concern.ProbablyWrong : Concern.WorthALook, $"{candidate.Index} has no {index.Schemas.ToStoredName(candidate.Index, field.Name)}, but {holders[^1].Index} has it. If it was renamed, add it to 'schemas' in the settings"));
+            .Select(candidate => new FieldConcern(field.Name, candidate.ListsAllFields ? Concern.ProbablyWrong : Concern.WorthALook, $"{candidate.Index} has no {index.Schemas.ToStoredName(candidate.Index, field.Name)}, but {holders[^1].Index} has it. If it was renamed, add it to 'schemas' in the settings"))
+            .Concat(others.Count == 0 ? [] : [DescribeFieldOfSomeIndices(field, holders[^1], others, indices.Count)]);
+    }
+
+    private FieldConcern DescribeFieldOfSomeIndices(UsedField field, IndexFields holder, IReadOnlyList<IndexFields> others, int all)
+    {
+        var type = holder.TypeByPath[index.Schemas.ToStoredName(holder.Index, field.Name)];
+        var consequence = others.Any(candidate => candidate.RefusesNewFields) ? "They refuse new fields" : "Otherwise Elasticsearch guesses the type from the first value";
+        return new FieldConcern(field.Name, Concern.WorthALook, $"{others.Count} of {all} indices do not have it yet, such as {others[0].Index}. Add it to their mapping first, as {type} like in {holder.Index}. {consequence}");
     }
 
     private static FieldConcern DescribeFieldOfNoIndex(FieldUsage usage, UsedField field, IReadOnlyList<IndexFields> indices)

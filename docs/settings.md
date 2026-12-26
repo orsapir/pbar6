@@ -72,11 +72,11 @@ Then create them with `.\pbar init --on load --create`, or write the statements 
 | --- | --- |
 | `PBAR6_RUNS` | One row for each run: script, state, dates |
 | `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
-| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: old values when a run keeps them, records that need a decision, workers, schedules, answers of APIs, verdicts about differences, positions in Kafka |
+| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: records that need a decision, workers, schedules, answers of APIs, verdicts about differences, positions in Kafka |
 
 A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is needed there too. `pbar init` shows both.
 
-`PBAR6_MEMORY` stays small, unless a run keeps its old values for `undo`. `forget` deletes those of a run.
+`PBAR6_MEMORY` stays small.
 
 ## The settings that matter most
 
@@ -84,6 +84,7 @@ A message store also has one table for the messages of its topic. You choose its
 | --- | --- |
 | `execution.maxRecordsPerSecond` | The database must not get more load than this. All runs of one script share it |
 | `execution.askAboveRecords` | A run or a comparison should ask earlier or later than at a million records. See [commands.md](commands.md#a-large-run-asks-first) |
+| `execution.allowUndo` | Almost never. It lets a run keep its old values, which is expensive. See [commands.md](commands.md#there-is-no-undo) |
 | `dataSources.NAME.load` | Runs should slow down when the Grafana panels of this database are high |
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |
 | `taskStorage` | The task tables should have a database of their own |

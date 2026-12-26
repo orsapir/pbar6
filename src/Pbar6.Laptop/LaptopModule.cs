@@ -20,7 +20,6 @@ public sealed class LaptopModule : IDataSourceModule, IScriptCommandModule
         services.AddSingleton<ValueProber>();
         services.AddSingleton<IScenario, NormalRun>();
         services.AddSingleton<IScenario, RunTwice>();
-        services.AddSingleton<IScenario, UndoneRun>();
         services.AddSingleton<IScenario, DyingWorker>();
         services.AddSingleton<IScenario, LiveChanges>();
         services.AddSingleton<IScenario, MissingRecords>();

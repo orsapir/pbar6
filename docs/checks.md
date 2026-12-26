@@ -36,7 +36,7 @@ return await Hermeticity.Chain<OrderFacts>("orders")
 
 - **"Schedules" on [the pages](ui.md#schedules)**, when your team uses them. There it can also start at a fixed time, such as 02:00.
 
-What it found is in the log of the job: `oc logs job/NAME | Select-String DIFFERENCE`. See [Alerts](#alerts).
+The end of its log shows the last comparison: `oc logs job/NAME --tail 40`. `HERMETIC` means that nothing differs. When something does, the first answer takes about 15 minutes longer, because the check [looks twice](#nothing-is-saved-so-it-looks-twice). Your log system can warn you, see [Alerts](#alerts).
 
 **A comparison always needs a time range.** Without `--from` and `--until`, `--last-hours` or `--everything`, it compares nothing. With more than a million records it says how many there are, and waits for `--accept-size`. See [commands.md](commands.md#a-check).
 

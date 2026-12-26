@@ -55,6 +55,8 @@ public sealed class StandInOrderIndex(DocumentStore documents, string prefix = "
 
     public Task DeleteIndex(string index) => Do(() => documents.DeleteIndex(index));
 
+    public Task AllowWriting(string index, bool isAllowed) => Do(() => documents.AllowWriting(index, isAllowed));
+
     private static Task Do(Action action)
     {
         action();

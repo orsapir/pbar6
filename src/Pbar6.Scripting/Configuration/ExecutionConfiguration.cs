@@ -37,6 +37,9 @@ public sealed record ExecutionConfiguration
     [Description("Percent of failed records above which a run stops")]
     public int OpenPercentBeforeStop { get; init; } = Defaults.OpenPercentBeforeStop;
 
+    [Description("True lets a run keep its old values, so that it can be undone. Leave it out: a wrong run is corrected with the right script, and keeping old values is expensive")]
+    public bool AllowUndo { get; init; } = Defaults.AllowUndo;
+
     [Description("Seconds between two looks at the Grafana panels")]
     public double SecondsBetweenLoadChecks { get; init; } = Defaults.LoadInterval.TotalSeconds;
 
@@ -54,6 +57,7 @@ public sealed record ExecutionConfiguration
         Lease = TimeSpan.FromSeconds(LeaseSeconds),
         OpenRecordsBeforeStop = OpenRecordsBeforeStop,
         OpenPercentBeforeStop = OpenPercentBeforeStop,
+        AllowUndo = AllowUndo,
         LoadInterval = TimeSpan.FromSeconds(SecondsBetweenLoadChecks),
     };
 }

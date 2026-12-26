@@ -11,6 +11,11 @@ public static class OldValueCost
     private const double BytesPerRecord = 365;
     private const double BytesPerGigabyte = 1_000_000_000;
 
+    public static void EnsureAllowed(bool allowsUndo)
+    {
+        if (!allowsUndo) throw new UserDecisionNeededException("Undo is turned off here, so no run keeps its old values. Correct the script and run it again. Nothing was started. Only a person can turn undo on, with 'allowUndo' under 'execution' in the settings of this place.");
+    }
+
     public static void EnsureAccepted(RunRequest request, long records, int targets)
     {
         if (!request.KeepOldValues || request.CostIsAccepted) return;

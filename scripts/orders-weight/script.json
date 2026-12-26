@@ -1,0 +1,4 @@
+{
+  "description": "Fills the new field weightInKilos in all old orders",
+  "owner": "platform team"
+}

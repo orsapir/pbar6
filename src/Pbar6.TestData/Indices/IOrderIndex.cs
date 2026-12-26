@@ -41,4 +41,6 @@ public interface IOrderIndex
     Task SwitchAlias(string oldIndex, string newIndex);
 
     Task DeleteIndex(string index);
+
+    Task AllowWriting(string index, bool isAllowed);
 }

@@ -4,6 +4,7 @@ using Pbar6.Hermetic.Commands.Looking;
 using Pbar6.Kafka.Storing;
 using Pbar6.Laptop.Simulation;
 using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Commands.Finishing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Tests.Running;
 using Pbar6.Tool.Commands.Deploying;
@@ -24,24 +25,14 @@ public static class CommandFormTests
         new("the forms ask for the time range of a comparison", ComparisonsNeedTimeRange),
         new("a value can't become another option", ValuesStayValues),
         new("the pages know what changes data", EffectsAreKnown),
-        new("an expensive option explains its cost and needs a second yes", ExpensiveOptionsAreConfirmed),
     ];
 
     private static Task EveryCommandHasForm()
     {
         ExpectForms("the tool", Catalog.Tool, [typeof(ListCommand).Assembly], [UiCommand.Name, DeployCommand.Name, RunScriptCommand.Name]);
-        ExpectForms("a reflow", Catalog.OfScripts[ScriptKind.Reflow], [typeof(RunCommand).Assembly, typeof(SimulateCommand).Assembly], []);
+        ExpectForms("a reflow", Catalog.OfScripts[ScriptKind.Reflow], [typeof(RunCommand).Assembly, typeof(SimulateCommand).Assembly], [UndoCommand.Name, ForgetCommand.Name]);
         ExpectForms("a check", Catalog.OfScripts[ScriptKind.Check], [typeof(TraceCommand).Assembly], []);
         ExpectForms("a message store", Catalog.OfScripts[ScriptKind.Store], [typeof(CaptureCommand).Assembly], []);
-        return Task.CompletedTask;
-    }
-
-    private static Task ExpensiveOptionsAreConfirmed()
-    {
-        var inputs = Catalog.OfScripts[ScriptKind.Reflow].Single(form => form.Name == RunCommand.Name).Inputs;
-        var expensive = inputs.Where(input => input.Warning is not null).ToList();
-        Expect.Equal("keep-old-values", string.Join(", ", expensive.Select(input => input.Name)), "expensive options");
-        Expect.Equal("accept-cost", inputs.Single(input => input.Confirms == expensive[0].Name).Name, "the second yes");
         return Task.CompletedTask;
     }
 
@@ -71,12 +62,12 @@ public static class CommandFormTests
         await ExpectRefusal("run", new() { ["from"] = ["1"] }, "'Until' is empty");
         await ExpectRefusal("run", new() { ["on"] = ["prod"] }, "has no input 'on'");
         await ExpectRefusal("run", new() { ["name"] = ["one", "two"] }, "takes one value");
-        await ExpectRefusal("forget", [], "is empty");
+        await ExpectRefusal("accept", [], "is empty");
     }
 
     private static Task EffectsAreKnown()
     {
-        string[] changing = ["run", "continue", "retry", "update", "undo"];
+        string[] changing = ["run", "continue", "retry", "update"];
         var found = Catalog.OfScripts[ScriptKind.Reflow].Where(form => form.Effect == CommandEffect.YourData).Select(form => form.Name);
         Expect.That(found.ToHashSet().SetEquals(changing), $"{string.Join(", ", changing)} to change data, but it is {string.Join(", ", found)}");
         var compare = Catalog.Find(null, "compare");

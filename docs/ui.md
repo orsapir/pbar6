@@ -4,7 +4,7 @@ One address for the whole team: see every run, start every command, and create s
 
 | Page | What it is for |
 | --- | --- |
-| Runs | Every run of a place, live: progress, speed, time left, workers, and records that need a decision. Stop, continue, retry, accept and undo |
+| Runs | Every run of a place, live: progress, speed, time left, workers, and records that need a decision. Stop, continue, retry and accept |
 | Scripts | Every script with its code, its runs, and the way from the first look to the whole run |
 | Schedules | Scripts that start by themselves, every few minutes or at a time of the day |
 | New script | Choose the tables and the index. pbar6 reads the real columns and writes the first version |
@@ -42,7 +42,6 @@ A schedule belongs to one place. It says which script, how often, and which reco
 - When a start fails, for example because the database is away, it is tried again after 10 minutes with the same dates. The page shows the reason.
 - No records in the dates is not a failure.
 - In production, a new version of a script needs one passed small run before its schedule works again.
-- Scheduled runs keep no old values, so they can't be undone and don't fill the task tables.
 
 Besides scripts that change data, checks can compare again and again, and message stores can copy new messages. For a check, choose the last hours too, or every record there is.
 

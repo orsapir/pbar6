@@ -22,6 +22,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     public async Task<RunInfo> OpenOrJoin(RunRequest request, CancellationToken cancellation)
     {
+        if (request.KeepOldValues) OldValueCost.EnsureAllowed(settings.AllowUndo);
         await storage.Schema.EnsureReady(cancellation);
         var run = request.Name is null ? await FindToHelpOrFinish(request, cancellation) : await storage.Runs.FindByName(request.Name, cancellation);
         if (run is not null)
@@ -34,7 +35,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
     }
 
     private async Task<RunInfo?> FindToHelpOrFinish(RunRequest request, CancellationToken cancellation) =>
-        new ActiveRuns(await storage.Runs.FindActive(script.Name, cancellation)).FindToHelp(request.Window) ?? await storage.Runs.FindNewest(script.Name, request.Window, cancellation);
+        new ActiveRuns(await storage.Runs.FindActive(script.Name, cancellation)).FindToHelp(request) ?? await storage.Runs.FindNewest(script.Name, request.Window, cancellation);
 
     private async Task<RunInfo> StartNewRun(RunRequest request, CancellationToken cancellation)
     {
@@ -98,7 +99,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
 
     private static RunInfo EnsureSameWishes(RunInfo run, RunRequest request)
     {
-        if (!request.Window.IsEverything && request.Window != run.Window) throw new UserDecisionNeededException($"Run {run.Name} works on other dates: {run.Window}. Wait until it has ended, or leave the dates out to help it.");
+        if (request.NamesRange && request.Window != run.Window) throw new UserDecisionNeededException($"Run {run.Name} works on other dates: {run.Window}. Wait until it has ended, or leave the dates out to help it.");
         if (request.KeepOldValues && !run.KeepsOldValues) throw new UserDecisionNeededException($"Run {run.Name} started without keeping old values, and that can't change any more. Leave '--{OldValueCost.KeepOption}' out to work on it.");
         return run;
     }

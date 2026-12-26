@@ -7,6 +7,7 @@ public sealed class BulkEndpoint(DocumentStore documents, IStandInFaults faults)
 {
     private const int Ok = 200;
     private const int Created = 201;
+    private const int Forbidden = 403;
     private const int NotFound = 404;
     private const int Conflict = 409;
     private const int Busy = 429;
@@ -32,6 +33,7 @@ public sealed class BulkEndpoint(DocumentStore documents, IStandInFaults faults)
         var mustBeAlias = description["require_alias"]?.GetValue<bool>() == true;
         var index = documents.FindIndices(address) is [var only] ? only : address;
         if (mustBeAlias && index == address) return new JsonObject { ["_index"] = address, ["_id"] = id, ["status"] = NotFound };
+        if (documents.IsReadOnly(index)) return new JsonObject { ["_index"] = index, ["_id"] = id, ["status"] = Forbidden, ["error"] = new JsonObject { ["type"] = "cluster_block_exception", ["reason"] = $"index [{index}] blocked by: [FORBIDDEN/8/index write (api)];" } };
         if (action != "delete") documents.CreateIndexIfMissing(index);
         return new JsonObject { ["_index"] = index, ["_id"] = id, ["status"] = faults.IsBusy(id) ? Busy : Apply(action, index, id, expected, content) };
     }

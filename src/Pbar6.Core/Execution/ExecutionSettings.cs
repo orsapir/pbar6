@@ -26,6 +26,7 @@ public sealed record ExecutionSettings
     public int LooksInSecondPass { get; init; } = 6;
     public int OpenRecordsBeforeStop { get; init; } = 100;
     public int OpenPercentBeforeStop { get; init; } = 1;
+    public bool AllowUndo { get; init; }
 
     public int RecordsPerSecondPassChunk => Math.Max(1, RecordsPerChunk * SecondPassPercentOfChunk / 100);
 
