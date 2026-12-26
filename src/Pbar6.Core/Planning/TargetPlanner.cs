@@ -68,7 +68,7 @@ public sealed class TargetPlanner(ReflowScript script)
         {
             if (wantedFields.ContainsKey(name) || !past.WasPlanned(storedFields[name]) || past.IsBackToBefore(storedFields, name)) continue;
             if (past.ExistedBeforeRun) newValues[name] = past.ValueBeforeRun?.DeepClone();
-            else fieldsToDrop.Add(name);
+            else if (!history.AddedByRun) fieldsToDrop.Add(name);
         }
     }
 

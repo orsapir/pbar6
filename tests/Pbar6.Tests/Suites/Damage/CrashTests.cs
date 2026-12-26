@@ -1,5 +1,7 @@
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
+using Pbar6.Core.Values;
+using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 using Pbar6.Tests.World.Disturbances;
@@ -88,8 +90,8 @@ public static class CrashTests
         {
             var expected = Verify.WithCountry(order);
             Expect.Equal(expected, rows[id], $"row {id}");
-            Expect.Equal(expected.Country, documents[id]["country"]?.GetValue<string>(), $"country of document {id}");
-            Expect.Equal(expected.CustomerId, documents[id]["customerId"]!.GetValue<long>(), $"customer of document {id}");
+            foreach (var (name, value) in OrderDocuments.ToDocument(expected))
+                Expect.That(JsonValues.AreSame(value, documents[id][name]), $"{name} of document {id} to be {value?.ToJsonString()}, but the document is {documents[id].ToJsonString()}");
         }
     }
 

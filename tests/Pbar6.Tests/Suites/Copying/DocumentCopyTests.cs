@@ -1,4 +1,5 @@
 using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Scripts;
@@ -11,6 +12,7 @@ using Pbar6.Scripting.Flows;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
+using Pbar6.Tests.World.Disturbances;
 
 namespace Pbar6.Tests.Suites.Copying;
 
@@ -26,6 +28,7 @@ public static class DocumentCopyTests
         new("an upsert of whole documents corrects those that differ and leaves the others alone", DifferentDocumentsAreCorrected),
         new("an update with whole documents adds none, and finds them right the second time", UpdateAddsNone),
         new("a copy through a record that does not name every field is refused, also deep inside", ForgottenFieldIsRefused),
+        new("a document that a service adds in the same moment keeps every field", OthersAreNotDamaged),
     ];
 
     private static async Task WholeDocumentsAreCopied()
@@ -61,6 +64,25 @@ public static class DocumentCopyTests
         Expect.That(LostIds.All(id => !world.ReadDocuments().Result.ContainsKey(id)), "the lost documents to stay lost");
         var again = await world.ReportOn(await world.RunToEnd(CreateCopy(world, other, WholeDocuments().Definition), startNew: true));
         Expect.Equal((0L, (long)OrderCount - LostIds.Length), (again.CountsOf(RunPhase.Work).Written, again.CountsOf(RunPhase.Work).AlreadyRight), "written and already right in a second run");
+    }
+
+    private static async Task OthersAreNotDamaged()
+    {
+        foreach (var isUpsert in new[] { false, true })
+        {
+            await using var other = await CreateOtherPlace();
+            await using var world = await CreateWorldWithLostDocuments();
+            var source = (await other.ReadDocuments())["30"];
+            var added = (JsonObject)source.DeepClone();
+            added["note"] = "added by the service";
+            added["seller"] = "only here";
+            var addsOne = new ActionAtFirst(ExecutionPoint.BeforeWrite, () => world.Index.Put(world.Index.MainIndex, "30", (JsonObject)added.DeepClone()));
+            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? WholeDocuments().Upsert() : WholeDocuments().InsertMissing()).Definition), observer: addsOne);
+            await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
+            if (isUpsert) added["note"] = source["note"]?.DeepClone();
+            var document = (await world.ReadDocuments())["30"];
+            Expect.That(JsonValues.AreSame(added, document), $"document 30 to be {added.ToJsonString()}, but it is {document.ToJsonString()}");
+        }
     }
 
     private static async Task ForgottenFieldIsRefused()

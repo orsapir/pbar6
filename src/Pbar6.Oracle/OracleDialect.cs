@@ -88,6 +88,8 @@ public sealed class OracleDialect : SqlDialect
 
     public override bool IsTransient(DbException problem) => problem.IsTransient || ListNumbers(problem).Any(OracleProblems.Transient.Contains);
 
+    public override bool IsCancel(DbException problem) => ListNumbers(problem).Contains(OracleProblems.StatementCancelled);
+
     public override object ToParameter(JsonNode? value, Type type)
     {
         if (AsStored(value) is not { } stored) return DBNull.Value;

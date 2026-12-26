@@ -1,3 +1,4 @@
+using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.TestData.Indices;
@@ -33,7 +34,7 @@ public static class PlaceTests
         await using var world = await AgingWorld.Create(OrderCount);
         await world.Lose(order => order.OrderId % 30 == 0);
         var script = world.CreateScript(WriteMode.InsertMissing);
-        var job = new ActionAfterFirstWrite(() => new ReindexJob(world.Inner.Index).Run(world.LastIndex(NewSchema.OldVersion), world.LastIndex(NewSchema.Version), () => Task.CompletedTask));
+        var job = new ActionAtFirst(ExecutionPoint.AfterWrite, () => new ReindexJob(world.Inner.Index).Run(world.LastIndex(NewSchema.OldVersion), world.LastIndex(NewSchema.Version), () => Task.CompletedTask));
         var engine = world.Inner.CreateEngine(script, observer: job);
         var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
         Expect.Equal(RunState.Passed, run.State, "state");

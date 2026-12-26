@@ -1,3 +1,4 @@
+using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
@@ -16,6 +17,7 @@ public static class AddingTests
     [
         new("an update does not add missing records", UpdateDoesNotAdd),
         new("an upsert changes existing records and adds missing ones", UpsertAddsMissing),
+        new("a record that the run added and a service then changed keeps every field", ChangedAdditionStaysWhole),
         new("insert missing leaves existing records alone", InsertMissingLeavesExisting),
         new("an added record is removed when its source is deleted during the run", AdditionWithoutSourceIsRemoved),
     ];
@@ -27,6 +29,28 @@ public static class AddingTests
         Expect.Equal(MissingIds.Length, report.CountsOf(RunPhase.Work).Missing, "missing records");
         var documents = await world.ReadDocuments();
         Expect.That(MissingIds.All(id => !documents.ContainsKey(id)), "the missing documents to stay missing");
+    }
+
+    private static async Task ChangedAdditionStaysWhole()
+    {
+        foreach (var mode in new[] { WriteMode.Upsert, WriteMode.InsertMissing })
+        {
+            await using var world = await CreateWorldWithMissingDocuments();
+            var changed = Verify.WithCountry(world.OriginalOrders["30"] with { Amount = 1.25 });
+            var settings = TestWorld.QuickSettings with { ParallelBatches = 1, Lease = TimeSpan.FromMilliseconds(400) };
+            var script = world.CreateScript(Adding(mode));
+            var dies = new ActionAtFirst(ExecutionPoint.AfterWrite, async () =>
+            {
+                await world.Tables.Save(changed, CancellationToken.None);
+                await world.Index.Put(world.Index.MainIndex, "30", OrderDocuments.ToDocument(changed));
+                throw new ProcessDiedException();
+            });
+            var first = world.CreateEngine(script, settings, dies);
+            var run = await first.OpenOrJoin(new RunRequest(), CancellationToken.None);
+            await Expect.Throws<ProcessDiedException>(() => first.WorkOn(run, CancellationToken.None));
+            Expect.Equal(RunState.Passed, (await world.CreateEngine(script, settings).WorkOn(run, CancellationToken.None)).State, $"state with {mode}");
+            ExpectWholeDocument((await world.ReadDocuments())["30"], changed);
+        }
     }
 
     private static async Task UpsertAddsMissing()
@@ -51,7 +75,7 @@ public static class AddingTests
     private static async Task AdditionWithoutSourceIsRemoved()
     {
         await using var world = await CreateWorldWithMissingDocuments();
-        var deletesSource = new ActionAfterFirstWrite(() => world.Tables.Delete(30, CancellationToken.None));
+        var deletesSource = new ActionAtFirst(ExecutionPoint.AfterWrite, () => world.Tables.Delete(30, CancellationToken.None));
         var engine = world.CreateEngine(world.CreateScript(Adding(WriteMode.Upsert)), TestWorld.QuickSettings with { ParallelBatches = 1 }, deletesSource);
         var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
         Expect.Equal(RunState.Passed, run.State, "state");

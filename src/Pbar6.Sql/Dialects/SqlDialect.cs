@@ -57,6 +57,8 @@ public abstract class SqlDialect
 
     public abstract bool IsTransient(DbException problem);
 
+    public virtual bool IsCancel(DbException problem) => false;
+
     public abstract object ToParameter(JsonNode? value, Type type);
 
     public abstract JsonNode? FromColumn(object value, Type type);

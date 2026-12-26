@@ -12,6 +12,7 @@ using Pbar6.Sql.Tables;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
+using Pbar6.Tests.World.Disturbances;
 
 namespace Pbar6.Tests.Suites.Copying;
 
@@ -69,13 +70,19 @@ public static class TableCopyTests
 
     private static async Task OthersAreNotOverwritten()
     {
-        await using var other = await TestWorld.Create(OrderCount);
-        await using var world = await CreateWorldWithLostRows();
-        var addsOne = new ActionBeforeFirstWrite(() => world.Tables.Save(world.OriginalOrders["200"] with { Note = "added by the service" }, CancellationToken.None));
-        var engine = world.CreateEngine(CreateCopy(world, other, Copy().InsertMissing().Definition), observer: addsOne);
-        var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
-        Expect.Equal(RunState.Passed, run.State, "state");
-        Expect.Equal("added by the service", (await world.ReadOrders())["200"].Note, "note of the row that the service added");
+        foreach (var isUpsert in new[] { false, true })
+        {
+            await using var other = await TestWorld.Create(OrderCount);
+            await using var world = await CreateWorldWithLostRows();
+            var added = world.OriginalOrders["30"] with { Note = "added by the service" };
+            var addsOne = new ActionAtFirst(ExecutionPoint.BeforeWrite, () => world.Tables.Save(added, CancellationToken.None));
+            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? Copy().Upsert() : Copy().InsertMissing()).Definition), observer: addsOne);
+            var report = await world.ReportOn(await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None));
+            var expected = isUpsert ? other.OriginalOrders["30"] : added;
+            Expect.Equal(expected, (await world.ReadOrders())["30"], $"every column of the row that the service added, {(isUpsert ? "with the values of the source" : "as the service wrote it")}");
+            Expect.Equal(isUpsert ? RunState.Passed : RunState.NeedsDecision, report.Run.State, "state");
+            if (!isUpsert) Expect.That(report.FirstItems.Single() is { RecordId: "30" } item && item.Reason.Contains("NOTE is \"added by the service\""), $"a person to be told about the row, but it says: {string.Join("; ", report.FirstItems)}");
+        }
     }
 
     private static async Task ForgottenColumnIsNamed()
@@ -104,12 +111,5 @@ public static class TableCopyTests
         var source = new SqlRecordSource(other.OrderDatabase, mapping);
         IRecordTarget[] targets = [new OtherTableTarget("orders-db/ORDERS", new SqlRecordTarget("orders-db", world.OrderDatabase, mapping, new SqlRecordSource(world.OrderDatabase, mapping)))];
         return new ReflowScript("copy", "version 1", source, targets, new TypedRecordComputation<Order>(definition, [], targets, new SqlValueFormat(other.OrderDatabase.Dialect).SerializerOptions), definition.Mode, new HashSet<string>());
-    }
-
-    private sealed class ActionBeforeFirstWrite(Func<Task> action) : IExecutionObserver
-    {
-        private int writes;
-
-        public Task Reached(ExecutionPoint point) => point == ExecutionPoint.BeforeWrite && Interlocked.Increment(ref writes) == 1 ? action() : Task.CompletedTask;
     }
 }

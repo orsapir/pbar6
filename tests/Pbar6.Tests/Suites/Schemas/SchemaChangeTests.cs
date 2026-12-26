@@ -1,5 +1,6 @@
 using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Databases.Fields.Inspecting;
+using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Execution;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Runs;
@@ -83,7 +84,7 @@ public static class SchemaChangeTests
     private static async Task RunStopsBeforeUnknownSchema()
     {
         await using var world = await TestWorld.Create(OrderCount);
-        var job = new ActionAfterFirstWrite(() => new ReindexJob(world.Index).Run(world.Index.MainIndex, world.Index.NextIndex, () => Task.CompletedTask));
+        var job = new ActionAtFirst(ExecutionPoint.AfterWrite, () => new ReindexJob(world.Index).Run(world.Index.MainIndex, world.Index.NextIndex, () => Task.CompletedTask));
         var unaware = world.CreateEngine(world.CreateScript(TestWorld.FillCountry(), index: Connect(world, OnlyOldSchema)), ShortLease, job);
         var run = await unaware.OpenOrJoin(new RunRequest(), CancellationToken.None);
         var problem = await Expect.Throws<UserDecisionNeededException>(() => unaware.WorkOn(run, CancellationToken.None));

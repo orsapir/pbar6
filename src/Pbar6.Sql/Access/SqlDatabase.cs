@@ -8,6 +8,8 @@ namespace Pbar6.Sql.Access;
 
 public sealed class SqlDatabase(DbProviderFactory provider, string connectionString, SqlDialect dialect, IStatementBatcher batcher)
 {
+    private const string SuddenCancel = "The database driver cancelled a statement that nobody wanted to cancel.";
+
     public SqlDialect Dialect => dialect;
 
     public Task<T> Query<T>(Func<SqlSession, Task<T>> work, CancellationToken cancellation) =>
@@ -51,13 +53,17 @@ public sealed class SqlDatabase(DbProviderFactory provider, string connectionStr
                 if (cancellation.IsCancellationRequested && connection.State == ConnectionState.Open) dialect.KeepOutOfPool(connection);
             }
         }
+        catch (DbException problem) when (dialect.IsCancel(problem))
+        {
+            throw cancellation.IsCancellationRequested ? new OperationCanceledException(problem.Message, problem, cancellation) : new TransientProblemException(SuddenCancel, problem);
+        }
         catch (DbException problem) when (dialect.IsTransient(problem))
         {
             throw new TransientProblemException(problem.Message, problem);
         }
         catch (OperationCanceledException problem) when (!cancellation.IsCancellationRequested)
         {
-            throw new TransientProblemException("The database driver cancelled a statement that nobody wanted to cancel.", problem);
+            throw new TransientProblemException(SuddenCancel, problem);
         }
     }
 }
