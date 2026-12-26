@@ -29,7 +29,7 @@ public sealed class SecondPassChecker(ReflowScript script)
         if (stored is null)
             return wanted is not null && (target is ISendOnlyTarget || (script.MayAddRecords && target is not ISourceBoundTarget)) ? [new Difference(target.Name, wish.Id, Difference.WholeRecord, "not there", "there")] : [];
         if (stored.Problem is not null)
-            return [new Difference(target.Name, wish.Id, Difference.WholeRecord, stored.Problem, "there once")];
+            return wanted is null && history is null ? [] : [new Difference(target.Name, wish.Id, Difference.WholeRecord, stored.Problem, "there once")];
 
         var expected = target is ISendOnlyTarget ? wanted?.FieldsByTarget[target.Name] ?? [] : SelectExpectedFields(target.Name, wanted, history);
         return FindWrongValues(target, wish.Id, expected, stored.Fields).Concat(history is null ? [] : FindLeftovers(target.Name, wanted, expected, stored.Fields, history));

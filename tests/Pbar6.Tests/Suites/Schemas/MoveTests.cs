@@ -34,6 +34,7 @@ public static class MoveTests
         .. from isReadable in new[] { false, true }
            from isSource in new[] { false, true }
            select new TestCase($"a run waits for the job that moves old documents to {(isReadable ? "an index that is readable already" : "a new index")}, and brings back its values{(isSource ? ", when it reads the index too" : "")}", () => RunOutlivesMove(isReadable, isSource)),
+        new("a run that wants few documents puts no other one aside while a job moves them", OthersAreLeftAlone),
         new("an index with other documents does not hold a run up", StrangerDoesNotHoldUp),
         new("fields says when an index fits to no name in the settings", StrangeNamesAreSaid),
         new("a comparison names a document that is in two indices", () => ComparisonFindsTwins(otherIndices: 0)),
@@ -73,6 +74,27 @@ public static class MoveTests
         Expect.Equal(RunState.Passed, run.State, $"state after the job. {run.Reason} {(await world.ReportOn(run)).FirstItems.FirstOrDefault()?.Reason}");
         var lost = (await world.Index.ReadAll(moved)).Values.Count(document => document["note"]?.ToString() != NewNote);
         Expect.Equal(0, lost, "documents that lost their new value");
+    }
+
+    private static async Task OthersAreLeftAlone()
+    {
+        foreach (var isSource in new[] { false, true })
+        {
+            await using var world = await TestWorld.Create(OrderCount);
+            var (_, moved, copies) = await PrepareMove(world, isReadable: true);
+            foreach (var (id, document) in copies) await world.Index.Put(moved, id, document);
+            await world.Index.Count(moved);
+            var wanted = TestWorld.Define(flow => flow.Where(order => order.OrderId == 70).Set(order => order.Note, order => NewNote));
+            var engine = world.CreateEngine(CreateScript(world, isSource, wanted));
+            var run = await engine.OpenOrJoin(new RunRequest(), CancellationToken.None);
+            using var stop = new CancellationTokenSource();
+            var working = engine.WorkOn(run, stop.Token);
+            await WaitUntilOnlyTheJobIsMissing(world, run.ScriptName);
+            Expect.Equal("70", string.Join(", ", (await world.ReportOn(run)).FirstItems.Select(item => item.RecordId)), "records that wait for the job");
+            await stop.CancelAsync();
+            try { await working; }
+            catch (OperationCanceledException) { }
+        }
     }
 
     private static async Task StrangerDoesNotHoldUp()
@@ -123,9 +145,9 @@ public static class MoveTests
             quiet = await world.Storage.Runs.FindNewest(script, CancellationToken.None) is { Phase: RunPhase.SecondPass } run && (await world.ReportOn(run)).WaitingChunks == 0 ? quiet + 1 : 0;
     }
 
-    private static ReflowScript CreateScript(TestWorld world, bool isSource)
+    private static ReflowScript CreateScript(TestWorld world, bool isSource, FlowDefinition<Order>? wanted = null)
     {
-        var definition = TestWorld.Define(flow => flow.Set(order => order.Note, order => NewNote));
+        var definition = wanted ?? TestWorld.Define(flow => flow.Set(order => order.Note, order => NewNote));
         var script = world.CreateScript(definition, onlyIndex: true, index: Connect(world));
         if (!isSource) return script;
         IRecordTarget itself = new SourceIndexTarget("search", Connect(world), ElasticsearchValueFormat.Default);

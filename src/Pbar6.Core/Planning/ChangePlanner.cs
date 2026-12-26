@@ -18,7 +18,8 @@ public sealed class ChangePlanner(ReflowScript script, TargetPlanner targetPlann
     private RecordDecision PlanRecord(ChangePlan plan, Wish wish, TargetSnapshot snapshot)
     {
         if (wish is FailedRecord failed) return new RecordDecision(Verdict.Failed, failed.Reason);
-        if (FindStoredProblem(wish.Id, snapshot) is { } problem) return new RecordDecision(Verdict.Failed, problem);
+        var isTouched = wish is WantedRecord || script.Targets.Any(target => snapshot.FindHistory(target.Name, wish.Id) is not null);
+        if (isTouched && FindStoredProblem(wish.Id, snapshot) is { } problem) return new RecordDecision(Verdict.Failed, problem);
 
         var wanted = wish as WantedRecord;
         var targetPlans = script.Targets.Select(target => (target.Name, Plan: PlanTarget(target, wanted, wish.Id, snapshot))).ToList();
