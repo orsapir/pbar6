@@ -78,7 +78,7 @@ It does four steps, and stops at the first one that finds a problem:
 - pbar6 can't know if a new value is what you *want*. When you don't know a script yet, do the steps one by one and look at the values.
 - `--first 5000` makes the small run larger. Dates count for all steps.
 - It refuses to begin while a run of this script is working.
-- Use it once, not in several pods. In OpenShift the worker pods help with steps 3 and 4 by themselves.
+- Start it once. With [`pbar deploy`](openshift.md), several pods go the whole way together, and a new pod goes on where a dead one was. With `--remote`, the worker pods help with steps 3 and 4.
 
 ### Several runs of one script at the same time
 

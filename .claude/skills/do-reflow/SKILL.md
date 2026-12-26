@@ -15,14 +15,13 @@ When wrong or missing data in production must be repaired, read `docs/repair.md`
 4. **Look.** Run `pbar NAME try --on LOAD DATES` and `pbar NAME rehearse --on LOAD DATES`. For each field, compare the values with the rule. Explain every field that would become empty and every failure. Fix the script and repeat until nothing is unexplained.
 5. **Simulate.** Run `pbar NAME simulate --on LOAD DATES`. Every situation must be right. Read the odd values: handle each one that can really happen, and say which ones cannot.
 6. **Show the rule.** Show the person a table with each field, its rule in plain words, and one real record before and after. Below it, write the time range and the number of records in it, which `rehearse` printed. Wait until they agree to both.
-7. **Run on load.** Run `pbar NAME run --on LOAD DATES`. It must say PASSED. When it would take longer than about ten minutes, offer to let OpenShift do it: commit, then `pbar deploy NAME run --on LOAD DATES`. Read `docs/openshift.md` first. Run it once more with `--new`: now everything must be "already right".
+7. **Run on load.** Run `pbar NAME run --on LOAD DATES --full`, with 10 minutes of time for the command. It goes the whole way: `try`, `rehearse`, a small run and then everything, and stops at the first problem. The last run must say PASSED. When it would take longer than 10 minutes, offer to let OpenShift do it: commit, then `pbar deploy NAME run --on LOAD DATES --full`. Read `docs/openshift.md` first. Run it once more with `--new`: now everything must be "already right".
 8. **Prove it another way.** Read 20 records from the target without pbar6 and compare them with the source by hand.
 9. **Pull request.** Run `pbar check --on LOAD`, then open a pull request with the table of step 6 and the results of steps 4, 5, 7 and 8.
-10. **Production.** After the merge, give the person these commands and stop:
-    - `pbar NAME fields --on PRODUCTION`, so that a schema that changed since the test on load is found first
-    - `pbar NAME run --first 1000 --on PRODUCTION DATES`. They type it in a terminal of their own, look at the result, and only then start the next one
+10. **Production.** After the merge, run `pbar NAME fields --on PRODUCTION`. It changes nothing, and finds a schema that changed since the test on load. Then give the person these commands and stop:
+    - `pbar NAME run --on PRODUCTION DATES --full`. They type it in a terminal of their own. In production it stops after the small run, so that they look at the result, and only then start the next one
     - `pbar NAME run --on PRODUCTION DATES`
-    - For many records, `pbar deploy NAME run --on PRODUCTION DATES` does the same in OpenShift. With `--link`, it prints the page in GitLab where they press a button instead
+    - For many records, `pbar deploy NAME run --on PRODUCTION DATES --full` does the same in OpenShift. With `--link`, it prints the page in GitLab where they press a button instead
     - Write the real dates into the commands. For production, ask for them again: they are often others than on load
     - What to do if something is wrong: correct the script and run it again. Say clearly that there is no undo. When the person wants one, tell them the cost from `docs/commands.md`, and only after their yes add `--keep-old-values --accept-cost` to the run
 

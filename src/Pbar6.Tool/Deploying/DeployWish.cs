@@ -32,6 +32,10 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
 
     public string? RunName => new CommandArguments(Words).Find(NameOption);
 
+    public bool GoesOn => Command == "watch" || (Command == "capture" && !new CommandArguments(Words).Has("once"));
+
+    public bool GoesWholeWay => Command == RunCommand && new CommandArguments(Words).Has("full");
+
     public string Text => string.Join(' ', Words.Prepend(Script).Select(word => word.Contains(' ') ? $"\"{word}\"" : word));
 
     public static DeployWish Read(IReadOnlyList<string> words, string? textOfPipeline)
@@ -52,7 +56,7 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
     public void EnsureHasTimeRange()
     {
         var words = new CommandArguments(Words);
-        if (Command == RunCommand && RunName is null) new RunRequest { MustHaveDates = true, Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
+        if (Command == RunCommand && (RunName is null || GoesWholeWay)) new RunRequest { MustHaveDates = true, Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
         if (Command is "check" or "diffs" or "watch") new CheckDates(words, TimeProvider.System).Choose();
     }
 

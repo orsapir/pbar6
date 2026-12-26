@@ -30,7 +30,7 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
         if (wish.Folder is null) await ShowMissing(secrets, place, cancellation);
         var name = $"{Shorten(wish.Script)}-{wish.Command}-{clock.GetUtcNow().ToString("yyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
         var job = new JobWriter(name, wish, await images.Build(script, mustBeMerged: loaded.Settings.IsProduction, cancellation), place.Project, loaded.Json, company).Write();
-        if (wish.Folder is { } folder) return WriteFiles(folder, name, job, place);
+        if (wish.Folder is { } folder) return WriteFiles(folder, name, job, wish, place);
         await cluster.Create(job, cancellation);
         output.Show($"OpenShift has the job {name} in the project {place.Project}.");
         var (exitCode, isOver) = await firstResult.Wait(name, cancellation);
@@ -56,11 +56,11 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
         foreach (var secret in await cluster.FindMissingSecrets(secrets, cancellation)) output.Show($"The project {place.Project} has no secret '{secret}'. That is only right when this script does not use it. docs/openshift.md says how a person creates it.");
     }
 
-    private int WriteFiles(string folder, string name, IReadOnlyList<JsonObject> resources, OpenShiftSettings place)
+    private int WriteFiles(string folder, string name, IReadOnlyList<JsonObject> resources, DeployWish wish, OpenShiftSettings place)
     {
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "job.json"), new JsonObject { ["apiVersion"] = "v1", ["kind"] = "List", ["items"] = new JsonArray([.. resources]) }.ToJsonString(SettingsFiles.Format) + "\n");
-        File.WriteAllText(Path.Combine(folder, "job.env"), $"PBAR_SERVER={place.Server}\nPBAR_PROJECT={place.Project}\nPBAR_JOB={name}\n");
+        File.WriteAllText(Path.Combine(folder, "job.env"), $"PBAR_SERVER={place.Server}\nPBAR_PROJECT={place.Project}\nPBAR_JOB={name}\nPBAR_ENDS={(wish.GoesOn ? "false" : "true")}\n");
         output.Show($"Wrote {Path.Combine(folder, "job.json")} for the job {name}. Nothing was started.");
         return ExitCode.Success;
     }
@@ -68,12 +68,12 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
     private void ShowNextSteps(string name, DeployWish wish, OpenShiftSettings place)
     {
         output.Show($"""
-            It ends by itself, after {wish.MostHours} hours at the latest.
+            {(wish.GoesOn ? $"It goes on for {wish.MostHours} hours. Then OpenShift ends it." : $"It ends by itself, after {wish.MostHours} hours at the latest.")}
             Its log:    oc logs --follow job/{name} --namespace {place.Project}
             Remove it:  oc delete job {name} --namespace {place.Project}
             """);
         if (wish.Command != DeployWish.RunCommand) return;
-        var run = $"--on {SettingsFiles.CurrentPlace} --name {wish.RunName ?? name}";
+        var run = $"--on {SettingsFiles.CurrentPlace}{(wish.GoesWholeWay ? "" : $" --name {wish.RunName ?? name}")}";
         output.Show($"""
             How far:    pbar {wish.Script} status {run}
             Stop it:    pbar {wish.Script} stop {run}

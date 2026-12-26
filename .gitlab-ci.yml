@@ -74,5 +74,5 @@ deploy:
   environment: $PBAR_PLACE
   script:
     - oc apply --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" -f deployment/job.json
-    - oc logs --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --follow --pod-running-timeout 5m "job/$PBAR_JOB"
-    - oc wait --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --for condition=complete --timeout 1m "job/$PBAR_JOB"
+    - for try in $(seq 60); do oc logs --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --follow="$PBAR_ENDS" "job/$PBAR_JOB" && break; sleep 5; done
+    - test "$PBAR_ENDS" = false || oc wait --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --for condition=complete --timeout 1m "job/$PBAR_JOB"
