@@ -65,6 +65,8 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
     public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) =>
         NextRecord.At((await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault());
 
+    public Task ShowNewestRecords(CancellationToken cancellation) => client.Refresh(alias, cancellation);
+
     protected virtual IDatedSource With(SearchDates otherDates) => new ElasticsearchRecordSource(client, indices, alias, schemas, sortField, refreshFirst, otherDates);
 
     private JsonObject CreateQuery(KeyRange range)

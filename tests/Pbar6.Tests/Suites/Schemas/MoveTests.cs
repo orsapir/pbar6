@@ -100,6 +100,7 @@ public static class MoveTests
         foreach (var month in Enumerable.Range(1, otherIndices)) await world.Index.CreateIndex(world.Index.NameMonth("v4", 2025, month));
         await world.Index.CreateIndex(world.Index.OlderIndex);
         await world.Index.Put(world.Index.OlderIndex, "70", OrderDocuments.ToOldDocument(world.OriginalOrders["70"]));
+        await world.Index.Count(world.Index.OlderIndex);
         var group = (await HermeticTests.Inspect(world, saves: false)).OpenGroups.Single();
         Expect.That(group is { ExampleId: "70", Records: 1 } && group.Pattern.Contains("two indices"), $"the document that is there twice, but it says: {group.Pattern} for {group.ExampleId}");
     }
