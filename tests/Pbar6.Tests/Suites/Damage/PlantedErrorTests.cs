@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Runs;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
@@ -18,6 +20,7 @@ public static class PlantedErrorTests
         new("records that got their old values back are repaired and reported", () => InBothModes(RevertedRecordsAreRepaired)),
         new("records whose source changed after they were written are written again", () => InBothModes(ChangedSourceIsWrittenAgain)),
         new("a busy database only slows the run down", BusyDatabaseOnlySlowsDown),
+        new("a statement that the driver cancels by itself is tried again, and one that somebody cancelled is not", SuddenCancelIsTriedAgain),
     ];
 
     private static async Task DifferentStoredValueIsFound()
@@ -26,6 +29,18 @@ public static class PlantedErrorTests
         var report = await world.ReportOn(await world.RunToEnd(world.CreateScript(TestWorld.FillCountry())));
         Expect.Equal(RunState.NeedsDecision, report.Run.State, "state");
         Expect.Equal("250", report.FirstItems.Single().RecordId, "record");
+    }
+
+    private static async Task SuddenCancelIsTriedAgain()
+    {
+        await using var world = await TestWorld.Create(5);
+        var tries = 0;
+        var retry = new RetryPolicy(new Backoff(TestWorld.QuickSettings), NullLogger<RetryPolicy>.Instance);
+        var orders = await retry.Run(() => world.OrderDatabase.Query(session => ++tries < 3 ? throw new TaskCanceledException() : session.ReadNumber("select count(*) from ORDERS"), CancellationToken.None), CancellationToken.None);
+        Expect.Equal((5L, 3), (orders, tries), "orders and tries");
+        using var stopped = new CancellationTokenSource();
+        await Expect.Throws<OperationCanceledException>(() => retry.Run(() => world.OrderDatabase.Query<long>(_ => { tries++; stopped.Cancel(); throw new TaskCanceledException(); }, stopped.Token), stopped.Token));
+        Expect.Equal(4, tries, "tries after somebody cancelled it");
     }
 
     private static Task FinishedChunkWithoutWorkIsFound(RunRequest request) => SecondPassFindsUnworkedChunk(request, "update PBAR6_TASKS set IS_DONE = 1, FINISHED_AT = 0 where TASK_NO = 2");

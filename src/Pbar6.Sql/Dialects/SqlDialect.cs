@@ -37,6 +37,10 @@ public abstract class SqlDialect
     {
     }
 
+    public virtual void KeepOutOfPool(DbConnection connection)
+    {
+    }
+
     public abstract string EqualsIncludingNull(string column, string parameter);
 
     public abstract string LimitRows(string select, int rows);

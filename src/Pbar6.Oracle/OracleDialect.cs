@@ -61,6 +61,8 @@ public sealed class OracleDialect : SqlDialect
 
     public override void ForgetAfterUse(DbCommand command) => ((OracleCommand)command).AddToStatementCache = false;
 
+    public override void KeepOutOfPool(DbConnection connection) => OracleConnection.ClearPool((OracleConnection)connection);
+
     public override string EqualsIncludingNull(string column, string parameter) => $"decode({column}, {parameter}, 1, 0) = 1";
 
     public override string LimitRows(string select, int rows) => $"select * from ({select}) where rownum <= {rows}";

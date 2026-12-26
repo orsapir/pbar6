@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Pbar6.Core.Problems;
 using Pbar6.Sql.Access.Batching;
@@ -40,12 +41,23 @@ public sealed class SqlDatabase(DbProviderFactory provider, string connectionStr
         {
             await using var connection = provider.CreateConnection()!;
             connection.ConnectionString = connectionString;
-            await connection.OpenAsync(cancellation);
-            return await work(connection);
+            try
+            {
+                await connection.OpenAsync(cancellation);
+                return await work(connection);
+            }
+            finally
+            {
+                if (cancellation.IsCancellationRequested && connection.State == ConnectionState.Open) dialect.KeepOutOfPool(connection);
+            }
         }
         catch (DbException problem) when (dialect.IsTransient(problem))
         {
             throw new TransientProblemException(problem.Message, problem);
+        }
+        catch (OperationCanceledException problem) when (!cancellation.IsCancellationRequested)
+        {
+            throw new TransientProblemException("The database driver cancelled a statement that nobody wanted to cancel.", problem);
         }
     }
 }
