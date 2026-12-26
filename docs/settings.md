@@ -88,6 +88,7 @@ A message store also has one table for the messages of its topic. You choose its
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |
 | `taskStorage` | The task tables should have a database of their own |
 | `indices.NAME.names`, `schemas` | Index names or schemas change. See [reindex.md](reindex.md) and [schema-changes.md](schema-changes.md) |
+| `openShift` | Scripts of this place should run in OpenShift, see [openshift.md](openshift.md) |
 | `isProduction` | This place is production: no simulations, a small run comes first, and only a person changes data |
 | `dataSources.NAME.readOnly` | Scripts may only read there, such as the other production. See [repair.md](repair.md#the-other-production) |
 | `logging.format` | `json` for a log system |

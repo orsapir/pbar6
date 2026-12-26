@@ -57,7 +57,7 @@ Besides scripts that change data, checks can compare again and again, and messag
 - When the pod of the pages restarts, the workers finish the run.
 - A worker only helps a run with exactly the same code of the script. Runs of other code stay alone.
 - A worker helps one run, and a second one when nobody else works on that. So more workers let more runs go on at the same time.
-- Runs that were started with `helm` or on a computer show up too, and the workers help them. With `run --remote`, a computer only starts the run.
+- Runs that were started with `pbar deploy` or on a computer show up too, and the workers help them. With `run --remote`, a computer only starts the run.
 
 ## Deploy it
 
@@ -105,13 +105,10 @@ The button "Open merge request" needs to know your GitLab. Without it, the pages
    oc create secret generic pbar6-gitlab --from-file=token=PATH-TO-THE-FILE
    ```
 
-3. Add this to `company/openshift.yaml`:
+3. Add this to `company/openshift.json`:
 
-   ```yaml
-   gitlab:
-     address: https://gitlab.example.com
-     project: gateway/pbar6
-     secret: pbar6-gitlab
+   ```json
+   "gitlab": { "address": "https://gitlab.example.com", "project": "gateway/pbar6", "secret": "pbar6-gitlab" }
    ```
 
 Protect `main` in GitLab. Then nothing gets in without a person who approves, also not with this token.

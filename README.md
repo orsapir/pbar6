@@ -54,6 +54,7 @@ Terminal 2 uses a script:
 | `pbar compare OLD NEW --index INDEX` | Shows what differs between an old and a new index. `--repair` makes the new one equal |
 | `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar playground` | Starts databases with made-up data |
+| `pbar deploy SCRIPT COMMAND` | Lets OpenShift do the work instead of this computer, see [docs/openshift.md](docs/openshift.md) |
 | `pbar ui` | Shows the web pages on this computer. The team uses the deployed ones |
 
 `--on PLACE` works with every command. A place is one file in `config/places`, such as `laptop`, `load` or `production`.
@@ -63,7 +64,7 @@ Terminal 2 uses a script:
 1. `main` holds all scripts. Nobody keeps a script in a branch of their own.
 2. A new script is a short branch and a merge request. `pbar check` must pass there.
 3. A shared change in `src` is its own merge request, never part of a script.
-4. OpenShift only runs images that were built from `main`.
+4. In production, OpenShift only runs what was merged into `main`.
 
 ## Where things are
 
@@ -72,7 +73,7 @@ Terminal 2 uses a script:
 | `scripts` | One folder for each script and each check |
 | `config` | Data sources and settings |
 | `docs` | Help |
-| `deploy` | Helm charts |
+| `deploy` | The Helm chart of the web pages |
 | `company` | What is different in your company: packages, images, OpenShift |
 | `src` | The platform |
 | `tests` | Tests |
@@ -90,4 +91,4 @@ Words after `--` select tests by name, and `--part 1/4` runs a quarter of them. 
 - Kafka messages in Avro or Protobuf. Only JSON works.
 - Replacing whole records and deleting records.
 - Building a new index from zero and switching the alias.
-- The Helm chart has never been installed, and Grafana was only tested with made-up answers.
+- `pbar deploy` was tried on a small Kubernetes cluster, not on a real OpenShift. The Helm chart of the pages has never been installed. Grafana was only tested with made-up answers.

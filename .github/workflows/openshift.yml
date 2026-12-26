@@ -1,0 +1,145 @@
+name: openshift
+
+on:
+  push:
+    branches: [repeat]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  cluster:
+    name: Scripts run in a small cluster
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Start a cluster with a registry, as strict as OpenShift
+        run: |
+          curl -fsSL https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz | sudo tar xz -C /usr/local/bin oc
+          docker run -d --name kind-registry -p 127.0.0.1:5001:5000 registry:2
+          printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\ncontainerdConfigPatches:\n  - |-\n    [plugins."io.containerd.grpc.v1.cri".registry]\n      config_path = "/etc/containerd/certs.d"\n' | kind create cluster --config -
+          docker exec kind-control-plane mkdir -p /etc/containerd/certs.d/localhost:5001
+          echo '[host."http://kind-registry:5000"]' | docker exec -i kind-control-plane cp /dev/stdin /etc/containerd/certs.d/localhost:5001/hosts.toml
+          docker network connect kind kind-registry
+          for project in pbar full; do
+            oc create namespace $project
+            oc label namespace $project pod-security.kubernetes.io/enforce=restricted
+          done
+          oc create quota nothing --hard=pods=0 --namespace full
+          oc version
+      - name: Start the servers
+        run: |
+          mkdir -p "$HOME/kafka" laptop-secrets
+          openssl rand -hex 12 | sed 's/^/P/' > laptop-secrets/oracle-password
+          docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat laptop-secrets/oracle-password)" gvenzl/oracle-free:23-slim
+          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          cd "$HOME/kafka"
+          curl -fsSL https://archive.apache.org/dist/kafka/3.9.0/kafka_2.13-3.9.0.tgz | tar xz --strip-components 1
+          bin/kafka-storage.sh format --standalone -t "$(bin/kafka-storage.sh random-uuid)" -c config/kraft/reconfig-server.properties
+          bin/kafka-server-start.sh -daemon config/kraft/reconfig-server.properties
+          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
+          for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
+      - name: Fill them with made-up orders
+        run: |
+          nohup bash pbar.sh playground 20000 --real > playground.log 2>&1 &
+          for try in $(seq 1 60); do grep -q READY playground.log && break; sleep 5; done
+          cat playground.log
+        env:
+          PBAR6_ORACLE_ADDRESS: localhost:1521/FREEPDB1
+      - name: Describe the place, as the skill set-up-company does
+        run: |
+          host="$(hostname -I | cut -d ' ' -f 1)"
+          for name in orders archive; do
+            sudo mkdir -p /secrets/$name-db
+            sed "s/localhost/$host/" laptop-secrets/oracle-demo-$name | sudo tee /secrets/$name-db/connection > /dev/null
+            oc create secret generic $name-db --from-file=connection=/secrets/$name-db/connection --namespace pbar
+          done
+          sed -E 's/(password)=[^;]*/\1=wrong/I' /secrets/orders-db/connection > wrong
+          oc create secret generic wrong-db --from-file=connection=wrong --namespace pbar
+          server="$(oc config view --minify -o 'jsonpath={.clusters[0].cluster.server}')"
+          sed -e "s#localhost#$host#; s#laptop-secrets/oracle-demo-orders#/secrets/orders-db/connection#; s#laptop-secrets/oracle-demo-archive#/secrets/archive-db/connection#" config/places/docker.json | jq --arg server "$server" '. + { openShift: { server: $server, project: "pbar" } }' > config/places/cluster.json
+          jq '. + { execution: { askAboveRecords: 1000 } }' config/places/cluster.json > config/places/careful.json
+          jq '. + { execution: { maxRecordsPerSecond: 300 } }' config/places/cluster.json > config/places/slow.json
+          jq '.openShift.project = "full"' config/places/cluster.json > config/places/full.json
+          sed 's#/secrets/orders-db/#/secrets/wrong-db/#' config/places/cluster.json > config/places/wrong.json
+          echo '<Project><PropertyGroup><ContainerRegistry>localhost:5001</ContainerRegistry></PropertyGroup></Project>' > company/company.props
+          rm wrong playground.log
+          git add config company && git -c user.name=test -c user.email=test@example.com commit -q -m "Describe the cluster"
+          bash pbar.sh init --on cluster --create
+          bash pbar.sh sources --on cluster
+      - name: A repair, first a small one
+        run: |
+          bash pbar.sh deploy orders-country run --on cluster --from 2020-01-01 --until 2030-01-01 --first 500 | tee answer
+          grep "It is done" answer
+          oc get jobs,pods --namespace pbar
+      - name: The whole repair, while its node is emptied
+        run: |
+          bash pbar.sh deploy orders-country run --on slow --from 2020-01-01 --until 2030-01-01 --pods 3 | tee answer
+          grep "works in OpenShift now" answer
+          job="$(oc get jobs --namespace pbar --sort-by .metadata.creationTimestamp -o name | tail -1)"
+          for pod in $(oc get pods --namespace pbar --field-selector status.phase=Running -o name | head -2 | cut -d / -f 2); do
+            printf '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"%s","namespace":"pbar"}}' "$pod" | oc create --raw "/api/v1/namespaces/pbar/pods/$pod/eviction" -f - > /dev/null
+          done
+          oc wait --for condition=complete --timeout 10m --namespace pbar "$job"
+          oc get pods --namespace pbar
+          bash pbar.sh orders-country status --on slow --name "$(echo "$job" | cut -d / -f 2)"
+      - name: A comparison
+        run: |
+          bash pbar.sh deploy orders-hermetic diffs --on cluster --everything | tee answer || echo "ended with $?"
+          grep "It is done" answer
+      - name: A comparison that goes on, while its node is emptied
+        run: |
+          bash pbar.sh deploy orders-hermetic watch --on cluster --last-hours 24 --minutes 1 | tee answer
+          job="$(oc get jobs --namespace pbar --sort-by .metadata.creationTimestamp -o name | tail -1)"
+          oc adm drain kind-control-plane --ignore-daemonsets --delete-emptydir-data --force --pod-selector "app.kubernetes.io/component=watch"
+          oc adm uncordon kind-control-plane
+          sleep 30
+          oc get pods --namespace pbar --selector app.kubernetes.io/component=watch
+          oc get "$job" --namespace pbar -o jsonpath='{.status}'
+          test "$(oc get "$job" --namespace pbar -o jsonpath='{.status.active}')" = 1
+          oc delete "$job" --namespace pbar
+      - name: What is refused stays refused
+        run: |
+          refused() {
+            code=0
+            bash pbar.sh deploy "$@" > answer 2>&1 || code=$?
+            cat answer
+            test $code = 4
+          }
+          refused orders-country run --on careful --from 2020-01-01 --until 2030-01-01 --new
+          grep LARGE answer
+          refused orders-country status --on wrong
+          grep "refuses this login" answer
+          refused orders-country status --on full
+          grep "exceeded quota" answer
+          sleep 60
+          oc get jobs,pods --all-namespaces --selector app.kubernetes.io/name=pbar6
+          test "$(oc get pods --namespace pbar --field-selector status.phase=Running -o name | wc -l)" = 0
+          test -z "$(oc get jobs --namespace full -o name)"
+          for job in $(oc get jobs --namespace pbar --sort-by .metadata.creationTimestamp -o name | tail -2); do oc get "$job" --namespace pbar -o jsonpath='{.status.failed} {.status.conditions[*].reason}{"\n"}'; done
+      - name: The same through the pipeline of GitLab
+        run: |
+          oc create serviceaccount gitlab --namespace pbar
+          oc create rolebinding gitlab --clusterrole edit --serviceaccount pbar:gitlab --namespace pbar
+          token="$(oc create token gitlab --namespace pbar)"
+          oc config view --raw --minify -o json | jq '.users = [] | .contexts[0].context.user = ""' > "$RUNNER_TEMP/only-certificate"
+          git remote set-head origin --auto
+          npx --yes gitlab-ci-local@4.79.1 --force-shell-executor --ignore-predefined-vars CI_PIPELINE_SOURCE --variable CI_PIPELINE_SOURCE=web --variable "PBAR_COMMAND=orders-country run --from 2020-01-01 --until 2030-01-01 --new" --variable PBAR_PLACE=cluster --variable "OPENSHIFT_TOKEN=$token" --variable "KUBECONFIG=$RUNNER_TEMP/only-certificate"
+      - name: The pages can be filled in with the same wishes of the company
+        run: helm template test deploy/helm/pbar6-ui -f company/templates/openshift.json --set image=pbar6-ui:1 --set "places={load}" | grep -A 1 imagePullSecrets
+      - name: What the cluster says
+        if: always()
+        run: |
+          oc get jobs,pods,events --all-namespaces --sort-by .metadata.creationTimestamp | tail -80
+          for pod in $(oc get pods --namespace pbar -o name | tail -4); do echo "== $pod"; oc logs --namespace pbar "$pod" --tail 30; done

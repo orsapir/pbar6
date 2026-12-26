@@ -1,9 +1,7 @@
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
-using Pbar6.Scripting.Commands.Choosing;
-using Pbar6.Scripting.Commands.Choosing.Dates;
 
-namespace Pbar6.Hermetic.Commands.Looking;
+namespace Pbar6.Scripting.Commands.Choosing.Dates;
 
 public sealed class CheckDates(CommandArguments arguments, TimeProvider clock)
 {

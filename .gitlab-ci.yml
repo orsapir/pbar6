@@ -6,22 +6,34 @@ include:
 
 workflow:
   rules:
+    - if: $CI_PIPELINE_SOURCE == "web" && $PBAR_COMMAND
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-stages: [check, image]
+stages: [check, image, deploy]
 
 variables:
+  PBAR_COMMAND:
+    value: ""
+    description: "Only to start a script in OpenShift: everything that you would write after 'pbar deploy', such as: fix-country run --from 2026-12-20 --until 2026-12-21"
+  PBAR_PLACE:
+    value: ""
+    description: "Only to start a script in OpenShift: the place, such as load"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
 scripts:
   stage: check
+  rules: &usually
+    - if: $PBAR_COMMAND
+      when: never
+    - when: on_success
   script:
     - dotnet run --project src/Pbar6.Tool -- check
 
 tests:
   stage: check
+  rules: *usually
   parallel:
     matrix:
       - PBAR6_TEST_PART: ["1/4", "2/4", "3/4", "4/4"]
@@ -30,9 +42,11 @@ tests:
   script:
     - dotnet run --project tests/Pbar6.Tests
 
-image:
+image-of-pages:
   stage: image
   rules:
+    - if: $PBAR_COMMAND
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       exists:
         - company/company.props
@@ -40,3 +54,25 @@ image:
     ContainerImageTag: $CI_COMMIT_SHORT_SHA
   script:
     - dotnet publish src/Pbar6.Web -t:PublishContainer
+
+image-of-script:
+  stage: image
+  rules: &started-by-person
+    - if: $CI_PIPELINE_SOURCE == "web" && $PBAR_COMMAND
+  variables:
+    PBAR6_PLACE: $PBAR_PLACE
+  script:
+    - dotnet run --project src/Pbar6.Tool -- deploy --folder deployment
+  artifacts:
+    paths: [deployment]
+    reports:
+      dotenv: deployment/job.env
+
+deploy:
+  stage: deploy
+  rules: *started-by-person
+  environment: $PBAR_PLACE
+  script:
+    - oc apply --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" -f deployment/job.json
+    - oc logs --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --follow --pod-running-timeout 5m "job/$PBAR_JOB"
+    - oc wait --server "$PBAR_SERVER" --token "$OPENSHIFT_TOKEN" --namespace "$PBAR_PROJECT" --for condition=complete --timeout 1m "job/$PBAR_JOB"

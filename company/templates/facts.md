@@ -23,7 +23,7 @@ Claude reads this file at the start of every session. It holds no passwords.
 | Templates that every pipeline has to include | | open |
 | **OpenShift** | | |
 | Version, and the project for each place | | open |
-| How we deploy: helm by hand, GitLab, or Argo CD | | open |
+| How we deploy to load and to production: `oc` by hand, GitLab, or Argo CD | | open |
 | Pull secret, labels, limits and other rules | | open |
 | Company certificate authority: needed inside the pods or not | | open |
 | Pattern of the web addresses | | open |

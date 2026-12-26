@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Runs;
-using Pbar6.Hermetic.Commands.Looking;
+using Pbar6.Scripting.Commands.Choosing.Dates;
 using Pbar6.Scripting.Commands.Output;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Jobs.Running;
@@ -68,7 +68,7 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
     private static async Task End(ScheduleStore store, Schedule schedule, int exitCode, string problem)
     {
         var state = ToState(exitCode);
-        var hasCrashed = state == ScheduleState.Failed && exitCode != ExitCode.Problem;
+        var hasCrashed = state == ScheduleState.Failed && exitCode is not (ExitCode.Problem or ExitCode.Refused);
         var next = state == ScheduleState.Failed ? schedule.NextAt : schedule.Rhythm.FindNext(schedule.PlannedAt!.Value);
         var tryAt = state == ScheduleState.Failed ? await store.ReadTime(CancellationToken.None) + (hasCrashed ? PauseAfterCrash : PauseAfterFailure) : next;
         if (hasCrashed) problem = $"Its process ended suddenly with exit code {exitCode}, perhaps because its memory was not enough. Nothing is lost.\n{problem}".Trim();

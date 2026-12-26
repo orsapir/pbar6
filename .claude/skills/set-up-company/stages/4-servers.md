@@ -9,7 +9,7 @@ Start with load, or the place that is most like production but may break. Use th
 | Server | Do this |
 | --- | --- |
 | Oracle 19c or newer | Nothing |
-| Oracle 11.2 to 18c | Write `<OracleDriverVersion>2.19.331</OracleDriverVersion>` into `company/company.props`, and do stages 1 and 2 again. When a pod says `ORA-01882`, set `TZ: UTC` under `environment` in `company/openshift.yaml` |
+| Oracle 11.2 to 18c | Write `<OracleDriverVersion>2.19.331</OracleDriverVersion>` into `company/company.props`, and do stages 1 and 2 again. When a pod says `ORA-01882`, set `TZ` to `UTC` under `environment` in `company/openshift.json` |
 | Elasticsearch 7 or newer, OpenSearch | Nothing. pbar6 adapts by itself |
 | Elasticsearch 6 or older | Does not work. Tell the person |
 | Kafka 0.11 or newer | Nothing |
@@ -41,7 +41,7 @@ The person writes the files with passwords. Tell them the exact path. `/secrets/
 | Message | Do this |
 | --- | --- |
 | `The remote certificate is invalid`, `PartialChain` or `UntrustedRoot` on a computer | The company certificate is not installed. Ask the help desk |
-| The same inside a pod | `trustedCertificates: true` in `company/openshift.yaml`, see stage 6 |
+| The same inside a pod | `"trustedCertificates": true` in `company/openshift.json`, see stage 6 |
 | Kafka says `certificate verify failed` | `ssl.ca.location` in `options` must name the certificate file. In a pod it is `/certificates/ca-bundle.crt` |
 
 ## Index names

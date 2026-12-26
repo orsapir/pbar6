@@ -15,11 +15,12 @@
 2. Copy `company/templates/gitlab.yml` to `company/gitlab.yml`. Take `image` and `tags` from the `.gitlab-ci.yml` of the other project.
    - A Windows runner without Docker needs only `tags`. Delete the line `image`. The runner needs the .NET SDK, version 8 or newer.
    - A Linux runner needs an image with this SDK and SQLite (`libsqlite3.so.0`). Images based on UBI have SQLite.
+   - The job `deploy` needs an image with `oc`. Take the one that the other project deploys with. Without one, delete these two lines for now.
    - When the company has templates that every pipeline includes, add their `include` to this file.
 3. When Artifactory needs a login, the person adds a variable in GitLab, under Settings, CI/CD, Variables, masked:
    - Name: `NuGetPackageSourceCredentials_company`
    - Value: `Username=NAME;Password=TOKEN`
-4. Until stage 5 is done, the job `image` fails or does not start. That is fine.
+4. Until stage 5 is done, the job `image-of-pages` fails or does not start. That is fine.
 
 | Problem | Reason |
 | --- | --- |
