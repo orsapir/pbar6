@@ -1,6 +1,7 @@
 {
   "$schema": "../pbar6.schema.json",
   "isProduction": true,
+  "openShift": { "server": "https://api.CLUSTER:6443", "project": "PROJECT" },
   "taskStorage": "pbar6-tasks",
   "dataSources": {
     "pbar6-tasks": { "type": "oracle", "secretFile": "/secrets/pbar6-tasks/connection" },

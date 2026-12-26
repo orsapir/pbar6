@@ -92,7 +92,7 @@ return await MessageStore.Of("order-events").Run(args);
 - The position is saved together with the messages. After a crash, nothing is missing and nothing is there twice.
 - After a crash, Kafka waits 45 seconds before another pod gets the partitions. Nothing is lost in that time.
 - When Kafka deleted messages before they were copied, the log and `status` say exactly which ones. So let it always run.
-- On OpenShift: `--set mode=store --set pods=2`. More pods than partitions do not help.
+- On OpenShift: `pbar deploy orders-events-store capture --on PLACE --pods 2 --most-hours 8760`. After that year it ends, so start it again before. More pods than partitions do not help.
 
 ## Use the stored messages
 

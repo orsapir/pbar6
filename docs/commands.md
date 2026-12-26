@@ -26,7 +26,7 @@ What a command can change:
 
 ### In production, only a person changes data
 
-These commands, `accept`, `forget` and `init --create` ask for the name of the place when a person starts them in a production place. They refuse to start when Claude Code or another program started them, and wherever pbar6 can't ask a person. Claude Code can still use `fields`, `try`, `rehearse`, `status` and `stop` there. The web pages have their own question, and pods in OpenShift work without one.
+These commands, `accept`, `forget`, `init --create` and every `deploy` ask for the name of the place when a person starts them in a production place. They refuse to start when Claude Code or another program started them, and wherever pbar6 can't ask a person. Claude Code can still use `fields`, `try`, `rehearse`, `status` and `stop` there. The web pages have their own question, and pods in OpenShift work without one.
 
 ### A run always needs dates
 
@@ -58,7 +58,7 @@ This run is LARGE: it reads 84,210,000 records in about 1,872 tasks, from 2026-1
 - `rehearse` and `simulate` ask too, when you give them no dates and the source is that large. They would look through all of it to choose their records.
 - `pbar compare OLD NEW` does not ask. It always reads both indices completely, and then ends.
 
-**Only `watch` and `capture` go on until somebody stops them.** Everything else ends by itself. They say so when they start, and Claude Code can't start them. It uses `check` and `capture --once`.
+**Only `watch` and `capture` go on until somebody stops them.** Everything else ends by itself. They say so when they start, and Claude Code can't start them. It uses `check` and `capture --once`. In OpenShift, [`deploy`](openshift.md) ends them after a day, or after `--most-hours`.
 
 ### The whole way with one command
 
@@ -204,6 +204,7 @@ With more than a million records, they [ask first](#a-large-run-asks-first), jus
 | `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
+| `deploy` | Builds a script into an image and lets OpenShift do what comes after it: `pbar deploy orders-details run ...`. The job ends by itself, after 24 hours at the latest. `--pods` and `--most-hours` change that, `--link` only prints the page in GitLab that does the same, and `--folder` builds the image and writes the job into a file. See [openshift.md](openshift.md) | nothing, or **YOUR DATA**: the same as the command after it |
 | `ui` | Starts the pages of pbar6 on this computer, to work on them. What you start there changes what that command changes | nothing |
 
 About `compare --repair`:

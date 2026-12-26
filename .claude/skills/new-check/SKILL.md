@@ -12,9 +12,9 @@ To compare load with production after a change, read "Compare load with producti
 3. Read `scripts/orders-hermetic`. Copy its folder to `scripts/NAME`, and rename the `.csproj` file to `NAME.csproj`.
 4. Change `script.json`, the row records and the common record. The common record holds only fields that must be equal.
 5. In `Program.cs`, turn the row of each source into the common record. Put known differences in format here, such as a trimmed text. Keep `date:` at each table, with the column that says when a record belongs to a range. Without it, a check can't be limited to dates.
-6. Run `pbar NAME diffs --from DATE --until DATE`, first for one hour. Show the person how many records it compared, and the groups of differences. Then take their whole time range.
+6. Run `pbar NAME diffs --from DATE --until DATE`, first for one hour. Show the person how many records it compared, and the groups of differences. Then take their whole time range. When it reads many records, OpenShift can do it: commit, then after their yes `pbar deploy NAME diffs --on PLACE --from DATE --until DATE`.
 7. Run `pbar check`.
-8. When it should go on by itself, that is the decision of the person. Give them the command `pbar NAME watch --last-hours 24`, or show them "Schedules" on the pages. Do not start it yourself.
+8. When it should go on by itself, that is the decision of the person. Give them the command `pbar deploy NAME watch --on PLACE --last-hours 24`, which goes on in OpenShift for a day, or with `--most-hours 720` for a month. Or show them "Schedules" on the pages. Do not start it yourself.
 
 Rules:
 - When pbar6 says LARGE, show the person the numbers and stop. Add `--accept-size` only after their yes to exactly these numbers. Never use `--everything` on your own.

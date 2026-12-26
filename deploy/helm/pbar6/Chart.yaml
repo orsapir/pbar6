@@ -1,5 +1,0 @@
-apiVersion: v2
-name: pbar6
-description: One pbar6 script on OpenShift. Every run and every check gets its own release, so they never replace each other.
-version: 0.2.0
-appVersion: "0.2.0"

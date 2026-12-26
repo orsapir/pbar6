@@ -22,6 +22,6 @@ public sealed class WatchCommand(AlertingCheck check, CommandArguments arguments
             await check.Run(cancellation);
             await Task.Delay(interval, cancellation);
         }
-        return ExitCode.Success;
+        return ExitCode.Stopped;
     }
 }

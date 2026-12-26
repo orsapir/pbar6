@@ -38,7 +38,7 @@ public static class CommandHost
         catch (Exception problem) when (KnownProblem.Includes(problem))
         {
             services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(CommandHost)).LogError("{Problem}", KnownProblem.Describe(problem));
-            return ExitCode.Problem;
+            return KnownProblem.FindExitCode(problem);
         }
     }
 }

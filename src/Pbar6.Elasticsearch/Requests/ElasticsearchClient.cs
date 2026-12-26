@@ -41,6 +41,7 @@ public sealed class ElasticsearchClient(HttpClient http)
         if (body is not null) request.Content = new StringContent(body, new MediaTypeHeaderValue(contentType));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         if (BusyAnswers.Contains(response.StatusCode)) throw new TransientProblemException($"Elasticsearch is busy ({(int)response.StatusCode}).");
+        if (response.StatusCode == HttpStatusCode.Unauthorized) throw new UserDecisionNeededException("Elasticsearch refuses this login (401). Correct the file or the secret with the password before you try again.");
         if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"Elasticsearch refused {method} {path} ({(int)response.StatusCode}): {await response.Content.ReadAsStringAsync(cancellation)}");
         await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
         return (JsonObject)(await JsonNode.ParseAsync(stream, cancellationToken: cancellation))!;

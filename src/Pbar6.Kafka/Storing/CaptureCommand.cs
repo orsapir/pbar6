@@ -18,6 +18,6 @@ public sealed class CaptureCommand(MessageCapture capture, CommandArguments argu
     {
         var copied = await capture.Run(arguments.Has(OnceOption), cancellation);
         output.Show($"{copied:N0} messages were copied.");
-        return ExitCode.Success;
+        return cancellation.IsCancellationRequested ? ExitCode.Stopped : ExitCode.Success;
     }
 }

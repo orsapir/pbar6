@@ -6,6 +6,7 @@ using Pbar6.Laptop.Simulation;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Tests.Running;
+using Pbar6.Tool.Commands.Deploying;
 using Pbar6.Tool.Commands.Scripts;
 using Pbar6.Web.Commands;
 using Pbar6.Web.Scripts;
@@ -28,7 +29,7 @@ public static class CommandFormTests
 
     private static Task EveryCommandHasForm()
     {
-        ExpectForms("the tool", Catalog.Tool, [typeof(ListCommand).Assembly], [UiCommand.Name, RunScriptCommand.Name]);
+        ExpectForms("the tool", Catalog.Tool, [typeof(ListCommand).Assembly], [UiCommand.Name, DeployCommand.Name, RunScriptCommand.Name]);
         ExpectForms("a reflow", Catalog.OfScripts[ScriptKind.Reflow], [typeof(RunCommand).Assembly, typeof(SimulateCommand).Assembly], []);
         ExpectForms("a check", Catalog.OfScripts[ScriptKind.Check], [typeof(TraceCommand).Assembly], []);
         ExpectForms("a message store", Catalog.OfScripts[ScriptKind.Store], [typeof(CaptureCommand).Assembly], []);

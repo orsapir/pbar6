@@ -1,10 +1,63 @@
 # OpenShift
 
-Each script is one image, and each run is one Helm release. The chart was never installed on a real OpenShift yet, so start on load.
+Put `deploy` in front of a command. Then OpenShift does the work, and your computer may go off:
+
+```powershell
+.\pbar deploy orders-details run --on load --from 2026-12-01 --until 2026-12-08
+```
+
+```powershell
+.\pbar deploy orders-hermetic diffs --on load --from 2026-12-01 --until 2026-12-02
+```
+
+It works for every command of every script. pbar builds the script into an image, starts a job with it, and shows what the job says in the first minute. Then it prints how to look at it, stop it and remove it.
+
+| Question | Answer |
+| --- | --- |
+| When does it end? | By itself, when the work is done. OpenShift stops it after 24 hours at the latest. `--most-hours 72` gives it more time. A run goes on where it was with the same command, `--name RUN` instead of the dates |
+| Can it take more than I want? | No. It needs the same dates as on a computer, and pbar asks for them before it builds anything. A large run asks first, too |
+| What if it does not start? | pbar shows the reason, and removes the job again. So nothing starts by surprise later |
+| Is it tried again? | When a pod dies or a database is away, yes. When pbar6 refuses something, a decision is needed or a login is wrong, no |
+| Which code runs? | Exactly the commit in your folder. So commit first. In production it must be merged |
+| How many pods? | 2 for a run, 1 for everything else. `--pods 8` changes it. All pods share the work |
+| Can I see it later? | Yes, for 7 days: `oc get jobs`. The job also says which command it ran, with which settings |
+
+A comparison that goes on works too: `pbar deploy orders-hermetic watch --on load --last-hours 24 --most-hours 720` compares every 5 minutes for a month.
+
+**For a small repair in a hurry, use your computer.** OpenShift is good for many records, for long runs, and when only the cluster reaches the databases. Try it on load before you need it.
+
+## In production
+
+A person starts it. pbar asks for the name of the place, and refuses Claude Code. There are two ways:
+
+- The same command with `--on production`, in a terminal of your own, after `oc login`.
+- A button in GitLab, for a team that deploys only there:
+
+  ```powershell
+  .\pbar deploy orders-details run --on production --from 2026-12-01 --until 2026-12-08 --link
+  ```
+
+  It starts nothing, and prints the address of a page with everything filled in. Open it and press the button. A pipeline of the branch `main` then builds the script and starts the job. It shows the log, and is green when everything passed.
+
+GitLab needs this once:
+
+1. An image with `oc` for the job `deploy`. Write it into `company/gitlab.yml`, see `company/templates/gitlab.yml`.
+2. In OpenShift, a service account that may start jobs in that project, and its token. In GitLab, the token as a masked variable `OPENSHIFT_TOKEN`, with the place as its environment.
+3. The right to fill in variables, under Settings, CI/CD, Variables. In many projects only maintainers have it.
+
+Only the page starts it. A pipeline that a program or Claude Code starts with the same variables has no such jobs.
+
+**Argo CD or another pipeline:** `--folder FOLDER` builds the image and writes `job.json`, and starts nothing.
 
 ## Once for each place
 
-1. Copy `config/examples/production.json` to `config/places/PLACE.json`, and write your data sources and indices into it.
+1. Copy `config/examples/production.json` to `config/places/PLACE.json`, and write your data sources and indices into it. `openShift` says where the scripts of this place run. pbar refuses every other cluster:
+
+   ```json
+   "openShift": { "server": "https://api.CLUSTER:6443", "project": "PROJECT" }
+   ```
+
+   `oc whoami --show-server` prints the address.
 2. Look at the tables that pbar6 needs with `.\pbar init --on PLACE`, and create them with `--create`, or give the file of `--sql pbar6.sql` to your database team. pbar6 creates nothing by itself.
 3. Create one secret for each data source, with the same name as its folder in `secretFile`. The task tables need one too:
 
@@ -12,65 +65,27 @@ Each script is one image, and each run is one Helm release. The chart was never 
    oc create secret generic orders-db --from-file=connection=PATH-TO-THE-FILE
    ```
 
-   For Oracle the file holds the whole connection string. For Elasticsearch it is `address`, and `password` when there is one.
-
-## Every run
-
-Build the image and send it to your registry:
-
-```powershell
-dotnet publish scripts\orders-details -t:PublishContainer -p:ContainerRegistry=YOUR-REGISTRY -p:ContainerImageTag=COMMIT
-```
-
-Write the settings of the place into one file. It holds no passwords:
-
-```powershell
-.\pbar settings --file settings.json --on production
-```
-
-Start a small run:
-
-```powershell
-helm install orders-details-small deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set from=2026-12-01 --set until=2026-12-08 --set pods=1 --set "arguments={--first,1000}" --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
-```
-
-Look at the result:
-
-```powershell
-oc logs job/orders-details-small
-```
-
-Start the whole run with 8 pods:
-
-```powershell
-helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/orders-details:COMMIT --set from=2026-12-01 --set until=2026-12-08 --set pods=8 --set "secrets={pbar6-tasks,orders-db,search}" --set-file settings=settings.json
-```
-
-`secrets` names every secret that the settings use, also `pbar6-tasks` for the task tables, and `grafana` when you use it.
-
-- `from` and `until` are needed. Without them, Helm installs nothing.
-- With more than a million records, the pods start nothing, and their log says how many there are. When you want it, add `--set "arguments={--accept-size}"`.
-- Every run is its own release, so runs never replace each other.
-- `--set pods=20` with `helm upgrade` adds pods to a run.
-- `--set "arguments={--variant,archive}"` runs a variant.
-- `--set mode=check --set lastHours=24` starts an always-on check. Each time, it compares the last 24 hours. `lastHours=everything` compares all records.
-- `--set mode=store` keeps the messages of a Kafka topic. See [kafka.md](kafka.md).
-- With `logging.format` set to `json`, each log line is one JSON object with `time`, `level` and `message`. `Run` and `Worker` say where it comes from. The logs are written with Serilog.
+   For Oracle the file holds the whole connection string. For Elasticsearch it is `address`, and `password` when there is one. `pbar deploy` says which secrets are missing.
+4. Write the registry for the images into `company/company.props`. Claude does it with the skill `set-up-company`, stage 5.
 
 ## In a closed network
 
 Let Claude do it with the skill `set-up-company`. [company/README.md](../company/README.md) says how to bring pbar6 in.
 
-Everything that your cluster wants from each pod goes into `company/openshift.yaml`. Both charts read it with `-f company\openshift.yaml`:
+Everything that your cluster wants from each pod goes into `company/openshift.json`. `pbar deploy` reads it, and the pages take it with `-f company\openshift.json`:
 
 | Setting | Meaning |
 | --- | --- |
-| `labels`, `annotations` | Added to every workload and pod |
+| `labels`, `annotations` | Added to every job and pod |
 | `environment` | More variables, such as a proxy |
 | `trustedCertificates` | `true` puts the certificates of the company into the pods |
+| `resources` | CPU and memory of a pod. Without it: 0.5 CPU, 512 MB, and 1 GB at most |
 | `seccomp` | `false` for OpenShift 4.10 and older |
-| `podFailurePolicy` | `false` for OpenShift 4.12 and older. Only for runs |
+| `podFailurePolicy` | `false` for OpenShift 4.12 and older. Then also set `replacementsForDeadPods` to 5, because such a cluster tries again what pbar6 refused |
+| `replacementsForDeadPods` | How many pods that died are replaced, 1000 when you say nothing |
 | `pod` | Anything else that belongs into a pod, such as `imagePullSecrets` or `nodeSelector` |
+
+With `logging.format` set to `json`, each log line is one JSON object with `time`, `level` and `message`. `Run` and `Worker` say where it comes from. The logs are written with Serilog.
 
 ## Slow down without changing the pods
 

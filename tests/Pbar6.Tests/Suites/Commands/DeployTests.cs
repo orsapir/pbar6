@@ -1,0 +1,221 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using Pbar6.Core.Problems;
+using Pbar6.Scripting.Commands.Choosing;
+using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Configuration;
+using Pbar6.Scripting.Configuration.Data;
+using Pbar6.Scripting.Configuration.Loading;
+using Pbar6.Tests.Running;
+using Pbar6.Tests.World;
+using Pbar6.Tests.World.Clocks;
+using Pbar6.Tests.World.Deploying;
+using Pbar6.Tests.World.Helpers;
+using Pbar6.Tool.Commands.Deploying;
+using Pbar6.Tool.Deploying;
+using Pbar6.Tool.Deploying.Outside;
+using Pbar6.Tool.Repository;
+
+namespace Pbar6.Tests.Suites.Commands;
+
+public static class DeployTests
+{
+    private const string Settings = """
+        { "taskStorage": "tasks", "dataSources": { "tasks": { "type": "oracle", "secretFile": "/secrets/pbar6-tasks/connection" }, "search": { "type": "elasticsearch", "secretFile": "/secrets/search/address", "username": "pbar6", "passwordFile": "/secrets/search/password" } } }
+        """;
+
+    public static IReadOnlyList<TestCase> All { get; } =
+    [
+        new("a deployed command needs its dates before anything is built", DatesComeFirst),
+        new("a deployed command is a job that ends by itself, and a refusal is not tried again", JobEndsByItself),
+        new("a deployed job has everything that the company wants from a pod", CompanyWishesAreInJob),
+        new("a job that OpenShift can't start is removed again, with the reason", JobWithoutStartIsRemoved),
+        new("a deployment shows the first result and how to go on", FirstResultIsShown),
+        new("in production a person starts a deployment, and only from the main branch", ProductionNeedsPersonAndMerge),
+        new("the page in GitLab has the whole command in it", PageHasCommand),
+    ];
+
+    private static async Task DatesComeFirst()
+    {
+        foreach (var words in new[] { "fill-country run", "fill-country run --from 2026-12-01", "compare-orders diffs", "compare-orders check --last-hours 0", "compare-orders watch" })
+        {
+            var cluster = new MadeUpCluster();
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Deploy(cluster, words));
+            Expect.That(cluster.MustBeMerged is null && cluster.Created.Count == 0, $"nothing to be built or started by '{words}'");
+            Expect.That(problem.Message.Contains("Nothing was") || problem.Message.Contains("--last-hours takes"), $"what is missing in '{words}', but it says: {problem.Message}");
+        }
+        foreach (var words in new[] { "fill-country", "", "--pods 3" }) await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), words));
+        foreach (var words in new[] { "fill-country run --name old-run", "compare-orders diffs --everything", "compare-orders watch --last-hours 24", "fill-country status" })
+        {
+            var cluster = Running();
+            await Deploy(cluster, words);
+            Expect.Equal(1, cluster.Created.Count, $"jobs of '{words}'");
+        }
+    }
+
+    private static async Task JobEndsByItself()
+    {
+        var cluster = Running();
+        await Deploy(cluster, "fill-country run --from 2026-12-01 --until 2026-12-08 --variant archive --pods 5 --most-hours 3");
+        var job = cluster.Created.Single();
+        var (spec, pod) = (job["spec"]!, job["spec"]!["template"]!["spec"]!);
+        var name = job["metadata"]!["name"]!.GetValue<string>();
+        Expect.Equal("fill-country-run-261226-041200", name, "name of the job");
+        Expect.Equal("Job here 5 10800 Never", $"{job["kind"]} {job["metadata"]!["namespace"]} {spec["parallelism"]} {spec["activeDeadlineSeconds"]} {pod["restartPolicy"]}", "kind, project, pods, seconds and restarts");
+        Expect.Equal($"run --from 2026-12-01 --until 2026-12-08 --variant archive --name {name}", Words(pod["containers"]![0]!["args"]!), "words for the script");
+        Expect.Equal("dotnet /app/fill-country.dll", Words(pod["containers"]![0]!["command"]!), "program");
+        Expect.Equal(MadeUpCluster.Image, pod["containers"]![0]!["image"]!.GetValue<string>(), "image");
+        var rules = spec["podFailurePolicy"]!["rules"]!.AsArray();
+        Expect.Equal("Ignore FailJob", $"{rules[0]!["action"]} {rules[1]!["action"]}", "first replace a pod that OpenShift moves, and only then look at how it ended");
+        Expect.Equal($"{ExitCode.NeedsDecision} {ExitCode.Stopped} {ExitCode.Refused}", Words(rules[1]!["onExitCodes"]!["values"]!), "ends that are never tried again");
+        var settings = JsonNode.Parse(spec["template"]!["metadata"]!["annotations"]!["pbar6/settings"]!.GetValue<string>())!;
+        Expect.Equal("tasks", settings["taskStorage"]!.GetValue<string>(), "settings that the pod reads");
+        Expect.Equal("settings:/settings temporary:/tmp secret-pbar6-tasks:/secrets/pbar6-tasks secret-search:/secrets/search", string.Join(' ', pod["containers"]![0]!["volumeMounts"]!.AsArray().Select(mount => $"{mount!["name"]}:{mount["mountPath"]}")), "files of the pod");
+
+        cluster = Running();
+        await Deploy(cluster, "compare-orders diffs --last-hours 24");
+        Expect.Equal("1 86400", $"{cluster.Created.Single()["spec"]!["parallelism"]} {cluster.Created.Single()["spec"]!["activeDeadlineSeconds"]}", "pods and seconds of a comparison");
+        cluster = Running();
+        await Deploy(cluster, "fill-country run --name old-run");
+        Expect.Equal("run --name old-run", Words(cluster.Created.Single()["spec"]!["template"]!["spec"]!["containers"]![0]!["args"]!), "words that go on with a run");
+        foreach (var wrong in new[] { "--pods 0", "--most-hours 0", "--pods many" }) await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), $"fill-country status {wrong}"));
+    }
+
+    private static async Task CompanyWishesAreInJob()
+    {
+        var cluster = Running();
+        await Deploy(cluster, "fill-country status", company: """
+            {
+              "labels": { "cost-center": "17", "app.kubernetes.io/name": "never" },
+              "annotations": { "team": "orders" },
+              "environment": { "TZ": "UTC" },
+              "trustedCertificates": true, "seccomp": false, "podFailurePolicy": false, "replacementsForDeadPods": 50,
+              "resources": { "limits": { "cpu": "1" } }, "uiResources": {},
+              "pod": { "imagePullSecrets": [{ "name": "pull" }], "securityContext": { "runAsUser": 1000 }, "restartPolicy": "Always" },
+            }
+            """);
+        var (certificates, job) = (cluster.Created[0], cluster.Created[1]);
+        var pod = job["spec"]!["template"]!["spec"]!;
+        Expect.Equal("ConfigMap true", $"{certificates["kind"]} {certificates["metadata"]!["labels"]!["config.openshift.io/inject-trusted-cabundle"]}", "certificates of the company");
+        Expect.Equal("17 pbar6 orders", $"{job["metadata"]!["labels"]!["cost-center"]} {job["metadata"]!["labels"]!["app.kubernetes.io/name"]} {job["spec"]!["template"]!["metadata"]!["annotations"]!["team"]}", "labels and notes");
+        Expect.Equal("pull 1000 true Never", $"{pod["imagePullSecrets"]![0]!["name"]} {pod["securityContext"]!["runAsUser"]} {pod["securityContext"]!["runAsNonRoot"]} {pod["restartPolicy"]}", "wishes of the company next to the safe settings");
+        Expect.That(pod["securityContext"]!["seccompProfile"] is null && job["spec"]!["podFailurePolicy"] is null && job["spec"]!["backoffLimit"]!.GetValue<int>() == 50, "nothing that an old cluster refuses");
+        Expect.Equal("TZ=UTC PBAR6_CONFIG=/settings/settings.json SSL_CERT_FILE=/certificates/ca-bundle.crt", string.Join(' ', pod["containers"]![0]!["env"]!.AsArray().Select(variable => $"{variable!["name"]}={variable["value"]}")), "variables");
+        Expect.That((await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), "fill-country status", company: """{ "enviroment": {} }"""))).Message.Contains("company/openshift.json"), "a wrong word to be named");
+
+        var elsewhere = await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), "fill-country status", settings: Settings.Replace("/secrets/search/password", "laptop-secrets/search")));
+        Expect.That(elsewhere.Message.Contains("dataSources.search.passwordFile is laptop-secrets/search"), $"the setting that no pod can read, but it says: {elsewhere.Message}");
+    }
+
+    private static async Task JobWithoutStartIsRemoved()
+    {
+        var cases = new (MadeUpCluster Cluster, string Reason)[]
+        {
+            (new MadeUpCluster { Trouble = "exceeded quota: pods" }, "exceeded quota: pods"),
+            (new MadeUpCluster { Pods = [Read("""{ "waiting": { "reason": "ImagePullBackOff", "message": "Back-off pulling image" } }""")] }, "ImagePullBackOff: Back-off pulling image"),
+            (new MadeUpCluster { Pods = [PodState.Read((JsonObject)JsonNode.Parse("""{ "metadata": { "name": "pod" }, "status": { "conditions": [{ "type": "PodScheduled", "status": "False", "message": "0/6 nodes are available" }] } }""")!)] }, "0/6 nodes are available"),
+        };
+        foreach (var (cluster, reason) in cases)
+        {
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Deploy(cluster, "fill-country status"));
+            Expect.That(problem.Message.Contains(reason) && problem.Message.Contains("Nothing was changed"), $"the reason '{reason}', but it says: {problem.Message}");
+            Expect.Equal(cluster.Created.Single()["metadata"]!["name"]!.GetValue<string>(), cluster.Removed.Single(), "removed job");
+        }
+        var slow = new MadeUpCluster { Pods = [Read("""{ "waiting": { "reason": "ContainerCreating" } }""")] };
+        var output = await Deploy(slow, "fill-country status");
+        Expect.That(slow.Removed.Count == 0 && output.Contains("still fetching the image"), $"a slow start to be left alone, but it says: {output}");
+    }
+
+    private static async Task FirstResultIsShown()
+    {
+        var output = await Deploy(new MadeUpCluster { Pods = [Read("""{ "running": {} }""")], Log = "2,000 of 40,000 records", MissingSecrets = ["search"] }, "fill-country run --from 2026-12-01 --until 2026-12-08");
+        foreach (var part in new[] { "2,000 of 40,000 records", "no secret 'search'", "does not need this computer", "after 24 hours at the latest", "oc logs --follow job/fill-country-run-261226-041200 --namespace here", "pbar fill-country stop --on laptop --name fill-country-run-261226-041200" })
+            Expect.That(output.Contains(part), $"'{part}' in the answer, but it says: {output}");
+        foreach (var (exitCode, part) in new[] { (ExitCode.Success, "It is done."), (ExitCode.NeedsDecision, "a person decides"), (ExitCode.Stopped, "stopped it"), (ExitCode.Refused, "started nothing"), (ExitCode.Problem, "starts it again") })
+        {
+            var ended = new MadeUpCluster { Pods = [Read($$"""{ "terminated": { "exitCode": {{exitCode}} } }""")], Log = "the last lines" };
+            output = await Deploy(ended, "compare-orders diffs --everything", expectedExitCode: exitCode);
+            Expect.That(output.Contains(part) && output.Contains("the last lines") && !output.Contains("Stop it:"), $"'{part}' after exit code {exitCode}, but it says: {output}");
+            Expect.Equal(exitCode == ExitCode.Problem, output.Contains("oc delete job"), $"help to remove a job that OpenShift starts again, after exit code {exitCode}");
+        }
+        output = await Deploy(new MadeUpCluster { Pods = [Read("""{ "terminated": { "exitCode": 0 } }""")], Log = string.Join('\n', Enumerable.Range(1, 300).Select(number => $"line {number};")) }, "compare-orders diffs --everything");
+        Expect.That(output.Contains("line 1;") && output.Contains("200 more lines") && output.Contains("line 300;") && !output.Contains("line 61;") && !output.Contains("line 260;"), "the beginning and the end of a long log");
+    }
+
+    private static async Task ProductionNeedsPersonAndMerge()
+    {
+        Expect.That(DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "status"])), "every deployment to need a person");
+        Expect.That(!DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--link"])) && !DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--folder", "job"])), "a link and files to need nobody, because they start nothing");
+        Expect.That((await Expect.Throws<UserDecisionNeededException>(() => Task.FromResult(DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--folder"]))))).Message.Contains("--folder needs a value"), "no way around the person with half an option");
+        var (load, production) = (Running(), Running());
+        await Deploy(load, "fill-country status");
+        await Deploy(production, "fill-country status", settings: Settings.Replace("{ \"taskStorage\"", "{ \"isProduction\": true, \"taskStorage\""));
+        Expect.Equal("False True", $"{load.MustBeMerged} {production.MustBeMerged}", "only merged code on load and in production");
+
+        using var folder = new TemporaryFolder();
+        var script = new ScriptFolder("fill-country", Path.Combine(folder.Path, "scripts", "fill-country"));
+        Directory.CreateDirectory(script.Path);
+        File.WriteAllText(Path.Combine(script.Path, "Program.cs"), "first");
+        foreach (var words in new[] { "init --quiet --initial-branch=fix", "add .", "-c user.name=test -c user.email=test@test commit --quiet -m first" }) await Git(folder.Path, words);
+        var code = new CommittedCode(new RepositoryFolder(folder.Path), _ => null);
+        Expect.Equal(12, (await code.FindCommit(script, mustBeMerged: false, CancellationToken.None)).Length, "letters of the commit");
+        Expect.That((await Expect.Throws<UserDecisionNeededException>(() => code.FindCommit(script, mustBeMerged: true, CancellationToken.None))).Message.Contains("Merge it first"), "a branch to be refused in production");
+        await Git(folder.Path, "update-ref refs/remotes/origin/main HEAD");
+        await code.FindCommit(script, mustBeMerged: true, CancellationToken.None);
+        File.WriteAllText(Path.Combine(script.Path, "Program.cs"), "second");
+        Expect.That((await Expect.Throws<UserDecisionNeededException>(() => code.FindCommit(script, mustBeMerged: false, CancellationToken.None))).Message.Contains("Program.cs"), "a change without a commit to be named");
+
+        CommittedCode InPipeline(string branch) => new(new RepositoryFolder(folder.Path), name => name switch { "CI_COMMIT_SHA" => "0123456789abcdef", "CI_COMMIT_BRANCH" => branch, "CI_DEFAULT_BRANCH" => "main", _ => null });
+        Expect.Equal("0123456789ab", await InPipeline("main").FindCommit(script, mustBeMerged: true, CancellationToken.None), "commit in a pipeline of main");
+        await Expect.Throws<UserDecisionNeededException>(() => InPipeline("fix").FindCommit(script, mustBeMerged: true, CancellationToken.None));
+    }
+
+    private static async Task PageHasCommand()
+    {
+        const string Query = "/-/pipelines/new?var[PBAR_COMMAND]=fix-country%20run%20--from%202026-12-01%20--until%202026-12-02&var[PBAR_PLACE]=production";
+        var wish = DeployWish.Read("fix-country run --from 2026-12-01 --until 2026-12-02 --link".Split(' '), null);
+        foreach (var (remote, page) in new[]
+        {
+            ("git@gitlab.company:team/tools/pbar6.git", "https://gitlab.company/team/tools/pbar6"), ("ssh://git@gitlab.company:2222/team/pbar6.git", "https://gitlab.company/team/pbar6"),
+            ("https://gitlab.company/team/pbar6.git", "https://gitlab.company/team/pbar6"), ("https://person@gitlab.company:8443/team/pbar6", "https://gitlab.company:8443/team/pbar6"),
+        }) Expect.Equal(page + Query, GitLabPage.Describe($"github\thttps://github.com/somebody/pbar6.git (fetch)\norigin\t{remote} (fetch)\norigin\t{remote} (push)", wish, "production"), $"page of {remote}");
+        Expect.Equal("fix-country accept --reason \"old data\" --by or", DeployWish.Read([], "fix-country accept --reason \"old data\" --by or").Text, "words of a pipeline");
+
+        using var folder = new TemporaryFolder();
+        var cluster = new MadeUpCluster();
+        await Deploy(cluster, $"fill-country run --from 2026-12-01 --until 2026-12-02 --folder {folder.Path}");
+        var job = JsonNode.Parse(File.ReadAllText(Path.Combine(folder.Path, "job.json")))!;
+        Expect.That(cluster.Created.Count == 0 && job["items"]![0]!["kind"]!.GetValue<string>() == "Job", "files for a pipeline, and nothing to be started");
+        Expect.Equal("PBAR_SERVER=https://api.test:6443 PBAR_PROJECT=here PBAR_JOB=fill-country-run-261226-041200", string.Join(' ', File.ReadAllLines(Path.Combine(folder.Path, "job.env"))), "variables for the next job of a pipeline");
+    }
+
+    private static MadeUpCluster Running() => new() { Pods = [Read("""{ "running": {} }""")] };
+
+    private static PodState Read(string state) => PodState.Read((JsonObject)JsonNode.Parse($$"""{ "metadata": { "name": "pod" }, "status": { "containerStatuses": [{ "state": {{state}} }] } }""")!);
+
+    private static string Words(JsonNode list) => string.Join(' ', list.AsArray().Select(word => word!.ToString()));
+
+    private static async Task<string> Deploy(MadeUpCluster cluster, string words, string? company = null, string settings = Settings, int expectedExitCode = ExitCode.Success)
+    {
+        using var folder = new TemporaryFolder();
+        foreach (var name in new[] { "fill-country", "compare-orders" })
+        {
+            Directory.CreateDirectory(Path.Combine(folder.Path, "scripts", name));
+            File.WriteAllText(Path.Combine(folder.Path, "scripts", name, $"{name}.csproj"), "<Project />");
+        }
+        Directory.CreateDirectory(Path.Combine(folder.Path, "company"));
+        if (company is not null) File.WriteAllText(Path.Combine(folder.Path, "company", "openshift.json"), company);
+        var (repository, output, json) = (new RepositoryFolder(folder.Path), new RecordedOutput(), (JsonObject)JsonNode.Parse(settings)!);
+        json["openShift"] = new JsonObject { ["server"] = "https://api.test:6443", ["project"] = "here" };
+        var loaded = new LoadedSettings(System.Text.Json.JsonSerializer.Deserialize<PlatformSettings>(json, SettingsFiles.Format)!, json, []);
+        var command = new DeployCommand(repository, new ScriptCatalog(repository), loaded, cluster, cluster, new FirstResult(cluster, output, TimeSpan.Zero), new CommandArguments(["deploy", .. words.Split(' ', StringSplitOptions.RemoveEmptyEntries)]), output, new FixedClock(new DateTimeOffset(2026, 12, 26, 4, 12, 0, TimeSpan.Zero)));
+        Expect.Equal(expectedExitCode, await command.Execute(CancellationToken.None), $"exit code of 'deploy {words}'");
+        return string.Join('\n', output.Lines);
+    }
+
+    private static async Task Git(string folder, string words)
+    {
+        var answer = await ExternalProgram.Run(new ProcessStartInfo("git", words) { WorkingDirectory = folder }, null, CancellationToken.None);
+        Expect.Equal(0, answer.ExitCode, $"exit code of 'git {words}', which says '{answer.Problem}'");
+    }
+}

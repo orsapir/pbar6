@@ -454,6 +454,28 @@
       },
       "additionalProperties": false
     },
+    "openShift": {
+      "description": "Where \u0027pbar deploy\u0027 starts the scripts of this place",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "server": {
+          "description": "Address of the cluster of this place, as \u0027oc whoami --show-server\u0027 shows it. pbar deploy refuses every other one",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project in OpenShift where the scripts of this place run",
+          "type": "string"
+        }
+      },
+      "required": [
+        "server",
+        "project"
+      ],
+      "additionalProperties": false
+    },
     "grafana": {
       "description": "Login for Grafana, when runs follow the load of a database",
       "type": [

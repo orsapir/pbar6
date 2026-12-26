@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+  <ImportGroup Condition="$([MSBuild]::VersionLessThan('$(NETCoreSdkVersion)', '8.0.200'))">
+    <Import Project="$(MSBuildExtensionsPath)/Containers/build/Microsoft.NET.Build.Containers.props" />
+    <Import Project="$(MSBuildExtensionsPath)/Containers/build/Microsoft.NET.Build.Containers.targets" />
+  </ImportGroup>
+</Project>

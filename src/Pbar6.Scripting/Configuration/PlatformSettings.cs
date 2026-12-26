@@ -31,6 +31,9 @@ public sealed record PlatformSettings
     [Description("What pbar6 writes to its log")]
     public LoggingSettings Logging { get; init; } = new();
 
+    [Description("Where 'pbar deploy' starts the scripts of this place")]
+    public OpenShiftSettings? OpenShift { get; init; }
+
     [Description("Login for Grafana, when runs follow the load of a database")]
     public GrafanaSettings? Grafana { get; init; }
 
