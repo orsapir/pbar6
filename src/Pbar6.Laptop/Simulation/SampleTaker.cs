@@ -1,6 +1,7 @@
 using Pbar6.Core.Databases.Messages;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Rehearsing;
@@ -8,8 +9,10 @@ using Pbar6.Core.Scripts;
 
 namespace Pbar6.Laptop.Simulation;
 
-public sealed class SampleTaker(AssembledScript assembled, ExecutionSettings settings)
+public sealed class SampleTaker(AssembledScript assembled, ExecutionSettings settings, TimeWindow window)
 {
+    public Task EnsureCanLook(CancellationToken cancellation) => RunSize.EnsureCanLook(assembled.Script.Source, window, settings, cancellation);
+
     public async Task<SimulationSample> Take(int records, CancellationToken cancellation)
     {
         var script = assembled.Script;

@@ -29,11 +29,13 @@ public sealed class ScheduleBook(ScheduleStores stores, PlaceCatalog places, Scr
     {
         var script = scripts.Read(request.Script);
         var changesData = script.Kind == ScriptKind.Reflow;
+        var compares = script.Kind == ScriptKind.Check;
         EnsureMayChange(place);
         request.Rhythm.EnsureRight();
         if (!string.IsNullOrEmpty(request.Variant) && !script.Variants.Contains(request.Variant)) throw new UserDecisionNeededException($"{script.Name} has no variant '{request.Variant}'.");
         if (request.LastHours is < 1 or > MostHours) throw new UserDecisionNeededException("Choose between 1 hour and 1 year.");
-        if (request.LastHours is not null && !changesData) throw new UserDecisionNeededException($"{script.Name} changes no data, so it needs no dates.");
+        if (request.LastHours is not null && script.Kind == ScriptKind.Store) throw new UserDecisionNeededException($"{script.Name} copies what is new, so it needs no dates.");
+        if (compares && request.LastHours is null != request.Everything) throw new UserDecisionNeededException("A comparison always needs one time range. Choose which records, such as the last 24 hours, or everything.");
         if (changesData && !script.HasDates) throw new UserDecisionNeededException($"{script.Name} does not say which field holds the date. Add .DateField(row => row.SomeDate) to the script.");
         if (changesData && request.LastHours is null) throw new UserDecisionNeededException("A run always needs dates. Choose which records, such as the last 24 hours.");
         if (changesData && places.IsProduction(place) && request.Confirmation != place) throw new UserDecisionNeededException($"Type the name of the place to confirm: {place}");

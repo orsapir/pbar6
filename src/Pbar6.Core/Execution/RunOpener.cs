@@ -43,6 +43,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         await fields.EnsureUsable(cancellation);
         var source = script.During(request.Window).Source;
         foreach (var target in script.Targets.OfType<ISendOnlyTarget>()) await target.EnsureUsable(cancellation);
+        await RunSize.EnsureAccepted(request, source, settings, cancellation);
         var scope = request.FirstRecords is { } records ? await FindScopeOfFirst(source, records, cancellation) : KeyRange.Everything;
         var plan = await source.PlanRanges(scope, settings.RecordsPerChunk, cancellation);
         if (plan.RecordCount == 0) throw request.Window.IsEverything ? new UserDecisionNeededException("The source has no records. That usually means a wrong table name or connection.") : new NoRecordsInDatesException(request.Window);

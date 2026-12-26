@@ -68,7 +68,7 @@ The broken value is the best way to choose them, as above. When a record does no
 .Where(document => WrongRecords.Ids.Contains(document["orderId"]!.ToString()))
 ```
 
-pbar6 still reads all records between the two dates, so choose dates that fit.
+pbar6 still reads all records between the two dates, so choose dates that fit. With more than a million, it says how many and [asks first](commands.md#a-large-run-asks-first).
 
 ## The way
 

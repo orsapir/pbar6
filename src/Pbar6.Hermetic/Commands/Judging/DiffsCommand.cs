@@ -13,7 +13,7 @@ public sealed class DiffsCommand(OpenGroups openGroups, SummaryPrinter printer, 
 
     public static string Name => "diffs";
 
-    public static string Description => "Shows the groups of differences. It compares now, unless the script saves its differences. Options: --json";
+    public static string Description => "Shows the groups of differences. It compares now, so it needs a time range: --from and --until, or --last-hours, or --everything. Only a script that saves its differences shows the last ones without it. Options: --json, --accept-size";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

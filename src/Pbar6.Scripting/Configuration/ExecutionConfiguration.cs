@@ -25,6 +25,9 @@ public sealed record ExecutionConfiguration
     [Description("Records in one chunk. A chunk is what a worker takes, and what is repeated when it dies")]
     public int RecordsPerChunk { get; init; } = Defaults.RecordsPerChunk;
 
+    [Description("A run or a comparison with more records than this shows its size first, and starts only with --accept-size. 0 always asks")]
+    public long AskAboveRecords { get; init; } = Defaults.AskAboveRecords;
+
     [Description("Seconds until the chunk of a silent worker goes to another one")]
     public double LeaseSeconds { get; init; } = Defaults.Lease.TotalSeconds;
 
@@ -47,6 +50,7 @@ public sealed record ExecutionConfiguration
         RecordsPerBatch = RecordsPerBatch,
         BytesPerBatch = (long)MegabytesPerBatch * Megabyte,
         RecordsPerChunk = RecordsPerChunk,
+        AskAboveRecords = AskAboveRecords,
         Lease = TimeSpan.FromSeconds(LeaseSeconds),
         OpenRecordsBeforeStop = OpenRecordsBeforeStop,
         OpenPercentBeforeStop = OpenPercentBeforeStop,

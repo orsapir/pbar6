@@ -5,6 +5,8 @@ using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Files;
+using Pbar6.Laptop.Simulation;
+using Pbar6.Laptop.Simulation.Probing;
 using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Finishing;
@@ -34,6 +36,8 @@ public static class DateRuleTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("a new run without both dates is refused and changes nothing", NewRunNeedsDates),
+        new("a run larger than the limit says how large it is, and starts only after a yes", LargeRunNeedsYes),
+        new("a look through a source larger than the limit asks for dates first", LargeSourceIsNotLookedThrough),
         new("an active run is helped without dates, but never started again by that", HelpNeedsNoDates),
         new("production asks for dates too", ProductionNeedsDates),
         new("a file is limited to dates, and a line without a date is not forgotten", FilesKnowDates),
@@ -53,6 +57,45 @@ public static class DateRuleTests
         await Verify.NothingChanged(world);
         Expect.Equal(ExitCode.Success, await Run(world, Always), "exit code with both dates");
         await Verify.EveryCountryIsFilled(world);
+    }
+
+    private static async Task LargeRunNeedsYes()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var engine = world.CreateEngine(CreateScript(world), TestWorld.QuickSettings with { AskAboveRecords = OrderCount - 1, MaxRecordsPerSecond = null });
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => engine.OpenOrJoin(new RunRequest { Window = Always }, CancellationToken.None));
+        Expect.That(problem.Message.Contains($"reads {OrderCount} records in about 3 tasks") && problem.Message.Contains("36,525.0 days") && problem.Message.Contains("--accept-size"), $"the size and how to go on, but it says: {problem.Message}");
+        Expect.That(await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None) is null, "no run and no tasks");
+        await Verify.NothingChanged(world);
+        var small = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(FirstRecords: 10) { Window = Always }, CancellationToken.None), CancellationToken.None);
+        Expect.Equal(10L, small.RecordCount, "records of a small run, which needs no yes");
+        var whole = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(StartNew: true) { Window = Always, SizeIsAccepted = true }, CancellationToken.None), CancellationToken.None);
+        Expect.Equal((RunState.Passed, (long)OrderCount), (whole.State, whole.RecordCount), "the whole run after a yes");
+        await Verify.EveryCountryIsFilled(world);
+    }
+
+    private static async Task LargeSourceIsNotLookedThrough()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var small = TestWorld.QuickSettings with { AskAboveRecords = OrderCount - 1 };
+        var assembled = new AssembledScript(CreateScript(world));
+        var date = new DateTimeOffset(world.OriginalOrders["400"].CreatedAt);
+        var oneRecord = new TimeWindow(date, date.AddMilliseconds(1));
+        foreach (var look in new Func<TimeWindow, string[], Task<int>>[] { Rehearse, Simulate })
+        {
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => look(TimeWindow.Everything, []));
+            Expect.That(problem.Message.Contains($"has {OrderCount} records, of all time") && problem.Message.Contains("choose dates with --from and --until") && problem.Message.Contains("Nothing was read"), $"the size and dates to choose, but it says: {problem.Message}");
+            Expect.Equal(ExitCode.Success, await look(oneRecord, []), "exit code for one record");
+            Expect.Equal(ExitCode.Success, await look(TimeWindow.Everything, ["--accept-size"]), "exit code after a yes");
+        }
+
+        Task<int> Rehearse(TimeWindow window, string[] options) => Create<RehearseCommand>(window, options, new RehearsalPrinter(new RecordedOutput()));
+
+        Task<int> Simulate(TimeWindow window, string[] options) =>
+            Create<SimulateCommand>(window, options, new SampleTaker(assembled.During(window), small, window), new ValueProber(), Array.Empty<IScenario>(), new RecordedOutput(), new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>() });
+
+        Task<int> Create<TCommand>(TimeWindow window, string[] options, params object[] parts) where TCommand : ICommand =>
+            ActivatorUtilities.CreateInstance<TCommand>(world.CreateServices(CreateScript(world).During(window), small), [.. parts, .. typeof(TCommand) == typeof(RehearseCommand) ? [window] : Array.Empty<object>(), new CommandArguments(["look", .. options])]).Execute(CancellationToken.None);
     }
 
     private static async Task HelpNeedsNoDates()
@@ -119,7 +162,7 @@ public static class DateRuleTests
         var printer = new ReportPrinter(output);
         var worker = Make<RunWorker>(progress, Make<RunWatcher>(progress, printer, WatchingPace.Usual, output), arguments, printer, output);
         var starter = Make<RunStarter>(Make<ProductionGate>(settings, arguments), worker, output);
-        var fullWay = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), arguments), starter, settings, output);
+        var fullWay = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), window, arguments), starter, settings, output);
         return new RunCommand(starter, fullWay, finder, window, arguments).Execute(CancellationToken.None);
 
         T Make<T>(params object[] parts) => ActivatorUtilities.CreateInstance<T>(provider, parts);

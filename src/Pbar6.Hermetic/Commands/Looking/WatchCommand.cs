@@ -10,7 +10,9 @@ public sealed class WatchCommand(AlertingCheck check, CommandArguments arguments
 
     public static string Name => "watch";
 
-    public static string Description => "Compares again and again. Options: --minutes";
+    public static string Description => "Compares again and again, until it is stopped. It needs a time range: --last-hours, or --from and --until, or --everything. Options: --minutes, --accept-size";
+
+    public static bool GoesOnUntilStopped(CommandArguments arguments) => true;
 
     public async Task<int> Execute(CancellationToken cancellation)
     {

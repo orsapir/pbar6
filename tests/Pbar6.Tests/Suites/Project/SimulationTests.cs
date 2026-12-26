@@ -1,5 +1,6 @@
 using Pbar6.Core.Execution;
 using Pbar6.Core.Problems;
+using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Scripts;
 using Pbar6.Laptop.Simulation;
 using Pbar6.Laptop.Simulation.Probing;
@@ -48,7 +49,7 @@ public static class SimulationTests
     private static async Task LateRecordsAreDone()
     {
         await using var world = await TestWorld.Create(300);
-        var sample = await new SampleTaker(new AssembledScript(world.CreateScript(TestWorld.Define(flow => flow.Where(order => order.Kind == "web").Set(order => order.Risk, order => order.Amount > 500 ? "high" : "normal")))), new ExecutionSettings { RecordsPerChunk = 20 }).Take(300, CancellationToken.None);
+        var sample = await new SampleTaker(new AssembledScript(world.CreateScript(TestWorld.Define(flow => flow.Where(order => order.Kind == "web").Set(order => order.Risk, order => order.Amount > 500 ? "high" : "normal")))), new ExecutionSettings { RecordsPerChunk = 20 }, TimeWindow.Everything).Take(300, CancellationToken.None);
         var result = await new LiveChanges().Play(sample, CancellationToken.None);
         Expect.That(result.IsRight && !result.Details.Contains("need a person"), $"every record to be right without a person, but: {result.Details}");
     }
@@ -63,5 +64,5 @@ public static class SimulationTests
     }
 
     private static Task<SimulationSample> TakeSample(TestWorld world, FlowDefinition<Order> definition) =>
-        new SampleTaker(new AssembledScript(world.CreateScript(definition)), new ExecutionSettings { RecordsPerChunk = 20 }).Take(SampleSize, CancellationToken.None);
+        new SampleTaker(new AssembledScript(world.CreateScript(definition)), new ExecutionSettings { RecordsPerChunk = 20 }, TimeWindow.Everything).Take(SampleSize, CancellationToken.None);
 }

@@ -1,3 +1,5 @@
+using Pbar6.Core.Execution;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Histories;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Runs;
@@ -10,7 +12,7 @@ using Pbar6.Scripting.Configuration;
 
 namespace Pbar6.Scripting.Commands.Running.Starting;
 
-public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunStarter starter, TaskStorage storage, AssembledScript assembled, PlatformSettings settings, ICommandOutput output)
+public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunStarter starter, TaskStorage storage, AssembledScript assembled, PlatformSettings settings, ExecutionSettings execution, ICommandOutput output)
 {
     private const int RecordsInSmallRun = 1_000;
 
@@ -45,6 +47,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
         if (request is { KeepOldValues: true, CostIsAccepted: false }) throw new UserDecisionNeededException($"See the cost first with 'run --{OldValueCost.KeepOption}'. Then add '--{OldValueCost.AcceptOption}' here.");
         await storage.Schema.EnsureReady(cancellation);
         new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).EnsureFree(request.Window);
+        await RunSize.EnsureAccepted(request with { FirstRecords = null }, assembled.Script.During(request.Window).Source, execution, cancellation);
     }
 
     private Task<int> Do(string title, ICommand command, CancellationToken cancellation)

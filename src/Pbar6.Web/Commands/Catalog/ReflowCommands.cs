@@ -14,8 +14,8 @@ public static class ReflowCommands
             new("failed", "Only the records that need a decision", InputKind.Switch),
             CommonInputs.OtherSources,
         ]),
-        new("rehearse", "Rehearse", "Computes records from everywhere in the source, and counts what would change.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "2000" }, CommonInputs.From, CommonInputs.Until, CommonInputs.OtherSources]),
-        new("simulate", "Simulate", "Plays crashes, live changes and odd values on a copy in memory. Not possible in production.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "300" }, CommonInputs.OtherSources]),
+        new("rehearse", "Rehearse", "Computes records from everywhere in the source, and counts what would change.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "2000" }, CommonInputs.From, CommonInputs.Until, CommonInputs.AcceptSize, CommonInputs.OtherSources]),
+        new("simulate", "Simulate", "Plays crashes, live changes and odd values on a copy in memory. Not possible in production.", CommandEffect.Nothing, [new("records", "Number of records", InputKind.Number) { Suggestion = "300" }, CommonInputs.From, CommonInputs.Until, CommonInputs.AcceptSize, CommonInputs.OtherSources]),
         new("run", "Run", "Starts a run on the dates you choose.", CommandEffect.YourData,
         [
             new("full", "First try, rehearse and do a small run. Stop when one of them finds a problem", InputKind.Switch),
@@ -25,6 +25,7 @@ public static class ReflowCommands
             new("new", "Start a new run, although the last one was stopped", InputKind.Switch) { IsRare = true },
             new(OldValueCost.KeepOption, "Keep the old values, so that this run can be undone", InputKind.Switch) { IsRare = true, Warning = "This is expensive. Before each change, pbar6 saves one more row for that record. For a billion records that can be more than 300 GB for each table or index, and the run takes longer." },
             new(OldValueCost.AcceptOption, "I know that this is expensive, and I need undo", InputKind.Switch) { Confirms = OldValueCost.KeepOption },
+            CommonInputs.AcceptSize,
             new("without-small-run", "Skip the small run that production needs", InputKind.Switch) { IsRare = true },
             CommonInputs.OtherSources,
         ]),

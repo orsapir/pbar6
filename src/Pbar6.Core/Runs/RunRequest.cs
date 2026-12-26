@@ -13,6 +13,8 @@ public sealed record RunRequest(string? Name = null, bool StartNew = false, int?
 
     public bool CostIsAccepted { get; init; }
 
+    public bool SizeIsAccepted { get; init; }
+
     public void EnsureHoldsRecords()
     {
         if (FirstRecords < 1) throw new UserDecisionNeededException("A small run needs at least one record, such as --first 10. Nothing was started.");

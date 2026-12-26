@@ -1,7 +1,9 @@
 using Pbar6.Core.Records.Reading;
 using Microsoft.Extensions.Logging;
 using Pbar6.Scripting.Configuration;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Runs;
+using Pbar6.Hermetic.Commands.Looking;
 using Pbar6.Scripting.Commands.Output;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Jobs.Running;
@@ -98,9 +100,9 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
         string[] variant = schedule.Variant is null ? [] : ["--variant", schedule.Variant];
         return library.Read(schedule.Script).Kind switch
         {
-            ScriptKind.Check => ["check", .. variant],
+            ScriptKind.Check => ["check", $"--{RunSize.AcceptOption}", .. schedule.LastHours is null ? [$"--{CheckDates.EverythingOption}"] : DescribeDates(schedule), .. variant],
             ScriptKind.Store => ["capture", "--once"],
-            _ => ["run", "--name", schedule.RunName, .. DescribeDates(schedule), .. variant],
+            _ => ["run", "--name", schedule.RunName, $"--{RunSize.AcceptOption}", .. DescribeDates(schedule), .. variant],
         };
     }
 

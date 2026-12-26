@@ -124,6 +124,10 @@ public static class ScheduleTests
         Expect.Equal(true, (await Read())["isActive"]!.GetValue<bool>(), "after going on");
         await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/delete");
         Expect.Equal(0, (await pages.Send(HttpMethod.Get, "api/places/load/schedules")).Body!.AsArray().Count, "schedules at the end");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-check", rhythm = nightly })).Contains("needs one time range"), "a comparison without a time range to be refused");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-check", rhythm = nightly, lastHours = 24, everything = true })).Contains("needs one time range"), "two answers to be refused");
+        foreach (var records in new object[] { new { script = "orders-check", rhythm = nightly, lastHours = 24 }, new { script = "orders-check", rhythm = nightly, everything = true } })
+            Expect.Equal(HttpStatusCode.OK, (await pages.Send(HttpMethod.Post, "api/places/load/schedules", records)).Status, "adding a comparison");
         await using var watching = await TestPages.Open(isDeployed: true, mayChangeProduction: false);
         Expect.That((await watching.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-old", rhythm = nightly, confirmation = "prod" })).Contains("may only look"), "production to be only for looking");
     }

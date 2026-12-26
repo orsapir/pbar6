@@ -28,6 +28,7 @@ public static class FullWayTests
     [
         new("run --full tries, rehearses, does a small run and then everything", GoesTheWholeWay),
         new("run --full stops before any change when a record fails", StopsAtProblem),
+        new("run --full says at the very beginning that the whole run would be large", LargeRunIsSaidFirst),
         new("run --full waits for a person in production after the small run", WaitsInProduction),
         new("run --full does not mix with an active run, and needs no second run for few records", KnowsWhenNotToGoOn),
         new("run --full can undo the small run too when old values are kept", SmallRunCanBeUndone),
@@ -54,6 +55,17 @@ public static class FullWayTests
         var (exitCode, shown) = await Go(world, broken, SmallFirst);
         Expect.That(exitCode != ExitCode.Success && shown.Contains("STOPPED after rehearse"), $"a stop after the rehearsal, but it shows: {shown}");
         await Verify.NothingChanged(world);
+    }
+
+    private static async Task LargeRunIsSaidFirst()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => Go(world, TestWorld.FillCountry(), SmallFirst, askAbove: OrderCount - 1));
+        Expect.That(problem.Message.Contains($"reads {OrderCount} records in about 6 tasks"), $"the size, but it says: {problem.Message}");
+        await Verify.NothingChanged(world);
+        var (exitCode, shown) = await Go(world, TestWorld.FillCountry(), SmallFirst with { SizeIsAccepted = true }, askAbove: OrderCount - 1);
+        Expect.Equal(ExitCode.Success, exitCode, $"exit code after a yes of {shown}");
+        await Verify.EveryCountryIsFilled(world);
     }
 
     private static async Task WaitsInProduction()
@@ -108,19 +120,19 @@ public static class FullWayTests
 
     private static PlatformSettings DescribePlace(bool isProduction) => new() { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
 
-    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false)
+    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false, long askAbove = long.MaxValue)
     {
         var output = new RecordedOutput();
-        var arguments = new CommandArguments(["run", "--full"]);
+        var arguments = new CommandArguments(request.SizeIsAccepted ? ["run", "--full", "--accept-size"] : ["run", "--full"]);
         var settings = DescribePlace(isProduction);
-        var provider = world.CreateServices(world.CreateScript(definition));
+        var provider = world.CreateServices(world.CreateScript(definition), TestWorld.QuickSettings with { AskAboveRecords = askAbove });
         var finder = Make<RunFinder>(arguments);
         var gate = Make<ProductionGate>(settings, arguments);
         var progress = Make<ProgressLog>();
         var watcher = Make<RunWatcher>(progress, new ReportPrinter(output), WatchingPace.Usual, output);
         var worker = Make<RunWorker>(progress, watcher, arguments, new ReportPrinter(output), output);
         var starter = Make<RunStarter>(gate, worker, output);
-        var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), arguments), starter, settings, output);
+        var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), request.Window, arguments), starter, settings, output);
         return (await way.Go(request, CancellationToken.None), string.Join('\n', output.Lines));
 
         T Make<T>(params object[] parts) => ActivatorUtilities.CreateInstance<T>(provider, parts);

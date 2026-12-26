@@ -35,6 +35,8 @@ public sealed class SqlRecordSource(SqlDatabase database, TableMapping mapping, 
     public async Task<SourcePlan> PlanRanges(KeyRange scope, int recordsPerRange, CancellationToken cancellation) =>
         await FindSlices(scope, cancellation) is { } found ? await found.Plan(scope, recordsPerRange, cancellation) : await PlanById(scope, recordsPerRange, cancellation);
 
+    public Task<long> CountAll(CancellationToken cancellation) => database.Query(session => session.ReadNumber($"select count(*) from {mapping.Table}{WhereInRange(KeyRange.Everything)}", RangeArguments(KeyRange.Everything)), cancellation);
+
     public async Task<IReadOnlyList<SourceRecord>> ReadNext(KeyRange range, BatchLimit limit, CancellationToken cancellation) =>
         await FindSlices(range, cancellation) is { } found ? await found.ReadNext(range, limit, cancellation) : await ReadNextById(range, limit, cancellation);
 

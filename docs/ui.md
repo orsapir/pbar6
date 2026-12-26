@@ -44,7 +44,7 @@ A schedule belongs to one place. It says which script, how often, and which reco
 - In production, a new version of a script needs one passed small run before its schedule works again.
 - Scheduled runs keep no old values, so they can't be undone and don't fill the task tables.
 
-Besides scripts that change data, checks can compare again and again, and message stores can copy new messages.
+Besides scripts that change data, checks can compare again and again, and message stores can copy new messages. For a check, choose the last hours too, or every record there is.
 
 ## How it works on OpenShift
 

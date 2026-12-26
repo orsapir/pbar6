@@ -17,6 +17,7 @@ public static class SourceContract
         var everything = records.Select(record => record.Id).ToList();
         Expect.Equal(everything.Count, everything.Distinct().Count(), "different records when everything is read");
         Expect.That(everything.ToHashSet().SetEquals(expectedIds), $"every record, but {expectedIds.Except(everything).Count()} are missing and {everything.Except(expectedIds).Count()} are strange");
+        Expect.Equal((long)everything.Count, await source.CountAll(CancellationToken.None), "counted records without a plan");
         await CheckRanges(source, KeyRange.Everything, everything);
         await CheckRanges(source, new KeyRange(null, records[RecordsPerRange + 1].Position), everything.Take(RecordsPerRange + 2).ToList());
     }

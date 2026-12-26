@@ -85,7 +85,7 @@ return await MessageStore.Of("order-events").Run(args);
 
 | Command | What it does |
 | --- | --- |
-| `capture` | Copies every new message, until it is stopped |
+| `capture` | Copies every new message, until it is stopped. Claude Code can't start this one |
 | `capture --once` | Copies what is there now, then ends |
 | `status` | Shows what is stored, what waits, and what was lost |
 

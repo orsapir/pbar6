@@ -29,7 +29,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
         if (resource.EndsWith(SearchSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Execute(resource[..^SearchSuffix.Length], (JsonObject)JsonNode.Parse(body)!));
         if (resource.EndsWith(AliasSuffix, StringComparison.Ordinal)) return DescribeAliases(resource[..^AliasSuffix.Length]);
         if (resource.EndsWith(MappingSuffix, StringComparison.Ordinal)) return DescribeMappings(resource[..^MappingSuffix.Length]);
-        if (resource.EndsWith(CountSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, new JsonObject { ["count"] = documents.FindIndices(resource[..^CountSuffix.Length]).Sum(index => documents.ReadAll(index).Count) });
+        if (resource.EndsWith(CountSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Count(resource[..^CountSuffix.Length], body.Length == 0 ? null : JsonNode.Parse(body)!["query"]?.AsObject()));
         if (resource.Split(DocumentPart) is [var index, var id]) return DescribeDocument(index, id);
         return (HttpStatusCode.BadRequest, new JsonObject { ["error"] = $"The stand-in does not know {path}." });
     }

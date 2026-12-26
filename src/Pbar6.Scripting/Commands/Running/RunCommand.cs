@@ -1,3 +1,4 @@
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Histories;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
@@ -10,13 +11,13 @@ public sealed class RunCommand(RunStarter starter, FullWay fullWay, RunFinder fi
 {
     public static string Name => "run";
 
-    public static string Description => "Starts a run on the dates from --from until --until, or helps with the active one. Both dates are needed. More options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --remote to let the pods in OpenShift do the work, --keep-old-values to be able to undo it, which is expensive";
+    public static string Description => "Starts a run on the dates from --from until --until, or helps with the active one. Both dates are needed. More options: --name, --new, --first NUMBER for a small run, --full to try, rehearse and do a small run before it, --remote to let the pods in OpenShift do the work, --keep-old-values to be able to undo it, which is expensive, --accept-size for a run that is larger than the setting askAboveRecords";
 
     public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { MustHaveDates = true, Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption) };
+        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { MustHaveDates = true, Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption), SizeIsAccepted = arguments.Has(RunSize.AcceptOption) };
         return arguments.Has("full") ? await fullWay.Go(request, cancellation) : (await starter.Start(request, cancellation)).ExitCode;
     }
 }

@@ -20,6 +20,7 @@ public static class CommandFormTests
     [
         new("every command has a form on the web pages", EveryCommandHasForm),
         new("a form becomes the words that somebody would type", FormsBecomeWords),
+        new("the forms ask for the time range of a comparison", ComparisonsNeedTimeRange),
         new("a value can't become another option", ValuesStayValues),
         new("the pages know what changes data", EffectsAreKnown),
         new("an expensive option explains its cost and needs a second yes", ExpensiveOptionsAreConfirmed),
@@ -48,6 +49,18 @@ public static class CommandFormTests
         Expect.Equal("orders-v4 orders-v5 --index orders --repair", Write(null, "compare", new() { ["old"] = ["orders-v4"], ["next"] = [" orders-v5 "], ["index"] = ["orders"], ["repair"] = ["yes"] }), "words of compare");
         Expect.Equal("--records 5 --id 1 --id 2", Write(ScriptKind.Reflow, "try", new() { ["id"] = ["1", "", "2"], ["records"] = ["5"] }), "words of try");
         return Task.CompletedTask;
+    }
+
+    private static async Task ComparisonsNeedTimeRange()
+    {
+        foreach (var command in new[] { "check", "diffs", "watch" })
+        {
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.FromResult(Write(ScriptKind.Check, command, [])));
+            Expect.That(problem.Message.Contains("is empty"), $"{command} to ask for a time range, but it says: {problem.Message}");
+            Expect.Equal("--everything", Write(ScriptKind.Check, command, new() { ["everything"] = ["yes"] }), $"words of {command} for everything");
+        }
+        Expect.Equal("--from 1 --until 2 --json", Write(ScriptKind.Check, "diffs", new() { ["from"] = ["1"], ["until"] = ["2"], ["json"] = ["yes"] }), "words of diffs for some dates");
+        Expect.Equal("--minutes 5 --last-hours 24", Write(ScriptKind.Check, "watch", new() { ["minutes"] = ["5"], ["last-hours"] = ["24"] }), "words of watch");
     }
 
     private static async Task ValuesStayValues()

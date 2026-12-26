@@ -1,3 +1,4 @@
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Problems;
 using Pbar6.Laptop.Simulation.Probing;
 using Pbar6.Scripting.Commands.Choosing;
@@ -12,11 +13,12 @@ public sealed class SimulateCommand(PlatformSettings settings, SampleTaker sampl
 
     public static string Name => "simulate";
 
-    public static string Description => "Plays dangerous situations and odd values on a copy of some records in memory. Writes to no database. Options: --records";
+    public static string Description => "Plays dangerous situations and odd values on a copy of some records in memory. Writes to no database. Options: --records, --from, --until, --accept-size for a source with more records than the setting askAboveRecords";
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
         if (settings.IsProduction) throw new UserDecisionNeededException("This place is production. Simulate on a laptop or on load: --on load");
+        if (!arguments.Has(RunSize.AcceptOption)) await sampler.EnsureCanLook(cancellation);
         var sample = await sampler.Take(arguments.FindNumber("records") ?? DefaultRecords, cancellation);
         output.Show($"Simulating with a copy of {sample.Records.Count:N0} records. No database is written.");
         var failures = 0;

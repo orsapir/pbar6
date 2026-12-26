@@ -8,11 +8,13 @@ import { createDateFields } from './dateFields.js';
 
 const effects = ['nothing', 'files', 'ownTables', 'yourData'];
 const personInputs = ['by', 'owner'];
+const everything = 'everything';
 
 export async function openCommand({ place, form, script, variants = [], variant, values = {}, hasDates = true }) {
   const sources = await loadContents(place).catch(() => ({ indices: [], topics: [], datasets: [], dataSources: [] }));
-  const inputs = form.inputs.filter(input => !personInputs.includes(input.name) && (hasDates || input.kind !== 'time'));
-  const lacksDates = !hasDates && form.inputs.some(input => input.kind === 'time' && input.isRequired) && !values.name;
+  const inputs = form.inputs.filter(input => !personInputs.includes(input.name) && (hasDates || (input.kind !== 'time' && input.name !== 'last-hours')));
+  const canTakeEverything = form.inputs.some(input => input.name === everything);
+  const lacksDates = !hasDates && !canTakeEverything && form.inputs.some(input => input.kind === 'time' && input.isRequired) && !values.name;
   const rare = inputs.filter(input => input.isRare);
   const agreements = inputs.filter(input => input.confirms).map(input => createAgreement(input, inputs));
   const effect = h('div');
@@ -26,10 +28,11 @@ export async function openCommand({ place, form, script, variants = [], variant,
   const body = h('form', { class: 'dialog', novalidate: true, oninput: refresh, onsubmit: start },
     h('header', {}, h('h2', {}, script ? `${form.title}: ${script}` : form.title), h('p', { class: 'quiet' }, form.about)),
     variants.length > 0 && h('div', { class: 'field' }, h('label', { for: 'variant' }, 'Variant'), variantSelect),
-    inputs.filter(input => !rare.includes(input) && !input.confirms && input.kind !== 'time').map(input => createField(input, sources, values[input.name])),
-    inputs.some(input => input.kind === 'time') && createDateFields(values, inputs.some(input => input.kind === 'time' && input.isRequired)),
+    inputs.filter(input => !rare.includes(input) && !input.confirms && input.kind !== 'time' && input.name !== everything).map(input => createField(input, sources, values[input.name])),
+    inputs.some(input => input.kind === 'time') && createDateFields(values, explainDates(inputs, canTakeEverything)),
+    inputs.filter(input => input.name === everything).map(input => createField(input, sources, values[input.name])),
     lacksDates && notice('A run needs dates, and this script does not say which field holds them. Add .DateField(row => row.SomeDate) to the script first.', true),
-    !hasDates && !lacksDates && form.inputs.some(input => input.kind === 'time') && h('p', { class: 'quiet small' }, 'To choose dates here, add .DateField(row => row.SomeDate) to the script.'),
+    !hasDates && !lacksDates && form.inputs.some(input => input.kind === 'time' || input.name === 'last-hours') && h('p', { class: 'quiet small' }, `To choose dates here, add ${canTakeEverything ? 'date: row => row.SomeDate to each table in the script' : '.DateField(row => row.SomeDate) to the script'}.`),
     rare.length > 0 && h('details', {}, h('summary', {}, 'More options'), rare.map(input => createField(input, sources, values[input.name]))),
     agreements.map(agreement => agreement.element), effect, confirmField, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));
@@ -60,7 +63,7 @@ export async function openCommand({ place, form, script, variants = [], variant,
 
   async function start(event) {
     event.preventDefault();
-    const missing = inputs.find(input => input.isRequired && readField(body, input).length === 0 && !(input.notNeededWith && body.elements[input.notNeededWith]?.value));
+    const missing = inputs.find(input => input.isRequired && readField(body, input).length === 0 && !(input.notNeededWith && isGiven(body.elements[input.notNeededWith])));
     if (missing) {
       showProblem(problem, { message: `Fill in "${missing.label}".` });
       body.elements[missing.name].focus();
@@ -77,6 +80,15 @@ export async function openCommand({ place, form, script, variants = [], variant,
       submit.disabled = false;
     }
   }
+}
+
+function isGiven(control) {
+  return control?.type === 'checkbox' ? control.checked : Boolean(control?.value);
+}
+
+function explainDates(inputs, canTakeEverything) {
+  if (canTakeEverything) return 'A comparison needs both dates.';
+  return inputs.some(input => input.kind === 'time' && input.isRequired) ? 'A run always needs both dates.' : 'Leave them empty for all records.';
 }
 
 function createAgreement(input, inputs) {

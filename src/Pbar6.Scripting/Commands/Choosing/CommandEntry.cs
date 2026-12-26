@@ -1,3 +1,6 @@
 namespace Pbar6.Scripting.Commands.Choosing;
 
-public sealed record CommandEntry(string Name, string Description, bool IsFallback, Func<CommandArguments, bool> NeedsPersonInProduction, Func<IServiceProvider, ICommand> Create);
+public sealed record CommandEntry(string Name, string Description, bool IsFallback, Func<CommandArguments, bool> NeedsPersonInProduction, Func<IServiceProvider, ICommand> Create)
+{
+    public Func<CommandArguments, bool> GoesOnUntilStopped { get; init; } = _ => false;
+}

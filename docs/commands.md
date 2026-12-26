@@ -40,7 +40,24 @@ A new run needs both `--from` and `--until`, also a small one, one on the pages 
 - Only helping needs no dates: `run` in a second terminal joins the run that is active, and takes its dates.
 - The script names the date: `.DateField(order => order.CreatedAt)`. This works for tables and files. An index can have `dateField` in the settings instead. For stored Kafka messages, it is the time when the newest message of a record was sent.
 - **A row without a date is in no run.** A table can have such rows when its date column may be empty. Look for them once. A file with such a line is refused.
-- `try` and `rehearse` change nothing, so dates are optional there.
+- `try`, `rehearse` and `simulate` change nothing, so dates are optional there. Give the same dates anyway: then you see the records that the run will change.
+
+### A large run asks first
+
+A run has a fixed list of tasks, so it always ends. pbar6 counts the records before it makes the first task. With more than a million records, it only shows the size and starts nothing:
+
+```text
+This run is LARGE: it reads 84,210,000 records in about 1,872 tasks, from 2026-11-01 00:00:00 UTC until 2026-12-01 00:00:00 UTC, which is 30.0 days.
+```
+
+- Not what you want? Choose fewer days.
+- When it is, start the same command with `--accept-size`. Claude Code shows the numbers to a person first, and never adds it alone.
+- `execution.askAboveRecords` in the settings changes the limit. With `0`, every run and every comparison asks.
+- The number is what pbar6 reads. A `.Where(...)` in the script is not counted, because pbar6 only knows a record after reading it.
+- A schedule does not ask at night. Its person already chose the hours.
+- `rehearse` and `simulate` ask too, when you give them no dates and the source is that large. They would look through all of it to choose their records.
+
+**Only `watch` and `capture` go on until somebody stops them.** Everything else ends by itself. They say so when they start, and Claude Code can't start them. It uses `check` and `capture --once`.
 
 ### The whole way with one command
 
@@ -124,7 +141,7 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work) | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work). `--accept-size` is the yes to a [large run](#a-large-run-asks-first) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
@@ -139,21 +156,29 @@ Without old values, this is different:
 - Schedules are on the web pages, see [ui.md](ui.md#schedules).
 - pbar6 never creates a table, an index or a topic by itself. When its own tables are missing, every command stops and names `pbar init`.
 
-Dates, for `run`, `try` and `rehearse`: `--from 2026-12-01 --until 2026-12-08`. The first moment counts, the last one does not. A time (`2026-12-01T14:30`, UTC without a zone) or milliseconds work too. The script must name the date with `.DateField(order => order.CreatedAt)`. The database then reads only these records, so give that column an index. For a script that reads an index, `dateField` in the settings is enough.
+Dates, for `run`, `try`, `rehearse` and `simulate`: `--from 2026-12-01 --until 2026-12-08`. The first moment counts, the last one does not. A time (`2026-12-01T14:30`, UTC without a zone) or milliseconds work too. The script must name the date with `.DateField(order => order.CreatedAt)`. The database then reads only these records, so give that column an index. For a script that reads an index, `dateField` in the settings is enough.
 
 ## A check
 
 | Command | How it works | Changes |
 | --- | --- | --- |
 | `fields` | The same as above | nothing |
-| `check` | Compares all data sources once, and puts equal differences into one group. `--from` and `--until` limit it to these dates, also for `watch` and `diffs` | own tables |
-| `watch` | Does that every 5 minutes. `--minutes` changes it | own tables |
-| `diffs` | Compares now and shows the groups of differences. When the script saves its differences, it shows the last comparison instead. `--json` is for programs | nothing |
+| `check` | Compares all data sources once, and puts equal differences into one group. Needs a time range, see below | own tables |
+| `watch` | Does that every 5 minutes, until you stop it. `--minutes` changes it. Needs a time range, see below | own tables |
+| `diffs` | Compares now and shows the groups of differences. Needs a time range, see below. When the script saves its differences, it shows the last comparison instead. `--json` is for programs | nothing |
 | `trace` | Reads one record from every data source and shows them together. Needs `--id` | nothing |
 | `propose` | Saves a verdict for a group: harmless, bad or unsure. Claude Code can do this | own tables |
 | `approve` | Turns the verdict into a rule. Only a person does this | own tables |
 
-A check never changes the data that it compares.
+A check never changes the data that it compares, but it reads all of it. So `check`, `watch` and `diffs` always need one of these, and compare nothing without it:
+
+| Option | It compares |
+| --- | --- |
+| `--from 2026-12-01 --until 2026-12-02` | These dates |
+| `--last-hours 24` | The last 24 hours before each comparison. The right one for `watch` |
+| `--everything` | Every record there is |
+
+With more than a million records, they [ask first](#a-large-run-asks-first), just like a run.
 
 ## A store of Kafka messages
 

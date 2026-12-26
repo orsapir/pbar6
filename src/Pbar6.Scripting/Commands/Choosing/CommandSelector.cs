@@ -20,6 +20,7 @@ public sealed class CommandSelector(IServiceProvider services, IEnumerable<Comma
     private Task<int> Execute(CommandEntry chosen, CancellationToken cancellation)
     {
         if (chosen.NeedsPersonInProduction(arguments)) services.GetRequiredService<PersonGate>().EnsureStartedByPerson(chosen.Name);
+        if (chosen.GoesOnUntilStopped(arguments)) services.GetRequiredService<PersonGate>().EnsureMayGoOn(chosen.Name);
         return chosen.Create(services).Execute(cancellation);
     }
 }

@@ -3,12 +3,12 @@ import { h } from '../common/dom.js';
 const hour = 3_600_000;
 const quickChoices = [['Last hour', 1], ['Last 24 hours', 24], ['Last 7 days', 168], ['Last 30 days', 720]];
 
-export function createDateFields(values = {}, isRequired = false) {
+export function createDateFields(values, explanation) {
   const from = createMoment('from', 'From', values.from);
   const until = createMoment('until', 'Until', values.until);
   return h('fieldset', { class: 'dates' },
     h('legend', {}, 'Dates'),
-    h('p', { class: 'hint' }, `${isRequired ? 'A run always needs both dates.' : 'Leave them empty for all records.'} "From" counts, "Until" does not. Times are in your time zone, ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`),
+    h('p', { class: 'hint' }, `${explanation} "From" counts, "Until" does not. Times are in your time zone, ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`),
     from.element, until.element,
     h('div', { class: 'buttons' }, quickChoices.map(([title, hours]) => h('button', { class: 'button small', type: 'button', onclick: () => choose(hours) }, title)), h('button', { class: 'bare small', type: 'button', onclick: clear }, 'Clear')));
 

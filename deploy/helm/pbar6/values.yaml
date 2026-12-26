@@ -13,6 +13,7 @@ pods: 4
 replacementsForDeadPods: 1000
 podFailurePolicy: true
 minutesBetweenChecks: 5
+lastHours: ""
 
 resources:
   requests:

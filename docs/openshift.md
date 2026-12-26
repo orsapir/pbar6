@@ -49,10 +49,11 @@ helm install orders-details-1 deploy\helm\pbar6 --set image=YOUR-REGISTRY/pbar6/
 `secrets` names every secret that the settings use, also `pbar6-tasks` for the task tables, and `grafana` when you use it.
 
 - `from` and `until` are needed. Without them, Helm installs nothing.
+- With more than a million records, the pods start nothing, and their log says how many there are. When you want it, add `--set "arguments={--accept-size}"`.
 - Every run is its own release, so runs never replace each other.
 - `--set pods=20` with `helm upgrade` adds pods to a run.
 - `--set "arguments={--variant,archive}"` runs a variant.
-- `--set mode=check` starts an always-on check.
+- `--set mode=check --set lastHours=24` starts an always-on check. Each time, it compares the last 24 hours. `lastHours=everything` compares all records.
 - `--set mode=store` keeps the messages of a Kafka topic. See [kafka.md](kafka.md).
 - With `logging.format` set to `json`, each log line is one JSON object with `time`, `level` and `message`. `Run` and `Worker` say where it comes from. The logs are written with Serilog.
 

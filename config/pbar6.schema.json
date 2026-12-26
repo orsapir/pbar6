@@ -396,6 +396,14 @@
           ],
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
+        "askAboveRecords": {
+          "description": "A run or a comparison with more records than this shows its size first, and starts only with --accept-size. 0 always asks",
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
         "leaseSeconds": {
           "description": "Seconds until the chunk of a silent worker goes to another one",
           "type": [

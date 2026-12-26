@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Pbar6.Core.Databases.Sources;
+using Pbar6.Core.Execution;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Elasticsearch.Documents;
@@ -8,14 +9,17 @@ using Pbar6.Hermetic.Building;
 using Pbar6.Hermetic.Checking;
 using Pbar6.Hermetic.Checking.Chains;
 using Pbar6.Hermetic.Checking.Confirming;
+using Pbar6.Hermetic.Commands.Looking;
 using Pbar6.Hermetic.Storage.InProcess;
 using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Scripting.Assembling;
+using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.References;
 using Pbar6.Sql.Tables;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
+using Pbar6.Tests.World.Clocks;
 
 namespace Pbar6.Tests.Suites.Checks;
 
@@ -24,6 +28,7 @@ public static class EnvironmentTests
     private const int OrderCount = 80;
 
     private static readonly TimeSpan NoDelay = TimeSpan.FromMilliseconds(-1_000);
+    private static readonly DateTimeOffset Now = new(2026, 12, 26, 0, 0, 0, TimeSpan.Zero);
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
@@ -33,6 +38,8 @@ public static class EnvironmentTests
         new("a record whose date moved out of the compared dates is not lost", MovedRecordIsFound),
         new("a source without a date can't be limited to dates", SourceWithoutDateIsRefused),
         new("a comparison counts its records, and one without any is no success", EmptyComparisonIsNoSuccess),
+        new("a comparison without a time range is refused, unless somebody asks for everything", TimeRangeIsNeeded),
+        new("a comparison larger than the limit says how large it is, and starts only after a yes", LargeComparisonNeedsYes),
     ];
 
     private static async Task EveryFieldIsCompared()
@@ -101,6 +108,37 @@ public static class EnvironmentTests
         Expect.That(nothing is { ComparedNothing: true, IsHermetic: false, OpenGroups.Count: 0 }, "no success without records");
     }
 
+    private static async Task TimeRangeIsNeeded()
+    {
+        foreach (var words in new[] { "", "--from 2026-12-01", "--until 2026-12-02", "--last-hours 0", "--last-hours 9000", "--last-hours 24 --everything", "--last-hours 24 --from 2026-12-01 --until 2026-12-02", "--everything --until 2026-12-02" })
+        {
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.Run(() => Choose(words)));
+            Expect.That(problem.Message.Contains("Nothing was compared"), $"a refusal for '{words}', but it says: {problem.Message}");
+        }
+        Expect.Equal(new TimeWindow(Now.AddHours(-24), Now), Choose("--last-hours 24"), "the last day");
+        Expect.Equal(new TimeWindow(Now.AddDays(-2), Now.AddDays(-1)), Choose("--from 2026-12-24 --until 2026-12-25"), "two dates");
+        Expect.Equal(TimeWindow.Everything, Choose("--everything"), "everything, because somebody asked for it");
+    }
+
+    private static async Task LargeComparisonNeedsYes()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var chain = Connect(TableAndIndex(world));
+        var limit = new ExecutionSettings { AskAboveRecords = OrderCount - 1 };
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => Scope("--everything", limit).Choose(CancellationToken.None));
+        Expect.That(problem.Message.Contains($"table has {OrderCount} records of all time") && problem.Message.Contains("--accept-size") && problem.Message.Contains("Nothing was compared"), $"the size and how to go on, but it says: {problem.Message}");
+        var date = new DateTimeOffset(world.OriginalOrders["400"].CreatedAt).ToUnixTimeMilliseconds();
+        await Scope($"--from {date} --until {date + 1}", limit).Choose(CancellationToken.None);
+        await Scope("--everything --accept-size", limit).Choose(CancellationToken.None);
+        await Scope("--everything", limit with { AskAboveRecords = OrderCount }).Choose(CancellationToken.None);
+
+        CheckScope Scope(string words, ExecutionSettings settings) => new(chain, Parse(words), settings, new FixedClock(Now));
+    }
+
+    private static TimeWindow Choose(string words) => new CheckDates(Parse(words), new FixedClock(Now)).Choose();
+
+    private static CommandArguments Parse(string words) => new(["diffs", .. words.Split(' ', StringSplitOptions.RemoveEmptyEntries)]);
+
     private static ChainBuilder<JsonObject> WholeDocuments(TestWorld production, TestWorld load) => Hermeticity.Chain<JsonObject>("orders").From(Documents(production, "production"), document => document).Then(Documents(load, "load"), document => document);
 
     private static ChainBuilder<OrderFacts> TableAndIndex(TestWorld world) => Hermeticity.Chain<OrderFacts>("orders")
@@ -133,8 +171,8 @@ public static class EnvironmentTests
     {
         await world.Index.Refresh();
         await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
-        var chain = Connect(check).During(dates ?? TimeWindow.Everything);
-        return await new ChainInspector(chain, new LatestDifferences(new SqlDifferenceRules(world.OrderDatabase)), new SqlFormatMemory(world.OrderDatabase), new SecondLook(chain, NullLogger<SecondLook>.Instance)).Inspect(CancellationToken.None);
+        var chain = Connect(check);
+        return await new ChainInspector(chain, new LatestDifferences(new SqlDifferenceRules(world.OrderDatabase)), new SqlFormatMemory(world.OrderDatabase), new SecondLook(chain, NullLogger<SecondLook>.Instance), _ => Task.FromResult(chain.During(dates ?? TimeWindow.Everything))).Inspect(CancellationToken.None);
     }
 
     private sealed record OrderFacts(double Amount, string Kind, DateTime CreatedAt);

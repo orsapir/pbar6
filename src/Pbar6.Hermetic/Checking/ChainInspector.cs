@@ -4,7 +4,7 @@ using Pbar6.Hermetic.Storage;
 
 namespace Pbar6.Hermetic.Checking;
 
-public sealed class ChainInspector(Chain chain, IDifferenceLog log, IFormatMemory formats, SecondLook secondLook)
+public sealed class ChainInspector(Chain chain, IDifferenceLog log, IFormatMemory formats, SecondLook secondLook, Func<CancellationToken, Task<Chain>>? choose = null)
 {
     private const int RecordsToLearnFrom = 4_000;
 
@@ -23,8 +23,9 @@ public sealed class ChainInspector(Chain chain, IDifferenceLog log, IFormatMemor
     private async Task<IReadOnlyList<FoundDifference>> Compare(Dictionary<string, long> listed, CancellationToken cancellation)
     {
         var found = new List<FoundDifference>();
-        foreach (var link in chain.Links) found.AddRange(await InspectFormats(link, cancellation));
-        foreach (var step in chain.Steps)
+        var chosen = choose is null ? chain : await choose(cancellation);
+        foreach (var link in chosen.Links) found.AddRange(await InspectFormats(link, cancellation));
+        foreach (var step in chosen.Steps)
         {
             var inspector = new StepInspector(step);
             await foreach (var difference in inspector.Inspect(cancellation)) found.Add(difference);

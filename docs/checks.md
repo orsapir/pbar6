@@ -4,9 +4,9 @@ A check is a script folder too. `scripts/orders-hermetic` is an example.
 
 ```csharp
 return await Hermeticity.Chain<OrderFacts>("orders")
-    .From(Database("orders-db").Table<Order>("ORDERS"), order => new OrderFacts(order.Amount, order.Kind))
-    .Then(Index<Order>("orders"), order => new OrderFacts(order.Amount, order.Kind))
-    .Then(File<Order>("exports", "orders.jsonl"), order => new OrderFacts(order.Amount, order.Kind))
+    .From(Database("orders-db").Table<Order>("ORDERS"), order => new OrderFacts(order.Amount, order.Kind), date: order => order.CreatedAt)
+    .Then(Index<Order>("orders"), order => new OrderFacts(order.Amount, order.Kind), date: order => order.CreatedAt)
+    .Then(File<Order>("exports", "orders.jsonl"), order => new OrderFacts(order.Amount, order.Kind), date: order => order.CreatedAt)
     .Then(Api("orders-api").Get<Order>("/orders/{id}"), order => new OrderFacts(order.Amount, order.Kind))
     .Run(args);
 ```
@@ -15,15 +15,18 @@ return await Hermeticity.Chain<OrderFacts>("orders")
 - Each one is compared with the next one, so a difference names the step where it starts.
 - Each source turns its own format into the common record.
 - An API can only be asked by ID, so a table, an index or a file must stand next to it.
+- `date:` says which field holds the date of a record. An index can have `dateField` in the settings instead.
 
 | Command | What it does |
 | --- | --- |
-| `check` | Compares everything once. `--from` and `--until` limit it to these dates, also for `diffs` and `watch` |
-| `watch --minutes 5` | Compares again and again |
-| `diffs --json` | Compares now, and shows the groups of differences |
+| `check --from 2026-12-01 --until 2026-12-02` | Compares these dates once |
+| `watch --minutes 5 --last-hours 24` | Compares the last 24 hours again and again, until you stop it |
+| `diffs --from 2026-12-01 --until 2026-12-02 --json` | Compares now, and shows the groups of differences |
 | `trace --id ID` | Shows one record in every source |
 | `propose --group ID --verdict harmless --reason TEXT` | Saves a verdict. Claude Code can do this |
 | `approve --group ID --by NAME` | Turns the verdict into a rule. Only a person does this |
+
+**A comparison always needs a time range.** Without `--from` and `--until`, `--last-hours` or `--everything`, it compares nothing. With more than a million records it says how many there are, and waits for `--accept-size`. See [commands.md](commands.md#a-check).
 
 ## Compare load with production after a change
 
@@ -51,6 +54,7 @@ Here the first one is the change, and the other two are bugs.
 - `prod-orders` is an index in `config/places/load.json`. Its data source is production, with `"readOnly": true` and a login that can only read. See [repair.md](repair.md#the-other-production).
 - For a table: `--compare prod-orders-db/ORDERS --table orders-db/ORDERS`. Its record names every column. A column that you remove is not compared.
 - `.Ignore("updatedAt", "source")` in the script leaves out what always differs, `source` with everything inside.
+- Begin with one hour. When that looks right, take a day.
 - Let `--until` be an hour ago, so that nothing is still on its way. `diffs` does not wait. `check` waits the allowed delay and looks again.
 - Do it once before the change goes to load. What differs then has another reason, such as other master data.
 

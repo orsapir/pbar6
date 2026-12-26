@@ -41,7 +41,7 @@ public sealed class ScriptLibrary(ScriptCatalog catalog, ScriptVersions versions
         return code.Contains("Hermeticity.") ? ScriptKind.Check : code.Contains("MessageStore.") ? ScriptKind.Store : ScriptKind.Reflow;
     }
 
-    private static bool HasDates(string code) => code.Contains(".DateField(") || code.Contains("From(Index(") || code.Contains("From(Index<") || code.Contains(".Stored<");
+    private static bool HasDates(string code) => code.Contains(".DateField(") || code.Contains("From(Index(") || code.Contains("From(Index<") || code.Contains(".Stored<") || code.Contains(" date: ");
 
     private static string ReadCode(ScriptFolder script)
     {

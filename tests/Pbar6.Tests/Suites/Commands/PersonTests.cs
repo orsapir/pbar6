@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Pbar6.Core.Problems;
+using Pbar6.Hermetic.Commands.Looking;
+using Pbar6.Kafka.Storing;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration;
@@ -24,6 +26,7 @@ public static class PersonTests
         new("in production, a person types the name of the place before something changes", PersonTypesPlace),
         new("in production, only the pages and OpenShift start something without a terminal", OnlyPagesAndPodsNeedNoTerminal),
         new("a command that Claude Code started is recognized", ClaudeIsRecognized),
+        new("a command that goes on until it is stopped says so, and Claude Code can't start it", EndlessCommandsAreForPeople),
     ];
 
     private static Task ChangingCommandsNeedPerson()
@@ -69,6 +72,24 @@ public static class PersonTests
         Expect.That(!CommandStarter.Read(_ => null, false).IsPagesOrPod, "nothing else to be taken for the pages");
     }
 
+    private static async Task EndlessCommandsAreForPeople()
+    {
+        Expect.That(WatchCommand.GoesOnUntilStopped(Words("watch")) && CaptureCommand.GoesOnUntilStopped(Words("capture")), "watch and capture to go on");
+        Expect.That(!CaptureCommand.GoesOnUntilStopped(Words("capture", "--once")), "capture --once to end");
+        var services = new ServiceCollection();
+        services.AddCommand<WatchCommand>();
+        Expect.That(services.Select(service => service.ImplementationInstance).OfType<CommandEntry>().Single().GoesOnUntilStopped(Words("watch")), "the list of commands to know it");
+        foreach (var isProduction in new[] { false, true })
+        {
+            var shown = new RecordedOutput();
+            Expect.Equal(Started, await Start("watch", isProduction, isClaude: false, shown: shown), "a person who starts it");
+            Expect.That(shown.Lines.Any(line => line.Contains("until you stop it with Ctrl+C")), "a line that says how to stop it");
+            Expect.Equal(Started, await Start("watch", isProduction, isClaude: false, isPagesOrPod: true), "a pod that starts it");
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Start("watch", isProduction, isClaude: true));
+            Expect.That(problem.Message.Contains("Nothing was started") && problem.Message.Contains("'check'"), $"what to do instead, but it says: {problem.Message}");
+        }
+    }
+
     private static Task ClaudeIsRecognized()
     {
         Expect.That(CommandStarter.Read(name => name == "CLAUDECODE" ? "1" : null, true).IsClaudeCode, "Claude Code to be recognized");
@@ -78,11 +99,11 @@ public static class PersonTests
         return Task.CompletedTask;
     }
 
-    private static Task<int> Start(string command, bool isProduction, bool isClaude, Func<string?>? answer = null, bool isPagesOrPod = false)
+    private static Task<int> Start(string command, bool isProduction, bool isClaude, Func<string?>? answer = null, bool isPagesOrPod = false, RecordedOutput? shown = null)
     {
         var settings = new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
-        var provider = new ServiceCollection().AddSingleton(new PersonGate(settings, new CommandStarter(isClaude, isPagesOrPod, "prod1", answer), new RecordedOutput())).BuildServiceProvider();
-        CommandEntry[] entries = [new("run", "changes data", false, _ => true, _ => new Reports()), new("try", "only looks", false, _ => false, _ => new Reports())];
+        var provider = new ServiceCollection().AddSingleton(new PersonGate(settings, new CommandStarter(isClaude, isPagesOrPod, "prod1", answer), shown ?? new RecordedOutput())).BuildServiceProvider();
+        CommandEntry[] entries = [new("run", "changes data", false, _ => true, _ => new Reports()), new("try", "only looks", false, _ => false, _ => new Reports()), new("watch", "goes on", false, _ => false, _ => new Reports()) { GoesOnUntilStopped = _ => true }];
         return new CommandSelector(provider, entries, Words(command), new RecordedOutput()).Execute(CancellationToken.None);
     }
 

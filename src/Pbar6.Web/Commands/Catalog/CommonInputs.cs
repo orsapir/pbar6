@@ -1,3 +1,5 @@
+using Pbar6.Core.Execution.Safety;
+
 namespace Pbar6.Web.Commands.Catalog;
 
 public static class CommonInputs
@@ -15,6 +17,8 @@ public static class CommonInputs
     public static readonly CommandInput From = new("from", "From", InputKind.Time);
 
     public static readonly CommandInput Until = new("until", "Until", InputKind.Time);
+
+    public static readonly CommandInput AcceptSize = new(RunSize.AcceptOption, "Start it, although it is large", InputKind.Switch) { IsRare = true };
 
     public static readonly CommandInput By = new("by", "Your name", InputKind.Text) { IsRequired = true, ChoicesFrom = FromUser };
 

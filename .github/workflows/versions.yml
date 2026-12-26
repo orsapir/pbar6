@@ -87,6 +87,21 @@ jobs:
           .\pbar check
           dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic"
 
+  charts:
+    name: The charts for OpenShift can be filled in
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo '{}' > settings.json
+          fill() { helm template test deploy/helm/pbar6 --set image=pbar6:1 --set-file settings=settings.json "$@"; }
+          fill --set from=2026-12-01 --set until=2026-12-02 --set "arguments={--accept-size}" | grep args:
+          fill --set mode=check --set lastHours=24 | grep args:
+          fill --set mode=check --set lastHours=everything | grep args:
+          fill --set mode=store | grep args:
+          helm template test deploy/helm/pbar6-ui --set image=pbar6-ui:1 --set "places={load}" | grep -c kind:
+          for wrong in "mode=run" "mode=check"; do if fill --set "$wrong" > /dev/null; then echo "$wrong without a time range is accepted"; exit 1; fi; done
+
   servers:
     name: ${{ matrix.search }}, Kafka ${{ matrix.kafka }}, ${{ matrix.oracle }} with driver ${{ matrix.driver }}
     runs-on: ubuntu-latest
@@ -124,7 +139,7 @@ jobs:
           else
             bin/kafka-storage.sh format --standalone -t "$(bin/kafka-storage.sh random-uuid)" -c config/server.properties
           fi
-          echo "auto.create.topics.enable=false" >> config/server.properties
+          printf '\nauto.create.topics.enable=false\n' >> config/server.properties
           bin/kafka-server-start.sh -daemon config/server.properties
           for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
           ready() { for try in $(seq 1 60); do [ "$(docker logs oracle 2>&1 | grep -c "DATABASE IS READY TO USE")" -ge "$1" ] && return; sleep 5; done; }

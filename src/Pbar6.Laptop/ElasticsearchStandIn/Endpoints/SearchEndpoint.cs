@@ -21,6 +21,8 @@ public sealed class SearchEndpoint(DocumentStore documents)
         return new JsonObject { ["hits"] = new JsonObject { ["hits"] = new JsonArray([.. hits]) } };
     }
 
+    public JsonObject Count(string alias, JsonObject? query) => new() { ["count"] = documents.FindIndices(alias).Sum(index => documents.ReadAllWithPosition(index).LongCount(entry => QueryMatcher.Matches(entry.Document.Source, query))) };
+
     private static JsonObject Describe(string index, string id, StandInDocument document, bool withFields)
     {
         var hit = new JsonObject { ["_index"] = index, ["_id"] = id, ["_seq_no"] = document.SequenceNumber, ["_primary_term"] = PrimaryTerm };

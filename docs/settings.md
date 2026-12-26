@@ -83,6 +83,7 @@ A message store also has one table for the messages of its topic. You choose its
 | Setting | When to change it |
 | --- | --- |
 | `execution.maxRecordsPerSecond` | The database must not get more load than this. All runs of one script share it |
+| `execution.askAboveRecords` | A run or a comparison should ask earlier or later than at a million records. See [commands.md](commands.md#a-large-run-asks-first) |
 | `dataSources.NAME.load` | Runs should slow down when the Grafana panels of this database are high |
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |
 | `taskStorage` | The task tables should have a database of their own |

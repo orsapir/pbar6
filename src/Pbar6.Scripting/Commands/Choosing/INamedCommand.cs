@@ -7,4 +7,6 @@ public interface INamedCommand : ICommand
     static abstract string Description { get; }
 
     static virtual bool NeedsPersonInProduction(CommandArguments arguments) => false;
+
+    static virtual bool GoesOnUntilStopped(CommandArguments arguments) => false;
 }

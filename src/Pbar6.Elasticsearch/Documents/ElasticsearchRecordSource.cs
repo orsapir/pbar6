@@ -43,6 +43,9 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
         return new SourcePlan(edges.Zip(edges.Skip(1), (after, upTo) => new KeyRange(after, upTo)).ToList(), documents);
     }
 
+    public async Task<long> CountAll(CancellationToken cancellation) =>
+        (await client.Post($"{alias}/_count", new JsonObject { ["query"] = CreateQuery(KeyRange.Everything) }, cancellation))["count"]!.GetValue<long>();
+
     public async Task<IReadOnlyList<SourceRecord>> ReadNext(KeyRange range, BatchLimit limit, CancellationToken cancellation)
     {
         var records = new List<SourceRecord>();
