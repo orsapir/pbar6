@@ -40,6 +40,14 @@ public sealed partial class IndexNamePattern
 
     public string? FindVersion(string index) => HasVersion && expression.Match(index) is { Success: true } match ? match.Groups[VersionPlaceholder].Value : null;
 
+    public IReadOnlyDictionary<string, int> ReadTime(string index)
+    {
+        var match = expression.Match(index);
+        var parts = placeholders.Where(TimePlaceholders.Contains).ToDictionary(name => name, name => int.Parse(match.Groups[name].Value));
+        if (parts.TryGetValue("mm", out var month)) parts["quarter"] = QuarterOf(month);
+        return parts;
+    }
+
     public bool DifferOnlyInVersion(string left, string right)
     {
         var (leftMatch, rightMatch) = (expression.Match(left), expression.Match(right));
@@ -53,7 +61,7 @@ public sealed partial class IndexNamePattern
         "yyyy" => $"{time:yyyy}",
         "mm" => $"{time:MM}",
         "dd" => $"{time:dd}",
-        "quarter" => $"{(time!.Value.Month + 2) / 3}",
+        "quarter" => $"{QuarterOf(time!.Value.Month)}",
         var part when IsCalculated(part) => values.Calculated[part[..^CalculationMark.Length]],
         var field => values.Fields[field],
     });
@@ -66,6 +74,8 @@ public sealed partial class IndexNamePattern
         VersionPlaceholder => "(?<version>[a-z0-9.]+)",
         _ => $"(?<{NameGroup(placeholder)}>[a-z0-9._-]+)",
     };
+
+    private static int QuarterOf(int month) => (month + 2) / 3;
 
     private static bool IsPlaceholder(int position) => position % 2 == 1;
 

@@ -20,6 +20,7 @@ public sealed class RehearsalPrinter(ICommandOutput output)
         ShowCount(report, "would fail", report.CountOf(Verdict.Failed));
         foreach (var field in report.Fields) ShowField(report, field);
         foreach (var failure in report.Failures) output.Show($"  FAILS {failure.Count:N0} times, for example record {failure.ExampleId}: {failure.ExampleReason}");
+        output.Show($"A run reads all {report.SourceRecords:N0} records, in {report.TasksOfRun:N0} {(report.TasksOfRun == 1 ? "task" : "tasks")}.");
     }
 
     private void ShowField(RehearsalReport report, FieldSummary field)

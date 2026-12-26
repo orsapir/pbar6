@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Pbar6.Core.Databases.Structure;
+using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
@@ -59,6 +60,7 @@ public sealed class PhaseAdvancer(ReflowScript script, IRunRepository runs, IRun
         if (structure.Fingerprint != run.Structure)
         {
             logger.LogInformation("The target was restructured during the run, so every record is checked again in its new place");
+            if (script.Targets.Any(target => target is ISourceBoundTarget)) await script.Source.ShowNewestRecords(cancellation);
             return await StartPhase(run, RunPhase.SecondPass, cancellation);
         }
         return report.OpenItems > 0

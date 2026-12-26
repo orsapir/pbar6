@@ -97,6 +97,10 @@ For a comparison every few minutes, use `watch`, or save the differences. Otherw
 
 A verdict that a person gives with `propose` and `approve` is always saved, because it has to count next time too.
 
+## A document in two indices
+
+`in two indices on the right` means that a search finds this document twice. While a [reindex job](reindex.md#when-the-job-runs-during-a-script) moves old documents, that is normal for a while. When it stays, a job stopped in the middle.
+
 ## Alerts
 
 pbar6 sends no messages. It writes to the log, and your log system can alert on it. Every line about a difference begins with `DIFFERENCE`:

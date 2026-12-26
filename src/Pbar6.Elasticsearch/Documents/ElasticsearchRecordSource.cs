@@ -56,7 +56,7 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
             bytes += hit.ToJsonString().Length * (long)sizeof(char);
             if (bytes >= limit.Bytes) break;
         }
-        return records;
+        return records.GroupBy(record => record.Id).Select(MergeTwins).ToList();
     }
 
     public async Task<IReadOnlyList<SourceRecord>> ReadByIds(IReadOnlyCollection<string> ids, CancellationToken cancellation) =>
@@ -64,6 +64,8 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
 
     public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) =>
         NextRecord.At((await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault());
+
+    public Task ShowNewestRecords(CancellationToken cancellation) => client.Refresh(alias, cancellation);
 
     protected virtual IDatedSource With(SearchDates otherDates) => new ElasticsearchRecordSource(client, indices, alias, schemas, sortField, refreshFirst, otherDates);
 
@@ -99,7 +101,10 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
         return response["hits"]!["hits"]!.AsArray().Select(hit => hit!.AsObject()).ToList();
     }
 
+    private static SourceRecord MergeTwins(IEnumerable<SourceRecord> copies) =>
+        copies.Take(2).ToList() is [var first, var second] ? first with { Problem = DocumentReader.DescribeTwins(first.ChangeMarker, second.ChangeMarker) } : copies.First();
+
     private static string ReadId(JsonObject hit) => hit["_id"]!.GetValue<string>();
 
-    private static SourceRecord ToSourceRecord(StoredRecord record) => new(record.Id, record.Fields, record.ChangeMarker);
+    private static SourceRecord ToSourceRecord(StoredRecord record) => new(record.Id, record.Fields, record.ChangeMarker) { Problem = record.Problem };
 }

@@ -9,13 +9,16 @@ namespace Pbar6.Elasticsearch.Documents;
 
 public sealed class DocumentReader(ElasticsearchClient client, IIndexFinder indices, IndexSchemas schemas)
 {
+    private const int FewIndices = 10;
+    private const int IdsPerSearch = 2_000;
+
     public async Task<IReadOnlyDictionary<string, StoredRecord>> ReadByIds(IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation)
     {
         if (ids.Count == 0) return new Dictionary<string, StoredRecord>();
         var used = await indices.FindIndices(cancellation);
         while (true)
         {
-            var records = await ReadFrom(used, ids, fields, cancellation);
+            var records = used.Count <= FewIndices ? await ReadFrom(used, ids, fields, cancellation) : await FindAndRead(used, ids, fields, cancellation);
             if (ids.All(records.ContainsKey)) return records;
             var current = await indices.FindIndicesNow(cancellation);
             if (current.SequenceEqual(used)) return records;
@@ -23,21 +26,43 @@ public sealed class DocumentReader(ElasticsearchClient client, IIndexFinder indi
         }
     }
 
-    private async Task<IReadOnlyDictionary<string, StoredRecord>> ReadFrom(IReadOnlyList<string> usedIndices, IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation)
+    private async Task<IReadOnlyDictionary<string, StoredRecord>> FindAndRead(IReadOnlyList<string> usedIndices, IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation)
+    {
+        var places = new List<(string Index, string Id)>();
+        foreach (var part in ids.Chunk(IdsPerSearch)) places.AddRange(await FindPlaces(part, cancellation));
+        var found = await Read(places, fields, cancellation);
+        var missing = ids.Where(id => !found.ContainsKey(id)).ToList();
+        return missing.Count == 0 ? found : found.Concat(await ReadFrom(usedIndices, missing, fields, cancellation)).ToDictionary(record => record.Key, record => record.Value);
+    }
+
+    private async Task<IEnumerable<(string Index, string Id)>> FindPlaces(IReadOnlyList<string> ids, CancellationToken cancellation)
+    {
+        var request = new JsonObject
+        {
+            ["size"] = 2 * ids.Count,
+            ["sort"] = new JsonArray(new JsonObject { ["_doc"] = "asc" }),
+            ["track_total_hits"] = false,
+            ["_source"] = false,
+            ["query"] = new JsonObject { ["ids"] = new JsonObject { ["values"] = new JsonArray([.. ids.Select(id => JsonValue.Create(id))]) } },
+        };
+        return (await client.Post($"{indices.Address}/_search", request, cancellation))["hits"]!["hits"]!.AsArray().Select(hit => (hit!["_index"]!.GetValue<string>(), hit["_id"]!.GetValue<string>()));
+    }
+
+    private Task<IReadOnlyDictionary<string, StoredRecord>> ReadFrom(IReadOnlyList<string> usedIndices, IReadOnlyCollection<string> ids, FieldSelection fields, CancellationToken cancellation) =>
+        Read((from index in usedIndices from id in ids select (index, id)).ToList(), fields, cancellation);
+
+    private async Task<IReadOnlyDictionary<string, StoredRecord>> Read(IReadOnlyList<(string Index, string Id)> places, FieldSelection fields, CancellationToken cancellation)
     {
         var records = new Dictionary<string, StoredRecord>();
-        var requested = new JsonArray();
-        foreach (var index in usedIndices)
-            foreach (var id in ids)
-                requested.Add(DescribeRequestedDocument(index, id, fields));
-
+        if (places.Count == 0) return records;
+        var requested = new JsonArray([.. places.Select(place => DescribeRequestedDocument(place.Index, place.Id, fields))]);
         var response = await client.Post("_mget", new JsonObject { ["docs"] = requested }, cancellation);
         foreach (var document in response["docs"]!.AsArray().Select(document => document!.AsObject()))
         {
             EnsureAnswered(document);
             if (document["found"]?.GetValue<bool>() != true) continue;
             var record = ReadDocument(document);
-            records[record.Id] = records.TryGetValue(record.Id, out var other) ? other with { Problem = DescribeDuplicate(other, record) } : record;
+            records[record.Id] = records.TryGetValue(record.Id, out var other) ? other with { Problem = DescribeTwins(other.ChangeMarker, record.ChangeMarker) } : record;
         }
         return records;
     }
@@ -64,6 +89,6 @@ public sealed class DocumentReader(ElasticsearchClient client, IIndexFinder indi
         throw new TransientProblemException($"{document["_index"]} could not be read: {error["reason"]}");
     }
 
-    private static string DescribeDuplicate(StoredRecord first, StoredRecord second) =>
-        $"it exists in two indices, {((IndexPosition)first.ChangeMarker).Index} and {((IndexPosition)second.ChangeMarker).Index}";
+    public static string DescribeTwins(object first, object second) =>
+        $"it exists in two indices, {((IndexPosition)first).Index} and {((IndexPosition)second).Index}. Is a job moving it right now? Then do it again when the job is done";
 }

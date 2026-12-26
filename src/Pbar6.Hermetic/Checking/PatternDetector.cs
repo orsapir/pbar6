@@ -7,6 +7,8 @@ public static class PatternDetector
 {
     public const string MissingOnRight = "missing on the right";
     public const string MissingOnLeft = "missing on the left";
+    public const string TwiceOnRight = "in two indices on the right";
+    public const string TwiceOnLeft = "in two indices on the left";
 
     private const decimal RoundingTolerance = 0.000000001m;
 

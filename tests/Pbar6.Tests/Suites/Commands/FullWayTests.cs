@@ -6,6 +6,7 @@ using Pbar6.Core.Scripts;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Finishing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Scripting.Commands.Running.Starting;
@@ -29,6 +30,7 @@ public static class FullWayTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("run --full tries, rehearses, does a small run and then everything", GoesTheWholeWay),
+        new("run --full says how many tasks it has, and that many are better in OpenShift", TasksAreCounted),
         new("run --full stops before any change when a record fails", StopsAtProblem),
         new("run --full says at the very beginning that the whole run would be large", LargeRunIsSaidFirst),
         new("run --full waits for a person in production after the small run", WaitsInProduction),
@@ -48,6 +50,15 @@ public static class FullWayTests
         Expect.That(Enumerable.Range(1, 4).All(step => shown.Contains($"Step {step} of 4")), $"four steps, but it shows: {shown}");
         await Verify.EveryCountryIsFilled(world);
         Expect.Equal(OrderCount, (int)(await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None))!.RecordCount, "records of the last run");
+    }
+
+    private static async Task TasksAreCounted()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var (_, few) = await Go(world, TestWorld.FillCountry(), SmallFirst, isProduction: true);
+        Expect.That(few.Contains($"A run reads all {OrderCount} records, in 6 tasks.") && !few.Contains("a lot for one computer"), $"six tasks without a suggestion, but it shows: {few}");
+        var (_, many) = await Go(world, TestWorld.FillCountry(), SmallFirst with { StartNew = true }, isProduction: true, deployAbove: 5);
+        Expect.Equal(1, many.Split("6 tasks are a lot for one computer").Length - 1, $"suggestions before the small run, which is no reason for one, in: {many}");
     }
 
     private static async Task StopsAtProblem()
@@ -155,19 +166,20 @@ public static class FullWayTests
 
     private static PlatformSettings DescribePlace(bool isProduction) => new() { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
 
-    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false, long askAbove = long.MaxValue, IExecutionObserver? observer = null)
+    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false, long askAbove = long.MaxValue, int deployAbove = 10, IExecutionObserver? observer = null)
     {
         var output = new RecordedOutput();
         var arguments = new CommandArguments(request.SizeIsAccepted ? ["run", "--full", "--accept-size"] : ["run", "--full"]);
         var settings = DescribePlace(isProduction);
-        var provider = world.CreateServices(world.CreateScript(definition), TestWorld.QuickSettings with { AskAboveRecords = askAbove, Lease = TimeSpan.FromMilliseconds(400) }, observer);
+        var provider = world.CreateServices(world.CreateScript(definition), TestWorld.QuickSettings with { AskAboveRecords = askAbove, DeployAboveTasks = deployAbove, Lease = TimeSpan.FromMilliseconds(400) }, observer);
         var finder = Make<RunFinder>(arguments);
         var gate = Make<ProductionGate>(settings, arguments);
         var progress = Make<ProgressLog>();
         var watcher = Make<RunWatcher>(progress, new ReportPrinter(output), WatchingPace.Usual, output);
         var worker = Make<RunWorker>(progress, watcher, arguments, new ReportPrinter(output), output);
-        var starter = Make<RunStarter>(gate, worker, output);
-        var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), request.Window, arguments), starter, settings, output);
+        var advice = Make<DeployAdvice>(settings, new CommandStarter(false, false, "load", null), arguments, output);
+        var starter = Make<RunStarter>(gate, worker, advice, output);
+        var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), advice, request.Window, arguments), starter, settings, output);
         return (await way.Go(request, CancellationToken.None), string.Join('\n', output.Lines));
 
         T Make<T>(params object[] parts) => ActivatorUtilities.CreateInstance<T>(provider, parts);

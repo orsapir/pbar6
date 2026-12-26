@@ -160,7 +160,7 @@ public static class ReindexTests
     {
         await using var world = await TestWorld.Create(OrderCount);
         var index = world.ConnectIndex(writesToNextIndex: true);
-        var familyBeforeSwitch = new IndexFamily([world.Index.MainIndex], new Dictionary<string, string> { [world.Index.MainIndex] = world.Index.NextIndex }, []);
+        var familyBeforeSwitch = new IndexFamily([world.Index.MainIndex], new Dictionary<string, string> { [world.Index.MainIndex] = world.Index.NextIndex }, [], []);
         await SwitchAndBringOldIndexBack(world);
         await Expect.Throws<TransientProblemException>(() => index.Follower.AfterWrite(world.Index.MainIndex, ["70"], familyBeforeSwitch, CancellationToken.None));
         Expect.Equal(OrderCount, (await world.Index.ReadAll(world.Index.NextIndex)).Count, "documents in the new index");

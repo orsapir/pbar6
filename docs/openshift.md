@@ -25,7 +25,7 @@ It works for every command of every script. pbar builds the script into an image
 
 A comparison that goes on works too: `pbar deploy orders-hermetic watch --on load --minutes 60 --last-hours 24 --most-hours 720` compares every hour for a month, and then ends.
 
-**For a small repair in a hurry, use your computer.** OpenShift is good for many records, for long runs, and when only the cluster reaches the databases. Try it on load before you need it.
+**For a small repair in a hurry, use your computer.** OpenShift is good for many records, for long runs, and when only the cluster reaches the databases. `rehearse` counts the tasks and [suggests OpenShift](commands.md#a-large-run-asks-first) when there are more than 10. Try it on load before you need it.
 
 ## In production
 

@@ -6,10 +6,11 @@ using Pbar6.Core.Rehearsing;
 using Pbar6.Core.Scripts;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Running.Starting;
 
 namespace Pbar6.Scripting.Commands.Previewing;
 
-public sealed class RehearseCommand(Rehearsal rehearsal, AssembledScript assembled, RehearsalPrinter printer, ExecutionSettings settings, TimeWindow window, CommandArguments arguments) : INamedCommand
+public sealed class RehearseCommand(Rehearsal rehearsal, AssembledScript assembled, RehearsalPrinter printer, DeployAdvice advice, ExecutionSettings settings, TimeWindow window, CommandArguments arguments) : INamedCommand
 {
     private const int DefaultRecords = 2_000;
 
@@ -23,6 +24,7 @@ public sealed class RehearseCommand(Rehearsal rehearsal, AssembledScript assembl
         var records = arguments.FindNumber("records") ?? Math.Min(DefaultRecords, assembled.Script.Computation.MostSampleRecords);
         var report = await rehearsal.Rehearse(records, cancellation);
         printer.Print(report);
+        advice.ShowBeforeRun(report.TasksOfRun);
         return report.CountOf(Verdict.Failed) == 0 ? ExitCode.Success : ExitCode.NeedsDecision;
     }
 }

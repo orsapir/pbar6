@@ -34,7 +34,7 @@ public sealed class TypedRecordComputation<TRow>(FlowDefinition<TRow> definition
     public bool Wants(SourceRecord record) => computer.Wants(record);
 
     public async Task<IReadOnlyList<Wish>> Compute(IReadOnlyList<SourceRecord> records, CancellationToken cancellation) =>
-        (await computer.Compute(records, cancellation)).Select(row => row.FinalWish ?? RefuseLoss(row.Record) ?? ToWantedRecord(row)).ToList();
+        (await computer.Compute(records, cancellation)).Select(row => row.FinalWish ?? RefuseTwin(row.Record) ?? RefuseLoss(row.Record) ?? ToWantedRecord(row)).ToList();
 
     public async Task<IReadOnlyList<string>> FindIdsUnsafeToRepeat(IReadOnlyList<SourceRecord> records, CancellationToken cancellation)
     {
@@ -50,6 +50,8 @@ public sealed class TypedRecordComputation<TRow>(FlowDefinition<TRow> definition
 
     private async Task<IEnumerable<ComputedRow>> ComputeSuccessfully(IReadOnlyList<SourceRecord> records, CancellationToken cancellation) =>
         (await computer.Compute(records, cancellation)).Where(row => row.FinalWish is null);
+
+    private static Wish? RefuseTwin(SourceRecord record) => record.Problem is { } problem ? new FailedRecord(record.Id, problem) : null;
 
     private Wish? RefuseLoss(SourceRecord record) =>
         mustCopyExactly && ExactCopy.FindLoss(record.Fields, JsonSerializer.SerializeToNode(record.Fields.Deserialize<TRow>(rowFormat), rowFormat)) is { } loss

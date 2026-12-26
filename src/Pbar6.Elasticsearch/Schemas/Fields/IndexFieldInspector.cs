@@ -17,13 +17,17 @@ public sealed class IndexFieldInspector(ElasticsearchIndex index, string? sortFi
         [
             .. FindUnknownVersions(family),
             .. FindSortProblems(indices.Where(candidate => family.Readable.Contains(candidate.Index))),
-            .. usage == FieldUsage.Writes ? FindReadOnly(indices) : [],
+            .. usage == FieldUsage.Writes ? FindReadOnly(indices).Concat(FindUnknownNames(family)) : [],
             .. fields.SelectMany(field => FindMissing(usage, field, indices).Concat(usage == FieldUsage.Writes ? FindWrongKinds(field, indices) : [])),
         ];
     }
 
     private static IEnumerable<FieldConcern> FindReadOnly(IReadOnlyList<IndexFields> indices) => indices.Where(candidate => candidate.IsReadOnly).ToList() is { Count: > 0 } closed
         ? [new FieldConcern("every field", Concern.WorthALook, $"{closed.Count} of {indices.Count} indices are read-only, such as {closed[0].Index}, so a run can't change their documents. Choose dates without them, or a person opens them with 'index.blocks.write'")]
+        : [];
+
+    private IEnumerable<FieldConcern> FindUnknownNames(IndexFamily family) => family.Readable.Where(name => !index.Family.Naming.Matches(name)).ToList() is { Count: > 0 } strangers && family.Readable.Count > 1
+        ? [new FieldConcern("every field", Concern.WorthALook, $"{strangers.Count} of {family.Readable.Count} indices fit to no entry of 'names' in the settings, such as {strangers[0]}. So pbar can't see when a job replaces or moves them during a run. The skill index-names finds out the names")]
         : [];
 
     private IEnumerable<FieldConcern> FindUnknownVersions(IndexFamily family) =>

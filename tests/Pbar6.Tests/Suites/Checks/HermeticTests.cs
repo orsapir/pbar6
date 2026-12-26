@@ -128,7 +128,7 @@ public static class HermeticTests
         Expect.That((await Inspect(world, saves)).IsHermetic, "the approved rule to close the group");
     }
 
-    private static async Task<CheckSummary> Inspect(TestWorld world, bool saves, TimeSpan? allowedDelay = null)
+    internal static async Task<CheckSummary> Inspect(TestWorld world, bool saves, TimeSpan? allowedDelay = null)
     {
         var rowFormat = new SqlValueFormat(world.OrderDatabase.Dialect).SerializerOptions;
         var table = new SqlRecordSource(world.OrderDatabase, TableMappingFactory.Create(typeof(Order), "ORDERS", null));

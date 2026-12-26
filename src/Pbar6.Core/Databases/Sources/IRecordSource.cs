@@ -11,4 +11,6 @@ public interface IRecordSource : IRecordReader
     Task<IReadOnlyList<SourceRecord>> ReadNext(KeyRange range, BatchLimit limit, CancellationToken cancellation);
 
     Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation);
+
+    Task ShowNewestRecords(CancellationToken cancellation) => Task.CompletedTask;
 }

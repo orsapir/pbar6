@@ -46,4 +46,4 @@ The person writes the files with passwords. Tell them the exact path. `/secrets/
 
 ## Index names
 
-Use the skill `index-names`, and give it the code of the pipelines. Then `.\pbar indexes NAME --on PLACE` must say that all documents belong where they are.
+Use the skill `index-names`, and give it the code of the pipelines, and of the job that reindexes, if there is one. Then `.\pbar indexes NAME --on PLACE` must say that all documents belong where they are.

@@ -68,12 +68,15 @@ public sealed class StepInspector(ChainStep step)
     private IEnumerable<FoundDifference> Compare(string id, SourceRecord? left, SourceRecord? right)
     {
         if (left is null && right is null) return [];
-        if (right is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnRight, "there", "not there")];
-        if (left is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnLeft, "not there", "there")];
+        if ((left?.Problem ?? right?.Problem) is not null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, left?.Problem is null ? PatternDetector.TwiceOnRight : PatternDetector.TwiceOnLeft, Describe(left), Describe(right))];
+        if (right is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnRight, Describe(left), Describe(right))];
+        if (left is null) return [new FoundDifference(step.Name, id, FoundDifference.WholeRecord, PatternDetector.MissingOnLeft, Describe(left), Describe(right))];
         var (leftFields, rightFields) = (step.Left.ToCommon(left), step.Right.ToCommon(right));
         return leftFields.Concat(rightFields).Select(field => field.Key).Distinct()
             .Select(name => (Name: name, Left: leftFields[name], Right: rightFields[name]))
             .Where(field => ValueMeaning.Differs(field.Left, field.Right))
             .Select(field => new FoundDifference(step.Name, id, field.Name, PatternDetector.Describe(field.Left, field.Right), ValueMeaning.Show(field.Left), ValueMeaning.Show(field.Right)));
     }
+
+    private static string Describe(SourceRecord? record) => record is null ? "not there" : record.Problem ?? "there";
 }

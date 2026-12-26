@@ -53,6 +53,7 @@ This run is LARGE: it reads 84,210,000 records in about 1,872 tasks, from 2026-1
 - Not what you want? Choose fewer days.
 - When it is, start the same command with `--accept-size`. Claude Code shows the numbers to a person first, and never adds it alone.
 - `execution.askAboveRecords` in the settings changes the limit. With `0`, every run and every comparison asks.
+- `rehearse` says how many tasks a run has. **With more than 10 tasks, it suggests OpenShift,** and prints the whole command. A run that begins on your computer says it too, and OpenShift can go on with it. `execution.deployAboveTasks` changes the number.
 - The number is what pbar6 reads. A `.Where(...)` in the script is not counted, because pbar6 only knows a record after reading it.
 - A schedule does not ask at night. Its person already chose the hours.
 - `rehearse` and `simulate` ask too, when you give them no dates and the source is that large. They would look through all of it to choose their records.

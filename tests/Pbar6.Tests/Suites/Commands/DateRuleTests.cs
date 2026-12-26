@@ -11,6 +11,7 @@ using Pbar6.Scripting.Assembling;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Finishing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Commands.Previewing;
 using Pbar6.Scripting.Commands.Running;
 using Pbar6.Scripting.Commands.Running.Starting;
@@ -109,7 +110,7 @@ public static class DateRuleTests
             Expect.Equal(ExitCode.Success, await look(TimeWindow.Everything, ["--accept-size"]), "exit code after a yes");
         }
 
-        Task<int> Rehearse(TimeWindow window, string[] options) => Create<RehearseCommand>(window, options, new RehearsalPrinter(new RecordedOutput()));
+        Task<int> Rehearse(TimeWindow window, string[] options) => Create<RehearseCommand>(window, options, new RehearsalPrinter(new RecordedOutput()), new DeployAdvice(null!, small, new CommandStarter(false, true, "load", null), assembled, new CommandArguments([]), new RecordedOutput()));
 
         Task<int> Simulate(TimeWindow window, string[] options) =>
             Create<SimulateCommand>(window, options, new SampleTaker(assembled.During(window), small, window), new ValueProber(), Array.Empty<IScenario>(), new RecordedOutput(), new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>() });
@@ -184,8 +185,9 @@ public static class DateRuleTests
         var progress = Make<ProgressLog>();
         var printer = new ReportPrinter(output);
         var worker = Make<RunWorker>(progress, Make<RunWatcher>(progress, printer, WatchingPace.Usual, output), arguments, printer, output);
-        var starter = Make<RunStarter>(Make<ProductionGate>(settings, arguments), worker, output);
-        var fullWay = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), window, arguments), starter, settings, output);
+        var advice = Make<DeployAdvice>(settings, new CommandStarter(false, false, "load", null), arguments, output);
+        var starter = Make<RunStarter>(Make<ProductionGate>(settings, arguments), worker, advice, output);
+        var fullWay = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), advice, window, arguments), starter, settings, output);
         return new RunCommand(starter, fullWay, finder, window, arguments).Execute(CancellationToken.None);
 
         T Make<T>(params object[] parts) => ActivatorUtilities.CreateInstance<T>(provider, parts);

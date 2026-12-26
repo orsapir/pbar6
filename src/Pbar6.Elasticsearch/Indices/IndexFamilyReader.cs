@@ -13,7 +13,9 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
     private IndexFamily? remembered;
     private TimeSpan rememberedUntil;
 
-    public bool KnowsNames => naming.IsKnown;
+    public IndexNaming Naming => naming;
+
+    public string Address => alias;
 
     public async Task<IReadOnlyList<string>> FindIndices(CancellationToken cancellation) => (await Read(cancellation)).Readable;
 
@@ -44,12 +46,13 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
     private IndexFamily Describe(JsonObject aliasesByIndex)
     {
         var readable = aliasesByIndex.Where(index => index.Value!["aliases"]?[alias] is not null).Select(index => index.Key).Order(StringComparer.Ordinal).ToList();
-        if (!naming.IsKnown) return new IndexFamily(readable, new Dictionary<string, string>(), []);
+        if (!naming.IsKnown) return new IndexFamily(readable, new Dictionary<string, string>(), [], []);
         var others = aliasesByIndex.Select(index => index.Key).Except(readable).Where(naming.Matches).ToList();
         var nextByCurrent = readable
             .Select(current => (Current: current, Next: others.Where(other => naming.IsNewerVersion(other, current)).OrderBy(naming.FindVersion, SchemaVersionOrder.Instance).LastOrDefault()))
             .Where(pair => pair.Next is not null)
             .ToDictionary(pair => pair.Current, pair => pair.Next!);
-        return new IndexFamily(readable, nextByCurrent, others.Where(other => readable.Any(current => naming.IsNewerVersion(current, other))).ToList());
+        var replaced = others.Where(other => readable.Any(current => naming.IsNewerVersion(current, other))).ToList();
+        return new IndexFamily(readable, nextByCurrent, replaced, others.Except(replaced).Except(nextByCurrent.Values).ToList());
     }
 }

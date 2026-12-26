@@ -70,6 +70,7 @@ jobs:
           sed -e "s#localhost#$host#; s#laptop-secrets/oracle-demo-orders#/secrets/orders-db/connection#; s#laptop-secrets/oracle-demo-archive#/secrets/archive-db/connection#" config/places/docker.json | jq --arg server "$server" '. + { openShift: { server: $server, project: "pbar" } }' > config/places/cluster.json
           jq '. + { execution: { askAboveRecords: 1000 } }' config/places/cluster.json > config/places/careful.json
           jq '. + { execution: { maxRecordsPerSecond: 300 } }' config/places/cluster.json > config/places/slow.json
+          jq '. + { execution: { maxRecordsPerSecond: 300, recordsPerChunk: 500 } }' config/places/cluster.json > config/places/many.json
           jq '.openShift.project = "full"' config/places/cluster.json > config/places/full.json
           sed 's#/secrets/orders-db/#/secrets/wrong-db/#' config/places/cluster.json > config/places/wrong.json
           echo '<Project><PropertyGroup><ContainerRegistry>localhost:5001</ContainerRegistry></PropertyGroup></Project>' > company/company.props
@@ -109,6 +110,22 @@ jobs:
             oc logs --namespace pbar "$pod" | grep -q "Step 4 of 4"
           done
           oc get pods --namespace pbar --selector "app.kubernetes.io/instance=${job#*/}"
+      - name: A run that began on this computer, and goes on in OpenShift
+        run: |
+          bash pbar.sh orders-details rehearse --on many --from 2020-01-01 --until 2030-01-01 | tee answer
+          grep "A run reads all 20,000 records, in 40 tasks" answer
+          grep -A1 "40 tasks are a lot for one computer" answer | grep "pbar deploy orders-details run --on many --from 2020-01-01 --until 2030-01-01 --full"
+          bash pbar.sh orders-details run --on many --from 2020-01-01 --until 2030-01-01 > begun 2>&1 &
+          for try in $(seq 1 60); do grep -q "records, 0 need a decision" begun && break; sleep 2; done
+          pkill -KILL -f orders-details.dll
+          cat begun
+          command="$(grep -o "deploy orders-details run --on many --name .*" begun)"
+          bash pbar.sh $command | tee answer
+          grep "works in OpenShift now" answer
+          job="$(oc get jobs --namespace pbar --sort-by .metadata.creationTimestamp -o name | tail -1)"
+          oc wait --for condition=complete --timeout 10m --namespace pbar "$job"
+          bash pbar.sh orders-details status --on many --name "${command##* }" | tee answer
+          grep "PASSED" answer
       - name: A comparison
         run: |
           bash pbar.sh deploy orders-hermetic diffs --on cluster --everything | tee answer || echo "ended with $?"

@@ -84,6 +84,7 @@ A message store also has one table for the messages of its topic. You choose its
 | --- | --- |
 | `execution.maxRecordsPerSecond` | The database must not get more load than this. All runs of one script share it |
 | `execution.askAboveRecords` | A run or a comparison should ask earlier or later than at a million records. See [commands.md](commands.md#a-large-run-asks-first) |
+| `execution.deployAboveTasks` | pbar should suggest OpenShift earlier or later than at 10 tasks |
 | `execution.allowUndo` | Almost never. It lets a run keep its old values, which is expensive. See [commands.md](commands.md#there-is-no-undo) |
 | `dataSources.NAME.load` | Runs should slow down when the Grafana panels of this database are high |
 | `execution.recordsPerBatch`, `megabytesPerBatch` | Records are very large, or pods run out of memory |

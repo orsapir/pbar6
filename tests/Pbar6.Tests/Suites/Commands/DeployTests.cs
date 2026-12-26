@@ -1,8 +1,13 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using Pbar6.Core.Execution;
 using Pbar6.Core.Problems;
+using Pbar6.Core.Runs;
+using Pbar6.Core.Scripts;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
+using Pbar6.Scripting.Commands.Running.Starting;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Data;
 using Pbar6.Scripting.Configuration.Loading;
@@ -33,7 +38,40 @@ public static class DeployTests
         new("a deployment shows the first result and how to go on", FirstResultIsShown),
         new("in production a person starts a deployment, and only from the main branch", ProductionNeedsPersonAndMerge),
         new("the page in GitLab has the whole command in it", PageHasCommand),
+        new("many tasks suggest OpenShift, with a command that it understands", ManyTasksSuggestOpenShift),
     ];
+
+    private static async Task ManyTasksSuggestOpenShift()
+    {
+        await using var world = await TestWorld.Create(1);
+        foreach (var (typed, suggested) in new[]
+        {
+            ("rehearse --from 2026-12-01 --until 2026-12-08 --records 500", "run --from 2026-12-01 --until 2026-12-08 --full"),
+            ("rehearse --everything --accept-size", "run --everything --accept-size --full"),
+            ("run --full --everything --variant archive --use orders-db=other-db", "run --variant archive --use orders-db=other-db --everything --full"),
+        })
+        {
+            var shown = Advise(typed, tasks: 11);
+            Expect.That(shown[0].StartsWith("11 tasks are a lot", StringComparison.Ordinal), $"the number of tasks, but it says: {shown[0]}");
+            Expect.Equal($"pbar deploy orders-country {suggested.Replace("run", "run --on laptop")}", shown[1].Trim(), $"command for '{typed}'");
+            DeployWish.Read($"orders-country {suggested}".Split(' '), null).EnsureHasTimeRange();
+        }
+        Expect.That(Advise("rehearse", tasks: 11)[1].Contains("--from DATE --until DATE"), "dates that somebody has to fill in");
+        Expect.Equal(0, Advise("rehearse --everything", tasks: 10).Count + Advise("rehearse --everything", tasks: 11, isPod: true).Count, "suggestions for few tasks, and in a pod");
+        Expect.That(Advise("rehearse --everything", tasks: 11, isSetUp: false) is [var hint] && hint.Contains("no 'openShift' yet"), "a hint when OpenShift is not set up for the place");
+        var run = await world.CreateEngine(world.CreateScript(TestWorld.FillCountry(), name: "orders-country@archive")).OpenOrJoin(new RunRequest(), CancellationToken.None);
+        Expect.Equal($"pbar deploy orders-country run --on laptop --variant archive --name {run.Name}", Advise("run --everything --variant archive", tasks: 11, run: run)[1].Trim(), "command that goes on with a run");
+
+        IReadOnlyList<string> Advise(string typed, int tasks, bool isPod = false, bool isSetUp = true, RunInfo? run = null)
+        {
+            var output = new RecordedOutput();
+            var settings = new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), OpenShift = isSetUp ? new OpenShiftSettings { Server = "https://api:6443", Project = "here" } : null };
+            var advice = new DeployAdvice(settings, new ExecutionSettings { RecordsPerChunk = 100 }, new CommandStarter(false, isPod, "laptop", null), new AssembledScript(world.CreateScript(TestWorld.FillCountry(), name: "orders-country@archive")), new CommandArguments(typed.Split(' ')), output);
+            if (run is null) advice.ShowBeforeRun(tasks);
+            else advice.ShowAtStart(run with { RecordCount = tasks * 100 });
+            return output.Lines;
+        }
+    }
 
     private static async Task DatesComeFirst()
     {

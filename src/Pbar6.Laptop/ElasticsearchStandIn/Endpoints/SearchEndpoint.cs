@@ -7,14 +7,15 @@ public sealed class SearchEndpoint(DocumentStore documents)
     private const int PrimaryTerm = 1;
     private const string InIndexOrder = "_doc";
 
-    public JsonObject Execute(string alias, JsonObject request)
+    public JsonObject Execute(string names, JsonObject request)
     {
         var sortField = request["sort"]![0]!.AsObject().Single().Key;
         var query = request["query"]?.AsObject();
         var withFields = request["_source"] is not JsonValue;
-        var hits = documents.FindIndices(alias)
+        var wantedIds = (query?["ids"]?["values"] as JsonArray)?.Select(id => id!.GetValue<string>()).ToHashSet();
+        var hits = names.Split(',').SelectMany(documents.FindIndices).Distinct()
             .SelectMany(index => documents.ReadAllWithPosition(index).Select(entry => (Index: index, entry.Id, entry.Document, SortValue: sortField == InIndexOrder ? entry.Document.SequenceNumber : entry.Document.Source[sortField])))
-            .Where(entry => entry.SortValue is not null && QueryMatcher.Matches(entry.Document.Source, query))
+            .Where(entry => entry.SortValue is not null && (wantedIds?.Contains(entry.Id) ?? QueryMatcher.Matches(entry.Document.Source, query)))
             .OrderBy(entry => entry.SortValue, SortValueComparer.Instance)
             .Take(request["size"]!.GetValue<int>())
             .Select(entry => Describe(entry.Index, entry.Id, entry.Document, withFields));

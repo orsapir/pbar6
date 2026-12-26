@@ -28,6 +28,9 @@ public sealed record ExecutionConfiguration
     [Description("A run or a comparison with more records than this shows its size first, and starts only with --accept-size. 0 always asks")]
     public long AskAboveRecords { get; init; } = Defaults.AskAboveRecords;
 
+    [Description("A run with more tasks than this is a lot for one computer. pbar then suggests 'pbar deploy', and never starts it by itself. A task has recordsPerChunk records")]
+    public int DeployAboveTasks { get; init; } = Defaults.DeployAboveTasks;
+
     [Description("Seconds until the chunk of a silent worker goes to another one")]
     public double LeaseSeconds { get; init; } = Defaults.Lease.TotalSeconds;
 
@@ -54,6 +57,7 @@ public sealed record ExecutionConfiguration
         BytesPerBatch = (long)MegabytesPerBatch * Megabyte,
         RecordsPerChunk = RecordsPerChunk,
         AskAboveRecords = AskAboveRecords,
+        DeployAboveTasks = DeployAboveTasks,
         Lease = TimeSpan.FromSeconds(LeaseSeconds),
         OpenRecordsBeforeStop = OpenRecordsBeforeStop,
         OpenPercentBeforeStop = OpenPercentBeforeStop,
