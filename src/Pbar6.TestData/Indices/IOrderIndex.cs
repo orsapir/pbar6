@@ -43,4 +43,6 @@ public interface IOrderIndex
     Task DeleteIndex(string index);
 
     Task AllowWriting(string index, bool isAllowed);
+
+    Task RefuseNewFields(string index);
 }

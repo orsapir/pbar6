@@ -103,6 +103,8 @@ public sealed class ElasticsearchOrderIndex(HttpClient http, string prefix, stri
 
     public Task AllowWriting(string index, bool isAllowed) => Send(HttpMethod.Put, $"{index}/_settings", new JsonObject { ["index.blocks.write"] = !isAllowed }.ToJsonString());
 
+    public Task RefuseNewFields(string index) => Send(HttpMethod.Put, $"{index}/_mapping", new JsonObject { ["dynamic"] = "strict" }.ToJsonString());
+
     public async Task DeleteAll()
     {
         foreach (var (index, _) in await Send(HttpMethod.Get, $"{prefix}-orders-*/_alias", null)) await DeleteIndex(index);

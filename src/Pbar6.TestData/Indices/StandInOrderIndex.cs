@@ -57,6 +57,13 @@ public sealed class StandInOrderIndex(DocumentStore documents, string prefix = "
 
     public Task AllowWriting(string index, bool isAllowed) => Do(() => documents.AllowWriting(index, isAllowed));
 
+    public Task RefuseNewFields(string index) => Do(() =>
+    {
+        var mapping = documents.DescribeMapping(index);
+        mapping["dynamic"] = "strict";
+        documents.DeclareMapping(index, mapping);
+    });
+
     private static Task Do(Action action)
     {
         action();

@@ -79,10 +79,15 @@ public static class SchemaChangeTests
         document["weightInKilos"] = 0.5;
         await world.Index.Put(world.Index.MainIndex, "70", document);
         await world.Index.AllowWriting(world.Index.OlderIndex, false);
-        var concerns = await new ElasticsearchTarget("search", Connect(world, NothingRenamed), ElasticsearchValueFormat.Default).InspectFields(FieldUsage.Writes, [new UsedField("weightInKilos", typeof(double), true)], CancellationToken.None);
+        var target = new ElasticsearchTarget("search", Connect(world, NothingRenamed), ElasticsearchValueFormat.Default);
+        UsedField[] newField = [new UsedField("weightInKilos", typeof(double), true)];
+        var concerns = await target.InspectFields(FieldUsage.Writes, newField, CancellationToken.None);
         Expect.Equal("every field WorthALook, weightInKilos WorthALook", Describe(concerns), "concerns");
         Expect.That(concerns[0].Explanation.Contains($"1 of 2 indices are read-only, such as {world.Index.OlderIndex}"), $"the read-only index, but it says: {concerns[0].Explanation}");
         Expect.That(concerns[1].Explanation.Contains($"1 of 2 indices do not have it yet, such as {world.Index.OlderIndex}. Add it to their mapping first, as {(TestWorld.UsesRealDatabases ? "float" : "double")} like in {world.Index.MainIndex}"), $"the index without the field and its type, but it says: {concerns[1].Explanation}");
+        await world.Index.RefuseNewFields(world.Index.OlderIndex);
+        var strict = (await target.InspectFields(FieldUsage.Writes, newField, CancellationToken.None))[1];
+        Expect.That(strict.Explanation.Contains($"Otherwise 1 of them will refuse it, such as {world.Index.OlderIndex}"), $"the index that refuses new fields, but it says: {strict.Explanation}");
     }
 
     private static async Task NewFieldReachesOldIndices()
