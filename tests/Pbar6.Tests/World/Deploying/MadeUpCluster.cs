@@ -34,7 +34,7 @@ public sealed class MadeUpCluster : ICluster, IScriptImages
 
     public Task<IReadOnlyList<PodState>> ReadPods(string job, CancellationToken cancellation) => Task.FromResult(Pods);
 
-    public Task<string> ReadLog(string pod, int lines, CancellationToken cancellation) => Task.FromResult(Log);
+    public Task<string> ReadLog(string pod, CancellationToken cancellation) => Task.FromResult(Log);
 
     public Task<string> FindTrouble(string job, CancellationToken cancellation) => Task.FromResult(Trouble);
 

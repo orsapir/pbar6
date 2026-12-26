@@ -34,8 +34,9 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
         if (folder is not null) return WriteFiles(folder, name, job, place);
         await cluster.Create(job, cancellation);
         output.Show($"OpenShift has the job {name} in the project {place.Project}.");
-        var exitCode = await firstResult.Wait(name, cancellation);
-        ShowNextSteps(name, wish, place);
+        var (exitCode, isOver) = await firstResult.Wait(name, cancellation);
+        if (isOver) output.Show($"The log stays for {JobWriter.DaysToKeep} days: oc logs job/{name} --namespace {place.Project}");
+        else ShowNextSteps(name, wish, place);
         return exitCode;
     }
 

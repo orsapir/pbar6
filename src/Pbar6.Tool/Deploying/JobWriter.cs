@@ -6,12 +6,12 @@ namespace Pbar6.Tool.Deploying;
 public sealed record JobWriter(string Name, DeployWish Wish, string Image, string Project, JsonObject Settings, CompanyPods Company)
 {
     public const string NameLabel = "app.kubernetes.io/instance";
+    public const int DaysToKeep = 7;
 
     private const string SettingsNote = "pbar6/settings";
     private const string CertificatesName = "pbar6-certificates";
     private const string CertificatesFile = "ca-bundle.crt";
     private const int SecondsToEnd = 60;
-    private const int DaysToKeep = 7;
 
     private JsonArray Words => new([.. Wish.Words.Concat(Wish.Command == DeployWish.RunCommand && Wish.RunName is null ? [$"--{DeployWish.NameOption}", Name] : []).Select(word => (JsonNode)word)]);
 

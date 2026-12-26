@@ -204,7 +204,7 @@ With more than a million records, they [ask first](#a-large-run-asks-first), jus
 | `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
-| `deploy` | Builds a script into an image and lets OpenShift do what comes after it: `pbar deploy orders-details run ...`. The job ends by itself, after 24 hours at the latest. `--pods` and `--most-hours` change that, `--link` only prints the page in GitLab that does the same, and `--folder` only writes files. See [openshift.md](openshift.md) | what the command after it changes |
+| `deploy` | Builds a script into an image and lets OpenShift do what comes after it: `pbar deploy orders-details run ...`. The job ends by itself, after 24 hours at the latest. `--pods` and `--most-hours` change that, `--link` only prints the page in GitLab that does the same, and `--folder` only writes files. See [openshift.md](openshift.md) | nothing, or **YOUR DATA**: the same as the command after it |
 | `ui` | Starts the pages of pbar6 on this computer, to work on them. What you start there changes what that command changes | nothing |
 
 About `compare --repair`:

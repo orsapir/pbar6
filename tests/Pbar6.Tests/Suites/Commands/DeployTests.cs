@@ -136,7 +136,10 @@ public static class DeployTests
             var ended = new MadeUpCluster { Pods = [Read($$"""{ "terminated": { "exitCode": {{exitCode}} } }""")], Log = "the last lines" };
             output = await Deploy(ended, "compare-orders diffs --everything", expectedExitCode: exitCode);
             Expect.That(output.Contains(part) && output.Contains("the last lines") && !output.Contains("Stop it:"), $"'{part}' after exit code {exitCode}, but it says: {output}");
+            Expect.Equal(exitCode == ExitCode.Problem, output.Contains("oc delete job"), $"help to remove a job that OpenShift starts again, after exit code {exitCode}");
         }
+        output = await Deploy(new MadeUpCluster { Pods = [Read("""{ "terminated": { "exitCode": 0 } }""")], Log = string.Join('\n', Enumerable.Range(1, 300).Select(number => $"line {number};")) }, "compare-orders diffs --everything");
+        Expect.That(output.Contains("line 1;") && output.Contains("200 more lines") && output.Contains("line 300;") && !output.Contains("line 61;") && !output.Contains("line 260;"), "the beginning and the end of a long log");
     }
 
     private static async Task ProductionNeedsPersonAndMerge()

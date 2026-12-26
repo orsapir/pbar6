@@ -136,6 +136,18 @@ jobs:
           oc config view --raw --minify -o json | jq '.users = [] | .contexts[0].context.user = ""' > "$RUNNER_TEMP/only-certificate"
           git remote set-head origin --auto
           npx --yes gitlab-ci-local@4.79.1 --force-shell-executor --ignore-predefined-vars CI_PIPELINE_SOURCE --variable CI_PIPELINE_SOURCE=web --variable "PBAR_COMMAND=orders-country run --from 2020-01-01 --until 2030-01-01 --new" --variable PBAR_PLACE=cluster --variable "OPENSHIFT_TOKEN=$token" --variable "KUBECONFIG=$RUNNER_TEMP/only-certificate"
+      - name: An image that the cluster can't fetch
+        run: |
+          docker exec kind-control-plane rm -r /etc/containerd/certs.d/localhost:5001
+          git -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m "Another image"
+          before="$(oc get jobs --namespace pbar -o name | wc -l)"
+          code=0
+          bash pbar.sh deploy orders-country status --on cluster > answer 2>&1 || code=$?
+          cat answer
+          test $code = 4
+          grep -i "ImagePull" answer
+          sleep 10
+          test "$(oc get jobs --namespace pbar -o name | wc -l)" = "$before"
       - name: The pages can be filled in with the same wishes of the company
         run: helm template test deploy/helm/pbar6-ui -f company/templates/openshift.json --set image=pbar6-ui:1 --set "places={load}" | grep -A 1 imagePullSecrets
       - name: What the cluster says

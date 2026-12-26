@@ -10,7 +10,7 @@ public interface ICluster
 
     Task<IReadOnlyList<PodState>> ReadPods(string job, CancellationToken cancellation);
 
-    Task<string> ReadLog(string pod, int lines, CancellationToken cancellation);
+    Task<string> ReadLog(string pod, CancellationToken cancellation);
 
     Task<string> FindTrouble(string job, CancellationToken cancellation);
 

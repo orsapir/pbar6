@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using Pbar6.Core.Problems;
 
 namespace Pbar6.Tool.Deploying.Outside;
@@ -9,6 +10,7 @@ public static class ExternalProgram
     public static async Task<(int ExitCode, string Output, string Problem)> Run(ProcessStartInfo start, string? input, CancellationToken cancellation)
     {
         (start.RedirectStandardOutput, start.RedirectStandardError, start.RedirectStandardInput, start.CreateNoWindow) = (true, true, true, true);
+        (start.StandardOutputEncoding, start.StandardErrorEncoding) = (Encoding.UTF8, Encoding.UTF8);
         using var process = Start(start);
         var (output, problem) = (process.StandardOutput.ReadToEndAsync(cancellation), process.StandardError.ReadToEndAsync(cancellation));
         if (input is not null) await process.StandardInput.WriteAsync(input);

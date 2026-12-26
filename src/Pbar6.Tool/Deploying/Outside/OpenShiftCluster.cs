@@ -8,7 +8,7 @@ namespace Pbar6.Tool.Deploying.Outside;
 
 public sealed class OpenShiftCluster(PlatformSettings settings) : ICluster
 {
-    private const int MostReasons = 3;
+    private const int MostLines = 5_000;
 
     private OpenShiftSettings Place => FindPlace(settings);
 
@@ -50,13 +50,10 @@ public sealed class OpenShiftCluster(PlatformSettings settings) : ICluster
     public async Task<IReadOnlyList<PodState>> ReadPods(string job, CancellationToken cancellation) =>
         ReadItems(await Require(null, cancellation, "get", "pods", "--namespace", Place.Project, "--selector", $"{JobWriter.NameLabel}={job}", "-o", "json")).Select(PodState.Read).ToList();
 
-    public async Task<string> ReadLog(string pod, int lines, CancellationToken cancellation) => (await Call(null, cancellation, "logs", pod, "--namespace", Place.Project, "--tail", $"{lines}")).Output;
+    public async Task<string> ReadLog(string pod, CancellationToken cancellation) => (await Call(null, cancellation, "logs", pod, "--namespace", Place.Project, "--tail", $"{MostLines}")).Output;
 
-    public async Task<string> FindTrouble(string job, CancellationToken cancellation)
-    {
-        var warnings = ReadItems(await Require(null, cancellation, "get", "events", "--namespace", Place.Project, "--field-selector", $"involvedObject.name={job}", "-o", "json"));
-        return string.Join('\n', warnings.Select(warning => warning["message"]?.GetValue<string>()).Distinct().TakeLast(MostReasons));
-    }
+    public async Task<string> FindTrouble(string job, CancellationToken cancellation) =>
+        ReadItems(await Require(null, cancellation, "get", "events", "--namespace", Place.Project, "--field-selector", $"involvedObject.name={job}", "--sort-by", ".lastTimestamp", "-o", "json")).LastOrDefault()?["message"]?.GetValue<string>() ?? "";
 
     public Task Remove(string job, CancellationToken cancellation) => Require(null, cancellation, "delete", "job", job, "--namespace", Place.Project, "--wait=false");
 
