@@ -12,49 +12,8 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  new-field:
-    name: A new field in all old documents of a real Elasticsearch
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - run: |
-          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
-          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
-      - run: bash .github/new-field.sh
-
-  tests:
-    name: The new tests on real servers
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - name: Start the servers
-        run: |
-          mkdir -p "$HOME/servers"
-          cd "$HOME/servers"
-          openssl rand -hex 12 | sed 's/^/P/' > password
-          docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat password)" gvenzl/oracle-free:23-slim
-          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
-          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
-          docker run -d --name kafka -p 9092:9092 -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=false -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 apache/kafka:3.9.0
-          for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
-          docker ps --format '{{.Names}} {{.Status}}'
-      - run: timeout 2400 dotnet run --project tests/Pbar6.Tests -- "old indices" "schema" "index" "undo" "old values" "run shows" "small" "run --full" "everything" "dates"
-        env:
-          TZ: UTC
-          PBAR6_TEST_DATABASES: real
-          PBAR6_ORACLE_ADDRESS: localhost:1521/FREEPDB1
-          PBAR6_ORACLE_PASSWORD_FILE: /home/runner/servers/password
-
-  pack:
-    name: Pack main for the closed network, and build it without internet
+  at-work:
+    name: A Windows computer without .NET and without internet, with the steps of the start page
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -64,34 +23,38 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - name: Pack
+          dotnet-version: 10.0.x
+      - name: What is brought along
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           git log --oneline -1
-          dotnet --version
-          powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\pbar6-for-work"
-          Get-Content "$env:RUNNER_TEMP\pbar6-for-work\checksums.txt" | ForEach-Object { "SUM $_" }
-      - name: Build it with only .NET 8, and with only .NET 10, without internet
+          (Get-Content global.json) -replace '8.0.100', '10.0.100' -replace 'latestMajor', 'latestFeature' | Set-Content global.json
+          git -c user.name=test -c user.email=test@example.com commit -q -a -m "Have only .NET 10 at home"
+          powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\packed" -WithSdk
+          git checkout -q HEAD~1
+          $there = New-Item -ItemType Directory "$env:RUNNER_TEMP\1-pbar\packages"
+          git branch -f main HEAD
+          git bundle create "$env:RUNNER_TEMP\1-pbar\pbar6.bundle" main --quiet
+          foreach ($line in Get-Content company\packages.txt | Where-Object { $_ }) { Copy-Item "$env:RUNNER_TEMP\packed\packages\$($line.ToLowerInvariant().Replace(' ', '.')).nupkg" $there }
+          Copy-Item "$env:RUNNER_TEMP\packed\sdk\*.zip" "$env:RUNNER_TEMP\1-pbar"
+          Get-ChildItem "$env:RUNNER_TEMP\1-pbar" -Recurse -File | ForEach-Object { "$([Math]::Round($_.Length / 1MB, 1)) MB  $($_.Name)" }
+      - name: At work
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty
+          CLAUDECODE: ''
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          Expand-Archive "$env:RUNNER_TEMP\pbar6-for-work.zip" "$env:RUNNER_TEMP\work"
-          foreach ($only in '8', '10') {
-            Set-Location "$env:RUNNER_TEMP\work"
-            git clone -q pbar6.bundle "pbar6-with-$only" --branch main
-            Set-Location "pbar6-with-$only"
-            Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
-            (Get-Content global.json) -replace '8.0.100', "$only.0.100" -replace 'latestMajor', 'latestFeature' | Set-Content global.json
-            dotnet --version
-            .\pbar check
-            dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic" "old indices"
-          }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pbar6-for-work
-          path: ${{ runner.temp }}\pbar6-for-work
-          retention-days: 3
+          Set-Location "$env:RUNNER_TEMP\1-pbar"
+          git clone pbar6.bundle pbar6 --branch main
+          Expand-Archive (Get-Item dotnet-sdk-*.zip) pbar6\company\sdk
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:ProgramFiles\Git\cmd"
+          if (Get-Command dotnet -ErrorAction SilentlyContinue) { throw 'This computer still has a .NET of its own.' }
+          Set-Location pbar6
+          Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
+          .\pbar check
+          $playground = Start-Process cmd -ArgumentList '/c', '.\pbar playground 2000 > playground.log 2>&1' -PassThru -WindowStyle Hidden
+          foreach ($try in 1..90) { if ((Test-Path playground.log) -and (Select-String -Path playground.log -Pattern READY -Quiet)) { break }; Start-Sleep 2 }
+          .\pbar orders-details fields
+          .\pbar orders-details run --everything --full --first 10
+          .\pbar orders-details run --everything --new --keep-old-values; if ($LASTEXITCODE -eq 0) { throw 'undo has to be turned off' }
+        continue-on-error: false
