@@ -9,8 +9,8 @@ Start with load, or the place that is most like production but may break. Use th
 | Server | Do this |
 | --- | --- |
 | Oracle 19c or newer | Nothing |
-| Oracle 11.2 to 18c | Write `<OracleDriverVersion>2.19.331</OracleDriverVersion>` into `company/company.props`, and do stages 1 and 2 again |
-| Elasticsearch 7 or newer | Nothing. pbar6 adapts by itself |
+| Oracle 11.2 to 18c | Write `<OracleDriverVersion>2.19.331</OracleDriverVersion>` into `company/company.props`, and do stages 1 and 2 again. When a pod says `ORA-01882`, set `TZ: UTC` under `environment` in `company/openshift.yaml` |
+| Elasticsearch 7 or newer, OpenSearch | Nothing. pbar6 adapts by itself |
 | Elasticsearch 6 or older | Does not work. Tell the person |
 | Kafka 0.11 or newer | Nothing |
 

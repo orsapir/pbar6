@@ -11,11 +11,11 @@ Claude reads this file at the start of every session. It holds no passwords.
 | Address of the NuGet repository in Artifactory | | open |
 | Who can upload a package that is missing | | open |
 | How people log in to it. Only the way, never the password | | open |
-| Where the .NET 10 SDK comes from | | open |
+| Which .NET SDK builds pbar6: 8, 9 or 10 | | open |
 | **Images** | | |
 | Address of the image registry, and our folder in it | | open |
-| Base image with ASP.NET Core 10 | | open |
-| Image with the .NET 10 SDK for the pipeline | | open |
+| Base image with the same version of ASP.NET Core | | open |
+| Image with the same .NET SDK for the pipeline | | open |
 | Who can add an image that is missing | | open |
 | **GitLab** | | |
 | Address and project | | open |

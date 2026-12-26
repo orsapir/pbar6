@@ -1,5 +1,7 @@
 @echo off
 setlocal
+if exist "%~dp0company\sdk\dotnet.exe" set "DOTNET_ROOT=%~dp0company\sdk"
+if exist "%~dp0company\sdk\dotnet.exe" set "PATH=%~dp0company\sdk;%PATH%"
 set "PBAR6_COPY=%TEMP%\pbar6-tool-%RANDOM%%RANDOM%"
 mkdir "%PBAR6_COPY%"
 dotnet build "%~dp0src\Pbar6.Tool" --nologo --verbosity quiet > "%PBAR6_COPY%\build.log" 2>&1 || (type "%PBAR6_COPY%\build.log" & rmdir /s /q "%PBAR6_COPY%" & exit /b 1)

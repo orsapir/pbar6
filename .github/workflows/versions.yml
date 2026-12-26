@@ -22,21 +22,27 @@ jobs:
       matrix:
         include:
           - { name: '.NET 8 with libraries of 2023', sdk: '8.0', oracle: '3.21.*', kafka: '2.3.0', serilog: '3.1.1', logging: '8.0.0', console: '5.0.1' }
-          - { name: '.NET 8 with new libraries', sdk: '8.0', oracle: '23.26.401', kafka: '2.16.0', serilog: '4.4.2', logging: '8.0.0', console: '6.1.2' }
+          - { name: '.NET 8 with new libraries', sdk: '8.0' }
+          - { name: '.NET 9 with new libraries', sdk: '9.0' }
           - { name: '.NET 10 with old libraries', sdk: '10.0', oracle: '2.19.*', kafka: '1.9.3', serilog: '2.12.0', logging: '7.0.0', console: '4.1.0' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ matrix.sdk }}.x
-      - name: Choose the versions like a company does
+      - name: Have only this SDK, like a computer at work
         shell: bash
         run: |
-          sed -i 's/"version": "10.0.100"/"version": "${{ matrix.sdk }}.100"/' global.json
+          sed -i 's/"8.0.100"/"${{ matrix.sdk }}.100"/; s/latestMajor/latestFeature/' global.json
+          dotnet --version
+          dotnet msbuild src/Pbar6.Core -getProperty:TargetFramework
+      - name: Choose the versions of the libraries like a company does
+        if: matrix.oracle
+        shell: bash
+        run: |
           cat > company/company.props <<END
           <Project>
             <PropertyGroup>
-              <TargetFramework>net${{ matrix.sdk }}</TargetFramework>
               <OracleDriverVersion>${{ matrix.oracle }}</OracleDriverVersion>
               <KafkaClientVersion>${{ matrix.kafka }}</KafkaClientVersion>
               <SerilogVersion>${{ matrix.serilog }}</SerilogVersion>
@@ -45,7 +51,6 @@ jobs:
             </PropertyGroup>
           </Project>
           END
-          dotnet --version
       - run: .\pbar check
         shell: cmd
       - run: dotnet run --project tests/Pbar6.Tests
@@ -68,7 +73,7 @@ jobs:
             8.0.x
             10.0.x
       - run: powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\for-work" -WithSdk
-      - name: Unpack, and build with nothing but what was brought along
+      - name: A computer without .NET, with nothing but what was brought along
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty
         run: |
@@ -78,11 +83,22 @@ jobs:
           Get-ChildItem sdk, packages | Measure-Object -Property Length -Sum | Format-List Count, Sum
           git clone pbar6.bundle pbar6 --branch ${{ github.ref_name }}
           Set-Location pbar6
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:ProgramFiles\Git\cmd"
+          if (Get-Command dotnet -ErrorAction SilentlyContinue) { throw 'This computer still has a .NET of its own.' }
+          Expand-Archive (Get-Item ..\sdk\*.zip) company\sdk
           Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
           .\pbar check
           powershell -ExecutionPolicy Bypass -File company\look.ps1 | Select-String 'pbar6 uses', 'there|MISSING|ANOTHER'
-          (Get-Content global.json) -replace '10\.0\.100', '8.0.100' | Set-Content global.json
-          Set-Content company\company.props '<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework><SerilogExtensionsVersion>8.0.0</SerilogExtensionsVersion></PropertyGroup></Project>'
+      - name: A computer with only .NET 8, with nothing but what was brought along
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}\empty-too
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location "$env:RUNNER_TEMP\work"
+          git clone pbar6.bundle pbar6-with-8 --branch ${{ github.ref_name }}
+          Set-Location pbar6-with-8
+          Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
+          (Get-Content global.json) -replace 'latestMajor', 'latestFeature' | Set-Content global.json
           dotnet --version
           .\pbar check
           dotnet run --project tests\Pbar6.Tests -- "every" "a second run" "hermetic"

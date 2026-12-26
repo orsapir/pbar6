@@ -2,7 +2,15 @@
 
 ## The .NET SDK
 
-`look.ps1` says `pbar6 uses: MISSING` when there is no .NET 10 SDK. An older SDK cannot build pbar6. Look in Artifactory and in the software center of the company, or ask. The file is called `dotnet-sdk-10.0.x-win-x64.exe`, or `.zip` when nothing may be installed. Any 10.0 version works.
+`look.ps1` says which one pbar6 uses. Take the first line that fits:
+
+| What is there | Do this |
+| --- | --- |
+| .NET 8, 9 or 10 | Nothing. pbar6 takes the newest one, and fits itself to it |
+| Only .NET 7 or older, and the folder `sdk` was brought along | `Expand-Archive (Get-Item PATH-OF-THAT-FOLDER\*.zip) company\sdk`. `pbar` finds it there by itself. For a `dotnet` command, first type `$env:Path = "$PWD\company\sdk;$env:Path"` in that terminal |
+| Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for the .NET 10 or .NET 8 SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
+
+Write into the facts which one builds pbar6. The image in stage 5 and the pipeline need the same one.
 
 ## Where packages come from
 
@@ -40,7 +48,7 @@ The `System.*` packages come with the Oracle driver. It chooses their versions. 
 
 `look.ps1` goes on saying `ANOTHER VERSION` after your decision. That is fine.
 
-Other versions were not tested. When it builds, stage 2 shows if it works. Write the decision into the facts.
+`docs/versions.md` says which old versions were tested. When yours is older than those, stage 2 shows if it works. Write the decision into the facts.
 
 ## A package is missing
 
@@ -62,7 +70,7 @@ The folder `packages` that came with the code holds every file. Two ways:
 | `NU1302` | The address starts with `http://`. Ask for the `https` one. If there is none, add `allowInsecureConnections="true"` to the source |
 | `NU1605` | Two packages do not fit together. The line with `>=` says which one wants a newer version. Choose an older version of that one too, or bring the newer package along |
 | `NU1603` | The exact version is missing and NuGet took another one. Write that version into `company/company.props` |
-| `NETSDK1045` or `A compatible .NET SDK was not found` | The .NET 10 SDK is missing |
+| `NETSDK1045` or `A compatible .NET SDK was not found` | There is only .NET 7 or older. See the first part of this page |
 
 ## Proof
 

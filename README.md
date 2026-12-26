@@ -24,7 +24,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 
 ## Start
 
-pbar6 needs the .NET 10 SDK. The project is called pbar6, and its command is `pbar`.
+pbar6 needs the .NET SDK 8, 9 or 10. The project is called pbar6, and its command is `pbar`.
 
 Terminal 1 starts databases with made-up orders, and two made-up APIs:
 

@@ -10,9 +10,9 @@ powershell -ExecutionPolicy Bypass -File company\pack.ps1
 
 This makes `pbar6-for-work.zip`, with the code, its history, and every NuGet package. Bring it in the way your company allows.
 
-Two things are not in it, because companies usually have their own:
-- The .NET 10 SDK for Windows. With `-WithSdk` at the end of the command, it is in the folder `sdk`: a zip that needs no installation. .NET 8 works too, and its packages are inside
-- A base image with ASP.NET Core 10, or 8. Only OpenShift needs it
+**Your computers at work have only .NET 7 or older?** Add `-WithSdk` to the command. Then .NET 10 is inside too, about 300 MB more, and nothing has to be installed. With .NET 8, 9 or 10 at work, you do not need this.
+
+A base image with ASP.NET Core 10 or 8 is not inside. Only OpenShift needs it, and most companies have one.
 
 ## 2. At work
 
@@ -23,6 +23,12 @@ git clone pbar6.bundle pbar6 --branch main
 ```
 
 Keep the folder `packages`. Claude needs it when a package is missing in Artifactory.
+
+Only when you brought .NET along with `-WithSdk`, unpack it into the folder `company\sdk`. `pbar` finds it there by itself, and the .NET of your computer stays as it is:
+
+```powershell
+Expand-Archive (Get-Item sdk\*.zip) pbar6\company\sdk
+```
 
 ## 3. Let Claude do it
 

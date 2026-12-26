@@ -10,6 +10,11 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
 
 $root = Split-Path $PSScriptRoot
+$ownSdk = Join-Path $PSScriptRoot 'sdk'
+if (Test-Path (Join-Path $ownSdk 'dotnet.exe')) {
+    $env:DOTNET_ROOT = $ownSdk
+    $env:PATH = "$ownSdk;$env:PATH"
+}
 $lines = New-Object System.Collections.Generic.List[string]
 $mostVersionsShown = 6
 $searchesAtOnce = 4
@@ -114,8 +119,8 @@ function Show-Sdk {
     Add-Part '.NET'
     Add-Answer 'SDKs' (Invoke-Program 'dotnet' '--list-sdks')
     $chosen = Invoke-Program 'dotnet' '--version'
-    $isRight = $chosen.Works -and $chosen.Text -match '^(10|8)\.'
-    Add-Line $(if ($isRight) { "pbar6 uses: $($chosen.Text)" } else { 'pbar6 uses: MISSING, it needs the .NET 10 SDK. For .NET 8, read docs/versions.md' })
+    $isRight = $chosen.Works -and $chosen.Text -match '^([89]|[1-9]\d)\.'
+    Add-Line $(if ($isRight) { "pbar6 uses: $($chosen.Text)" } else { 'pbar6 uses: MISSING, it needs the .NET SDK 8 or newer. See .claude/skills/set-up-company/stages/1-packages.md' })
     return $isRight
 }
 
