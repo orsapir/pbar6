@@ -56,6 +56,7 @@ This run is LARGE: it reads 84,210,000 records in about 1,872 tasks, from 2026-1
 - The number is what pbar6 reads. A `.Where(...)` in the script is not counted, because pbar6 only knows a record after reading it.
 - A schedule does not ask at night. Its person already chose the hours.
 - `rehearse` and `simulate` ask too, when you give them no dates and the source is that large. They would look through all of it to choose their records.
+- `pbar compare OLD NEW` does not ask. It always reads both indices completely, and then ends.
 
 **Only `watch` and `capture` go on until somebody stops them.** Everything else ends by itself. They say so when they start, and Claude Code can't start them. It uses `check` and `capture --once`.
 
