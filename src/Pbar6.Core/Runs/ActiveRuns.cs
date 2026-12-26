@@ -5,12 +5,12 @@ namespace Pbar6.Core.Runs;
 
 public sealed class ActiveRuns(IReadOnlyList<RunInfo> runs)
 {
-    public RunInfo? FindToHelp(TimeWindow window) => (window.IsEverything, runs.Count) switch
+    public RunInfo? FindToHelp(RunRequest request) => (request.NamesRange, runs.Count) switch
     {
-        (true, 0) => null,
-        (true, 1) => runs[0],
-        (true, _) => throw SeveralRuns(runs),
-        _ => FindSame(window),
+        (true, _) => FindSame(request.Window),
+        (false, 0) => null,
+        (false, 1) => runs[0],
+        _ => throw SeveralRuns(runs),
     };
 
     public RunInfo? FindSame(TimeWindow window)

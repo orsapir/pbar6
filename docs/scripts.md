@@ -92,7 +92,28 @@ For one time, without a variant:
 .\pbar orders-details run --use orders-db=archive-db --use orders=archive-orders --from 2026-12-01 --until 2026-12-08
 ```
 
-Each variant has its own runs, status and undo. Several variants can run at the same time.
+Each variant has its own runs and status. Several variants can run at the same time.
+
+## A new field for all old records
+
+A service writes a new field since its last version, and the old records lack it. For example, the inserter now writes `weightInKilos` into the index `orders`.
+
+1. **Take the rule from the service,** from the change that added the field. The script sets only this field.
+2. **Is the value still there for old records?** In a table, behind an API, or in the document itself. A value that was only in messages which are gone can't be filled.
+3. **Look at the old indices:** `fields` names those that lack the field, and those that are read-only. Whoever owns the indices adds the field to their mapping first, with the same type as in the new one. Otherwise Elasticsearch guesses the type.
+4. **Prove the rule with what the service wrote itself.** With the dates since its new version, everything must be "already right":
+
+   ```powershell
+   .\pbar orders-weight rehearse --on load --from 2026-12-20 --until 2026-12-27
+   ```
+
+5. **Fill all of time.** What is right already stays as it is:
+
+   ```powershell
+   .\pbar orders-weight run --on load --everything --full
+   ```
+
+Then count the documents without the field, without pbar6.
 
 ## Before production
 
@@ -102,7 +123,7 @@ Each variant has its own runs, status and undo. Several variants can run at the 
 | `try` | A few records before and after. Writes nothing |
 | `rehearse` | 2,000 records from everywhere: values per field, fields that would become empty, failures. Writes nothing |
 | `simulate` | Dangerous situations and odd values on a copy in memory. Writes nothing |
-| `run --on load --from DATE --until DATE` | The run on load. It always [needs both dates](commands.md#a-run-always-needs-dates) |
+| `run --on load --from DATE --until DATE` | The run on load. It always [needs dates](commands.md#a-run-always-needs-dates), or `--everything` |
 | Pull request | Another person reads the rule |
 | `run --first 1000 --on production` with the dates | A small real run, with the first 1,000 records that the script wants |
 | `run --on production` with the dates | The whole run. Refused until a small run of the same version passed and changed something |
@@ -116,14 +137,14 @@ The second pass of a run uses the same script. It proves that the data is what t
 | Command | What it does |
 | --- | --- |
 | `run --full` | `try`, `rehearse`, a small run and then everything. Stops at the first problem, and in production after the small run |
-| `run --from DATE --until DATE` | Starts a run. Started in several terminals or pods, they share the work |
+| `run --from DATE --until DATE` | Starts a run. Started in several terminals or pods, they share the work. `--everything` instead of the dates takes all of time |
 | `run --remote` | Opens the run here, and the worker pods in OpenShift do the work |
 | `status` | Shows the newest run |
 | `stop`, `continue` | Stops the run in all pods, and goes on later at the same place |
 | `retry` | Does the open records again |
 | `accept --by NAME --reason TEXT` | Takes responsibility for the open records |
 | `update` | Brings a changed script into the newest run |
-| `undo` | Brings back the values from before the run. Only when it was started with `--keep-old-values`, which is [expensive](commands.md#undo-is-off-unless-you-ask-for-it) |
-| `forget --name RUN` | Deletes the saved old values of a finished run. No undo after that |
+
+There is [no undo](commands.md#there-is-no-undo): correct the script and run it again.
 
 Stop a `run` at any moment, even by closing the window, and start it again. It goes on where it was.

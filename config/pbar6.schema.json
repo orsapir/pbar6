@@ -428,6 +428,10 @@
           ],
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
+        "allowUndo": {
+          "description": "True lets a run keep its old values, so that it can be undone. Leave it out: a wrong run is corrected with the right script, and keeping old values is expensive",
+          "type": "boolean"
+        },
         "secondsBetweenLoadChecks": {
           "description": "Seconds between two looks at the Grafana panels",
           "type": [

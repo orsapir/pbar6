@@ -34,7 +34,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
         }
         if (settings.IsProduction)
         {
-            output.Show("This is production, so the whole run waits for a person. Look at the result above and at some changed records. Then start everything with 'run'.");
+            output.Show("This is production, so the whole run waits for a person. Look up the changed records, which the log names, in the database. When they are right, start everything with 'run'. There is no undo.");
             return ExitCode.NeedsDecision;
         }
         Announce("4 of 4: the whole run");
@@ -44,6 +44,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
     private async Task EnsureCanBegin(RunRequest request, CancellationToken cancellation)
     {
         request.EnsureHasDates();
+        if (request.KeepOldValues) OldValueCost.EnsureAllowed(execution.AllowUndo);
         if (request is { KeepOldValues: true, CostIsAccepted: false }) throw new UserDecisionNeededException($"See the cost first with 'run --{OldValueCost.KeepOption}'. Then add '--{OldValueCost.AcceptOption}' here.");
         await storage.Schema.EnsureReady(cancellation);
         var active = await storage.Runs.FindActive(assembled.Script.Name, cancellation);

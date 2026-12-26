@@ -56,7 +56,7 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
     public void EnsureHasTimeRange()
     {
         var words = new CommandArguments(Words);
-        if (Command == RunCommand && (RunName is null || GoesWholeWay)) new RunRequest { MustHaveDates = true, Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
+        if (Command == RunCommand && (RunName is null || GoesWholeWay)) new RunRequest { MustHaveDates = true, TakesEverything = words.Has(CheckDates.EverythingOption), Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
         if (Command is "check" or "diffs" or "watch") new CheckDates(words, TimeProvider.System).Choose();
     }
 

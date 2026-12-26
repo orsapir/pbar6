@@ -6,7 +6,7 @@ For an emergency: some records are wrong or missing, and you know which ones.
 
 1. **Stop the cause first.** Otherwise the wrong values come back, or the service and the repair overwrite each other.
 2. **Count the wrong records** with a question of your own, before and after. pbar6 proves that the data is what the script says. It can't know if the script is right.
-3. **Keep the old values** with `--keep-old-values --accept-cost`. For some thousand records it costs nothing, and only then `undo` works.
+3. **There is no undo.** A mistake is corrected with a better script. So look at old and new values before each step.
 4. **A small run first.** Look at its records before you start the rest.
 5. **A second person** reads the script and some values before and after.
 
@@ -79,10 +79,10 @@ pbar6 still reads all records between the two dates, so choose dates that fit. W
 .\pbar my-repair try --on prod1 --id 186200 --id 186210
 ```
 
-Then go [the whole way](commands.md#the-whole-way-with-one-command). `--full` tries, rehearses, and then does a small run with the first 10 records that the script wants. It stops at the first problem, and in production it waits after the small run:
+Then go [the whole way](commands.md#the-whole-way-with-one-command). `--full` tries, rehearses, and then does a small run with the first 10 records that the script wants. It stops at the first problem. In production it waits after the small run, and shows the ten records with their old and new values:
 
 ```powershell
-.\pbar my-repair run --on prod1 --from 2026-12-01 --until 2026-12-08 --full --first 10 --keep-old-values --accept-cost
+.\pbar my-repair run --on prod1 --from 2026-12-01 --until 2026-12-08 --full --first 10
 ```
 
 Look at these records without pbar6. When they are right, start the same command without `--full --first 10`. Then count the wrong records again.
@@ -90,18 +90,13 @@ Look at these records without pbar6. When they are right, start the same command
 - pbar6 asks for the name of the place before it changes something in production. Where it can't ask, it starts nothing. On Windows, use PowerShell, not Git Bash.
 - **Claude Code can't start these commands in production.** It prepares them, and a person types them in a terminal of their own.
 - The rest only starts after a small run of the same version that changed something.
-- When a command can wait for load, do it there first, with an undo.
+- When it can wait, do it on load first.
 
-## Take it back
+## The small run was wrong
 
-The small run and the rest are two runs, and each has its own undo. Take the newest back first:
+Don't start the rest. Keep the text of the small run: it names the ten records and their old values.
 
-```powershell
-.\pbar my-repair undo --on prod1
-.\pbar my-repair undo --on prod1 --name NAME-OF-THE-SMALL-RUN
-```
-
-A field that somebody changed after the run keeps its new value. After some days, `forget --name RUN` deletes the old values.
+Correct the script, and look at the same records with `try --id`. A script that chooses by the broken value, such as `Country == null`, no longer takes them, because they are not empty any more. Then choose them by their IDs too, see [Only these records](#only-these-records).
 
 ## The other production
 
@@ -134,4 +129,4 @@ Invoke-RestMethod -Method Post http://localhost:9202/playground/lose
 
 - Delete records.
 - Take a message in Kafka back.
-- Repair a row without a date. It is in no run.
+- Find a row without a date between two dates. Only a run with [`--everything`](commands.md#a-run-always-needs-dates) takes it.

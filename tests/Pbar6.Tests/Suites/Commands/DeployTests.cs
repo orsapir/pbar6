@@ -46,7 +46,7 @@ public static class DeployTests
         }
         await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), "fill-country run --full --name old-run"));
         foreach (var words in new[] { "fill-country", "", "--pods 3" }) await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), words));
-        foreach (var words in new[] { "fill-country run --name old-run", "compare-orders diffs --everything", "compare-orders watch --last-hours 24", "fill-country status" })
+        foreach (var words in new[] { "fill-country run --name old-run", "fill-country run --everything --full", "compare-orders diffs --everything", "compare-orders watch --last-hours 24", "fill-country status" })
         {
             var cluster = Running();
             await Deploy(cluster, words);

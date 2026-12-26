@@ -20,6 +20,7 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | Bring it into a closed company network | [company/README.md](company/README.md) |
 | Know which server versions work | [docs/versions.md](docs/versions.md) |
 | Add a new type of data source | [docs/new-data-source-type.md](docs/new-data-source-type.md) |
+| Know how pbar works inside, and where to change what | [docs/how-it-works.md](docs/how-it-works.md) |
 | Let Claude Code do it | [docs/claude-code.md](docs/claude-code.md) |
 
 ## Start

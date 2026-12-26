@@ -48,8 +48,7 @@ public sealed class JobPlanner(CommandCatalog commands, ScriptLibrary scripts, S
         var effect = form.FindEffect(inputs);
         if (effect == CommandEffect.Files && settings.IsDeployed) throw new UserDecisionNeededException($"'{form.Title}' writes files, so it only works on the computer of a developer.");
         if (isProduction && effect >= CommandEffect.OwnTables && !settings.MayChangeProduction) throw new UserDecisionNeededException($"This UI may only look at {request.Place}, because it is production. Whoever deploys the UI can allow changes there.");
-        var needsConfirmation = form.CantBeUndone || (isProduction && effect == CommandEffect.YourData);
-        if (needsConfirmation && request.Confirmation != request.Place) throw new UserDecisionNeededException($"Type the name of the place to confirm: {request.Place}");
+        if (isProduction && effect == CommandEffect.YourData && request.Confirmation != request.Place) throw new UserDecisionNeededException($"Type the name of the place to confirm: {request.Place}");
     }
 
     private static IEnumerable<string> DescribeVariant(ScriptView script, string? variant)

@@ -6,7 +6,7 @@ description: Changes pbar6 itself, meaning the code in src, such as a new settin
 # Change the platform
 
 1. **Is it really needed?** One script goes into `scripts`, a new server into the settings, a new kind of database into its own project. Use the other skills for those.
-2. **Find the place.**
+2. **Find the place.** `docs/how-it-works.md` says what happens in a run, and which class to read for what. Read it first, it saves a long search.
 
    | Wish | Where |
    | --- | --- |

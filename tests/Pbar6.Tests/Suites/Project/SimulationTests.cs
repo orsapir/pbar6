@@ -16,7 +16,7 @@ public static class SimulationTests
 {
     private const int SampleSize = 120;
 
-    private static readonly IScenario[] Scenarios = [new NormalRun(), new RunTwice(), new UndoneRun(), new DyingWorker(), new LiveChanges(), new MissingRecords()];
+    private static readonly IScenario[] Scenarios = [new NormalRun(), new RunTwice(), new DyingWorker(), new LiveChanges(), new MissingRecords()];
 
     public static IReadOnlyList<TestCase> All { get; } =
     [

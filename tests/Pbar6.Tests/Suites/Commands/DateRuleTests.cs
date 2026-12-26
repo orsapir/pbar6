@@ -36,6 +36,7 @@ public static class DateRuleTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("a new run without both dates is refused and changes nothing", NewRunNeedsDates),
+        new("a run for all of time needs the word everything, and takes every record", EverythingIsSaid),
         new("a run larger than the limit says how large it is, and starts only after a yes", LargeRunNeedsYes),
         new("a look through a source larger than the limit asks for dates first", LargeSourceIsNotLookedThrough),
         new("an active run is helped without dates, but never started again by that", HelpNeedsNoDates),
@@ -57,6 +58,25 @@ public static class DateRuleTests
         await Verify.NothingChanged(world);
         Expect.Equal(ExitCode.Success, await Run(world, Always), "exit code with both dates");
         await Verify.EveryCountryIsFilled(world);
+    }
+
+    private static async Task EverythingIsSaid()
+    {
+        foreach (var isFull in new[] { false, true })
+        {
+            await using var world = await TestWorld.Create(OrderCount);
+            await world.Tables.Save(world.OriginalOrders["20"] with { CreatedAt = new DateTime(1950, 1, 1) }, CancellationToken.None);
+            await world.Tables.Save(world.OriginalOrders["580"] with { CreatedAt = new DateTime(2150, 1, 1) }, CancellationToken.None);
+            Expect.Equal(ExitCode.Success, await Run(world, Always), "exit code with both dates");
+            Expect.Equal("20 580", string.Join(' ', (await world.ReadOrders()).Values.Where(order => order.Country is null).Select(order => order.OrderId).Order()), "records with a wrong date, which are not between these dates");
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Run(world, Always, isFull, options: "--everything"));
+            Expect.That(problem.Message.Contains("Choose one"), $"dates and everything together to be refused, but it says: {problem.Message}");
+            Expect.Equal(ExitCode.Success, await Run(world, TimeWindow.Everything, isFull, options: "--everything"), "exit code for all of time");
+            Expect.That((await world.ReadOrders()).Values.All(order => order.Country == MadeUpData.CountryOf(order.CustomerId)), "every record to have its country");
+            await world.ExecuteSql("update ORDERS set CREATED_AT = null where ORDER_ID = 30");
+            var script = CreateScript(world);
+            Expect.Equal("False True", $"{(await ReadIds(script.During(Always).Source)).Contains("30")} {(await ReadIds(script.Source)).Contains("30")}", "a record without a date between dates, and in everything");
+        }
     }
 
     private static async Task LargeRunNeedsYes()
@@ -106,6 +126,9 @@ public static class DateRuleTests
         Expect.Equal(RunState.Passed, (await world.Storage.Runs.Get(run.Id, CancellationToken.None)).State, "state of the run that was helped");
         await Expect.Throws<UserDecisionNeededException>(() => Run(world, TimeWindow.Everything));
         Expect.Equal(run.Id, (await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None))!.Id, "newest run after the refusal");
+        await world.CreateEngine(CreateScript(world)).OpenOrJoin(new RunRequest(StartNew: true) { Window = Always with { Until = Always.From!.Value.AddYears(50) } }, CancellationToken.None);
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => Run(world, TimeWindow.Everything, options: "--everything"));
+        Expect.That(problem.Message.Contains("still working"), $"somebody who wants everything not to help a run of some dates, but it says: {problem.Message}");
     }
 
     private static async Task ProductionNeedsDates()
@@ -151,10 +174,10 @@ public static class DateRuleTests
         Source = new SqlRecordSource(world.OrderDatabase, TableMappingFactory.Create(typeof(Order), "ORDERS", null)).UseDateField("CREATED_AT"),
     };
 
-    private static Task<int> Run(TestWorld world, TimeWindow window, bool isFull = false, bool isProduction = false)
+    private static Task<int> Run(TestWorld world, TimeWindow window, bool isFull = false, bool isProduction = false, params string[] options)
     {
         var output = new RecordedOutput();
-        var arguments = new CommandArguments(isFull ? ["run", "--full"] : ["run"]);
+        var arguments = new CommandArguments([.. isFull ? ["run", "--full"] : new[] { "run" }, .. options]);
         var settings = new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
         var provider = world.CreateServices(CreateScript(world));
         var finder = Make<RunFinder>(arguments);

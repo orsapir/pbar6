@@ -65,6 +65,7 @@ public static class ExecutionServices
         services.AddScoped<ChangePlanner>();
         services.AddScoped(provider => new FormatGuard(FormatProfile.FromJson(provider.GetRequiredService<RunInfo>().FormatProfile), provider.GetRequiredService<CurrentRun>().Script.FieldsWithNewFormat));
         services.AddScoped<GuardedWriter>();
+        services.AddScoped<ChangeExamples>();
         services.AddScoped<BatchWorker>();
         services.AddScoped<SecondPassChecker>();
         services.AddScoped<RepairableRecordFinder>();

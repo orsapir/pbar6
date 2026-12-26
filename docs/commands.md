@@ -15,14 +15,13 @@ What a command can change:
 
 | Command | What it changes | Can it be undone? |
 | --- | --- | --- |
-| `pbar SCRIPT run` | Writes the fields of the script, or adds records | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
-| `pbar SCRIPT retry` | The same, for the open records | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
-| `pbar SCRIPT continue` | The same, for a run that was stopped | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
-| `pbar SCRIPT update` | The same, with the new version of the script | Only when the run kept old values, see [below](#undo-is-off-unless-you-ask-for-it) |
-| `pbar SCRIPT undo` | Puts the old values back, and removes records that the run added | No, but you can run again |
+| `pbar SCRIPT run` | Writes the fields of the script, or adds records | **No**. Correct the script and [run it again](#there-is-no-undo) |
+| `pbar SCRIPT retry` | The same, for the open records | **No**. Correct the script and [run it again](#there-is-no-undo) |
+| `pbar SCRIPT continue` | The same, for a run that was stopped | **No**. Correct the script and [run it again](#there-is-no-undo) |
+| `pbar SCRIPT update` | The same, with the new version of the script | **No**. Correct the script and [run it again](#there-is-no-undo) |
 | `pbar compare OLD NEW --repair` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
 
-`forget` does not change your data, but after it `undo` is not possible any more. `capture` writes only to its own table of messages.
+`capture` writes only to its own table of messages.
 
 ### In production, only a person changes data
 
@@ -30,16 +29,17 @@ These commands, `accept`, `forget`, `init --create` and every `deploy` ask for t
 
 ### A run always needs dates
 
-A new run needs both `--from` and `--until`, also a small one, one on the pages and one of a schedule. So it never changes more than you want.
+A new run needs both `--from` and `--until`, or the word `--everything`. A small one needs them too. So it never changes more than you want.
 
 ```powershell
 .\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08
 ```
 
-- Without them, pbar6 starts nothing. To take everything, name a range that holds everything.
+- Without them, pbar6 starts nothing.
+- `--everything` means all of time: every record there is, also one without a date. The pages and schedules always need both dates.
 - Only helping needs no dates: `run` in a second terminal joins the run that is active, and takes its dates.
 - The script names the date: `.DateField(order => order.CreatedAt)`. This works for tables and files. An index can have `dateField` in the settings instead. For stored Kafka messages, it is the time when the newest message of a record was sent.
-- **A row without a date is in no run.** A table can have such rows when its date column may be empty. Look for them once. A file with such a line is refused.
+- **Dates never find a row without a date.** A table can have such rows when its date column may be empty. Look for them once. Only `--everything` takes them. A file with such a line is refused.
 - `try`, `rehearse` and `simulate` change nothing, so dates are optional there. Give the same dates anyway: then you see the records that the run will change.
 
 ### A large run asks first
@@ -74,7 +74,6 @@ It does four steps, and stops at the first one that finds a problem:
 4. `run`: everything
 
 - **In production it stops after step 3.** A person looks at the result, and then starts `run`.
-- With `--keep-old-values --accept-cost`, the small run and the whole run can both be undone. Each has its own `undo`.
 - pbar6 can't know if a new value is what you *want*. When you don't know a script yet, do the steps one by one and look at the values.
 - `--first 5000` makes the small run larger. Dates count for all steps.
 - It refuses to begin while a run of this script is working.
@@ -94,7 +93,7 @@ They work side by side when their dates don't overlap:
 
 - **Dates that overlap are refused.** Two runs never work on the same records.
 - The same dates again help the run that is active.
-- When several runs are active, `stop`, `continue`, `undo` and the others need `--name`. They show the names.
+- When several runs are active, `stop`, `continue` and the others need `--name`. They show the names.
 - All runs of one script share `maxRecordsPerSecond`. So several runs are not faster than one. They are useful when one range is more urgent, or when a long run must not block a short one.
 
 ### Start here and let OpenShift work
@@ -107,32 +106,21 @@ Your computer counts the records, opens the run and then only watches. The worke
 
 - **The image must have exactly the same code of this script.** So merge the script and deploy the image first. Other code is never mixed into a run.
 - If no pod starts within 2 minutes, it tells you why that can be. The run stays open.
-- `--remote` also works with `--full`, `continue`, `retry`, `update` and `undo`. `try` and `rehearse` always work on your computer.
+- `--remote` also works with `--full`, `continue`, `retry` and `update`. `try` and `rehearse` always work on your computer.
 - Without `--remote`, your computer works too, and the pods help it.
 
-### Undo is off unless you ask for it
+### There is no undo
 
-`undo` needs the old value of every record, and saving them is expensive. Before each change, pbar6 writes one more row:
-
-| | Measured with one changed field |
-| --- | --- |
-| Space in the task database | About 365 bytes for each record and each table or index. A billion records need about 365 GB |
-| Time | About 15% longer |
-
-So a run keeps nothing. To be able to undo one, start it with both options:
-
-```powershell
-.\pbar orders-details run --on load --from 2026-12-01 --until 2026-12-08 --keep-old-values --accept-cost
-```
-
-With only the first option, pbar6 shows the cost for your number of records and starts nothing. Delete the old values with `forget` when you are sure.
-
-Without old values, this is different:
+A run keeps no old values, so nothing can bring them back.
 
 - **A mistake is corrected forward.** Fix the script and run it again. That needs a source which still has the right value.
-- **The second pass corrects by itself.** When it finds another value, it reads the source again and writes the right one. The result says how many, and the log shows ten examples. With old values it can tell that somebody else changed the record, and asks a person.
+- **A value that is in no other place is gone when a run overwrites it.** So look at old and new values in `try` and `rehearse` before you start.
+- **Every run shows the first ten records that it changed,** with old and new values. Look them up in the database after a small run. Keep this text: nothing else still knows the old values.
+- **The second pass corrects by itself.** When it finds another value, it reads the source again and writes the right one. The result says how many, and the log shows ten examples.
 - **What the script no longer wants stays.** This is a field that only an earlier version wrote, or a record that stopped fitting the filter during the run.
 - **Added records are remembered during the run,** because a record that is deleted at the source must not come back. These rows are deleted when the run has passed.
+
+A place can turn undo on, with `"execution": { "allowUndo": true }` in its file. That should be very rare: before each change, a run then writes one more row, about 365 bytes for each record and each table or index, and takes about 15% longer. A run keeps its old values only with `--keep-old-values --accept-cost`. With only the first of them, pbar6 shows the cost and starts nothing. `undo` brings the old values back, and `forget` deletes them.
 
 ## A script that fills or repairs data
 
@@ -142,14 +130,14 @@ Without old values, this is different:
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work). `--accept-size` is the yes to a [large run](#a-large-run-asks-first) | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`, or `--everything`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work). `--accept-size` is the yes to a [large run](#a-large-run-asks-first) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
 | `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |
 | `accept` | Marks the open records as accepted. Needs `--by` and `--reason` | own tables |
 | `update` | Stops all pods, gives the run your new version of the script, and goes on | **YOUR DATA**, own tables |
-| `undo` | Only for a run that was started with `--keep-old-values`. Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
+| `undo` | [Turned off](#there-is-no-undo), unless a place allows it. Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
 | `forget` | Deletes the saved old values of one run. Needs `--name` | own tables |
 
 - `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.

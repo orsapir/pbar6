@@ -17,6 +17,7 @@ public sealed class BatchWorker(
     ChangePlanner planner,
     GuardedWriter writer,
     ReadBackChecker checker,
+    ChangeExamples examples,
     Backoff backoff,
     IExecutionObserver observer,
     ExecutionSettings settings)
@@ -74,6 +75,7 @@ public sealed class BatchWorker(
                 if (times >= WrongReadBacksBeforePuttingAside) ledger.PutAside(difference.RecordId, $"the database shows something other than was written. {difference}");
             }
         }
+        examples.Show(plan, verified);
         foreach (var id in verified) ledger.Settle(id, plan.Decisions[id]);
     }
 

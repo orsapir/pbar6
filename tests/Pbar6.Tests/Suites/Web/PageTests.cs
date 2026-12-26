@@ -46,7 +46,6 @@ public static class PageTests
         {
             Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run"))).Contains("Type the name of the place"), "a run in production to need a confirmation");
             Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", "load"))).Contains("Type the name of the place"), "the name of another place not to be enough");
-            Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("load", "forget", inputs: new() { ["name"] = ["run 1"] }))).Contains("Type the name of the place"), "what can't be undone to need a confirmation everywhere");
         }
         await using var watching = await TestPages.Open(isDeployed: true, mayChangeProduction: false);
         Expect.That((await watching.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", "prod"))).Contains("may only look"), "production to be only for looking");

@@ -8,6 +8,7 @@ public sealed class DocumentStore
     private readonly SortedDictionary<string, Dictionary<string, StandInDocument>> indices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> indicesByAlias = [];
     private readonly Dictionary<string, StandInMapping> mappings = [];
+    private readonly HashSet<string> readOnly = [];
     private long lastSequenceNumber;
 
     public void CreateIndex(string index, string? alias)
@@ -56,6 +57,18 @@ public sealed class DocumentStore
             return indices.Keys
                 .Where(index => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(wildcard, index))
                 .ToDictionary(index => index, index => (IReadOnlyList<string>)indicesByAlias.Where(alias => alias.Value.Contains(index)).Select(alias => alias.Key).ToList());
+    }
+
+    public void AllowWriting(string index, bool isAllowed)
+    {
+        lock (synchronization)
+            if (isAllowed) readOnly.Remove(index);
+            else readOnly.Add(index);
+    }
+
+    public bool IsReadOnly(string index)
+    {
+        lock (synchronization) return readOnly.Contains(index);
     }
 
     public JsonObject DescribeMapping(string index)

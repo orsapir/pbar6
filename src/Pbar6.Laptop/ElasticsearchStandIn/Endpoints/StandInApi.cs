@@ -10,6 +10,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
 
     private const string AliasSuffix = "/_alias";
     private const string MappingSuffix = "/_mapping";
+    private const string BlocksSuffix = "/_settings/index.blocks.*";
     private const string SearchSuffix = "/_search";
     private const string CountSuffix = "/_count";
     private const string RefreshSuffix = "/_refresh";
@@ -29,6 +30,7 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
         if (resource.EndsWith(SearchSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Execute(resource[..^SearchSuffix.Length], (JsonObject)JsonNode.Parse(body)!));
         if (resource.EndsWith(AliasSuffix, StringComparison.Ordinal)) return DescribeAliases(resource[..^AliasSuffix.Length]);
         if (resource.EndsWith(MappingSuffix, StringComparison.Ordinal)) return DescribeMappings(resource[..^MappingSuffix.Length]);
+        if (resource.EndsWith(BlocksSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, DescribeBlocks(resource[..^BlocksSuffix.Length]));
         if (resource.EndsWith(CountSuffix, StringComparison.Ordinal)) return (HttpStatusCode.OK, search.Count(resource[..^CountSuffix.Length], body.Length == 0 ? null : JsonNode.Parse(body)!["query"]?.AsObject()));
         if (resource.Split(DocumentPart) is [var index, var id]) return DescribeDocument(index, id);
         return (HttpStatusCode.BadRequest, new JsonObject { ["error"] = $"The stand-in does not know {path}." });
@@ -48,6 +50,9 @@ public sealed class StandInApi(DocumentStore documents, IStandInFaults faults, s
 
     private (HttpStatusCode, JsonObject) DescribeMappings(string names) =>
         (HttpStatusCode.OK, new JsonObject(names.Split(',').SelectMany(documents.FindIndices).Distinct().Select(index => KeyValuePair.Create(index, (JsonNode?)new JsonObject { ["mappings"] = documents.DescribeMapping(index) }))));
+
+    private JsonObject DescribeBlocks(string names) =>
+        new(names.Split(',').SelectMany(documents.FindIndices).Distinct().Select(index => KeyValuePair.Create(index, (JsonNode?)new JsonObject { ["settings"] = documents.IsReadOnly(index) ? new JsonObject { ["index"] = new JsonObject { ["blocks"] = new JsonObject { ["write"] = "true" } } } : [] })));
 
     private (HttpStatusCode, JsonObject) Refresh(string name, string body)
     {

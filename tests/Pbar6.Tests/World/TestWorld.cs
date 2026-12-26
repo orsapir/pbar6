@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Execution;
 using Pbar6.Core.Execution.Load;
@@ -71,6 +72,7 @@ public sealed class TestWorld : IAsyncDisposable
         Lease = TimeSpan.FromSeconds(20),
         PollInterval = TimeSpan.FromMilliseconds(5),
         FirstPause = TimeSpan.FromMilliseconds(1),
+        AllowUndo = true,
     };
 
     public static async Task<TestWorld> Create(int orderCount, int seed = 1, IStandInFaults? faults = null)
@@ -118,8 +120,8 @@ public sealed class TestWorld : IAsyncDisposable
     public ReflowEngine CreateEngine(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
         CreateServices(script, settings, observer).GetRequiredService<ReflowEngine>();
 
-    public IServiceProvider CreateServices(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null) =>
-        TestServices.CreateForRun(new AssembledScript(script), databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver());
+    public IServiceProvider CreateServices(ReflowScript script, ExecutionSettings? settings = null, IExecutionObserver? observer = null, ILoggerProvider? log = null) =>
+        TestServices.CreateForRun(new AssembledScript(script), databases.Orders, settings ?? QuickSettings, observer ?? new SilentObserver(), log: log);
 
     public async Task<RunInfo> RunToEnd(ReflowScript script, ExecutionSettings? settings = null, bool startNew = false, bool keepOldValues = false)
     {
