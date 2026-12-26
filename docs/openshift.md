@@ -20,9 +20,10 @@ It works for every command of every script. pbar builds the script into an image
 | Is it tried again? | When a pod dies or a database is away, yes. When pbar6 refuses something, a decision is needed or a login is wrong, no |
 | Which code runs? | Exactly the commit in your folder. So commit first. In production it must be merged |
 | How many pods? | 2 for a run, 1 for everything else. `--pods 8` changes it. All pods share the work |
+| Can it go the whole way? | Yes, with `--full` after `run`: it tries, rehearses, does a small run and then everything. In production it waits after the small run, see [commands.md](commands.md#the-whole-way-with-one-command) |
 | Can I see it later? | Yes, for 7 days: `oc get jobs`. The job also says which command it ran, with which settings |
 
-A comparison that goes on works too: `pbar deploy orders-hermetic watch --on load --last-hours 24 --most-hours 720` compares every 5 minutes for a month.
+A comparison that goes on works too: `pbar deploy orders-hermetic watch --on load --minutes 60 --last-hours 24 --most-hours 720` compares every hour for a month, and then ends.
 
 **For a small repair in a hurry, use your computer.** OpenShift is good for many records, for long runs, and when only the cluster reaches the databases. Try it on load before you need it.
 
@@ -37,7 +38,7 @@ A person starts it. pbar asks for the name of the place, and refuses Claude Code
   .\pbar deploy orders-details run --on production --from 2026-12-01 --until 2026-12-08 --link
   ```
 
-  It starts nothing, and prints the address of a page with everything filled in. Open it and press the button. A pipeline of the branch `main` then builds the script and starts the job. It shows the log, and is green when everything passed.
+  It starts nothing, and prints the address of a page with everything filled in. Open it and press the button. A pipeline of the branch `main` then builds the script and starts the job. It shows the log, and is green when everything passed. For `watch`, it is green when the comparison has started.
 
 GitLab needs this once:
 

@@ -1,6 +1,7 @@
 using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Databases.Fields.Inspecting;
 using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Execution;
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
@@ -21,6 +22,7 @@ public static class TableCopyTests
     private const int OrderCount = 60;
 
     private static readonly long[] LostIds = [30, 200, 410];
+    private static readonly ExecutionSettings OneAfterTheOther = TestWorld.QuickSettings with { ParallelBatches = 1 };
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
@@ -28,6 +30,7 @@ public static class TableCopyTests
         new("an upsert between two tables corrects rows that differ", DifferentRowsAreCorrected),
         new("a new row without its ID is refused", RowWithoutIdIsRefused),
         new("a row that somebody else adds in the meantime is not overwritten", OthersAreNotOverwritten),
+        new("a row that a service changes after the run added it is shown to a person", LaterChangesAreShown),
         new("a copy between tables names every column that the script forgot", ForgottenColumnIsNamed),
     ];
 
@@ -76,12 +79,28 @@ public static class TableCopyTests
             await using var world = await CreateWorldWithLostRows();
             var added = world.OriginalOrders["30"] with { Note = "added by the service" };
             var addsOne = new ActionAtFirst(ExecutionPoint.BeforeWrite, () => world.Tables.Save(added, CancellationToken.None));
-            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? Copy().Upsert() : Copy().InsertMissing()).Definition), observer: addsOne);
+            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? Copy().Upsert() : Copy().InsertMissing()).Definition), OneAfterTheOther, addsOne);
             var report = await world.ReportOn(await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None));
             var expected = isUpsert ? other.OriginalOrders["30"] : added;
             Expect.Equal(expected, (await world.ReadOrders())["30"], $"every column of the row that the service added, {(isUpsert ? "with the values of the source" : "as the service wrote it")}");
             Expect.Equal(isUpsert ? RunState.Passed : RunState.NeedsDecision, report.Run.State, "state");
             if (!isUpsert) Expect.That(report.FirstItems.Single() is { RecordId: "30" } item && item.Reason.Contains("NOTE is \"added by the service\""), $"a person to be told about the row, but it says: {string.Join("; ", report.FirstItems)}");
+        }
+    }
+
+    private static async Task LaterChangesAreShown()
+    {
+        foreach (var isUpsert in new[] { false, true })
+        {
+            await using var other = await TestWorld.Create(OrderCount);
+            await using var world = await CreateWorldWithLostRows();
+            var changed = other.OriginalOrders["30"] with { Note = "changed by the service" };
+            var script = CreateCopy(world, other, (isUpsert ? Copy().Upsert() : Copy().InsertMissing()).Definition);
+            var engine = world.CreateEngine(script, observer: new ActionBeforeSecondPass(world, () => world.Tables.Save(changed, CancellationToken.None), script.Name));
+            var report = await world.ReportOn(await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None));
+            Expect.Equal(RunState.NeedsDecision, report.Run.State, "state");
+            Expect.That(report.FirstItems.Single() is { RecordId: "30" } item && item.Reason.Contains("NOTE is \"changed by the service\""), $"a person to be told about the row, but it says: {string.Join("; ", report.FirstItems)}");
+            Expect.Equal(changed, (await world.ReadOrders())["30"], "every column of the row that the service changed");
         }
     }
 

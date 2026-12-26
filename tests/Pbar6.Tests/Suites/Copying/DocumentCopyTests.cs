@@ -77,7 +77,7 @@ public static class DocumentCopyTests
             added["note"] = "added by the service";
             added["seller"] = "only here";
             var addsOne = new ActionAtFirst(ExecutionPoint.BeforeWrite, () => world.Index.Put(world.Index.MainIndex, "30", (JsonObject)added.DeepClone()));
-            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? WholeDocuments().Upsert() : WholeDocuments().InsertMissing()).Definition), observer: addsOne);
+            var engine = world.CreateEngine(CreateCopy(world, other, (isUpsert ? WholeDocuments().Upsert() : WholeDocuments().InsertMissing()).Definition), TestWorld.QuickSettings with { ParallelBatches = 1 }, addsOne);
             await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
             if (isUpsert) added["note"] = source["note"]?.DeepClone();
             var document = (await world.ReadDocuments())["30"];

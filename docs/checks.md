@@ -26,6 +26,18 @@ return await Hermeticity.Chain<OrderFacts>("orders")
 | `propose --group ID --verdict harmless --reason TEXT` | Saves a verdict. Claude Code can do this |
 | `approve --group ID --by NAME` | Turns the verdict into a rule. Only a person does this |
 
+**To let it go on by itself**, choose one of these:
+
+- **OpenShift.** This compares every hour for a week, and then ends. On load, Claude Code can start it after your yes. In production, a person does. See [openshift.md](openshift.md):
+
+  ```powershell
+  .\pbar deploy orders-hermetic watch --on load --minutes 60 --last-hours 24 --most-hours 168
+  ```
+
+- **"Schedules" on [the pages](ui.md#schedules)**, when your team uses them. There it can also start at a fixed time, such as 02:00.
+
+What it found is in the log of the job: `oc logs job/NAME | Select-String DIFFERENCE`. See [Alerts](#alerts).
+
 **A comparison always needs a time range.** Without `--from` and `--until`, `--last-hours` or `--everything`, it compares nothing. With more than a million records it says how many there are, and waits for `--accept-size`. See [commands.md](commands.md#a-check).
 
 ## Compare load with production after a change

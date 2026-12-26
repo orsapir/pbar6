@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
@@ -15,6 +16,7 @@ using Pbar6.Scripting.Flows;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
+using Pbar6.Tests.World.Disturbances;
 
 namespace Pbar6.Tests.Suites.Commands;
 
@@ -32,6 +34,8 @@ public static class FullWayTests
         new("run --full waits for a person in production after the small run", WaitsInProduction),
         new("run --full does not mix with an active run, and needs no second run for few records", KnowsWhenNotToGoOn),
         new("run --full can undo the small run too when old values are kept", SmallRunCanBeUndone),
+        new("run --full with a name goes on after its process died", GoesOnAfterDeath),
+        new("several pods go the whole way of run --full together", PodsGoTogether),
         new("a small run of no records is refused", NoRecordsAreRefused),
         new("in production, a small run that changed nothing does not open the way for the whole run", SmallRunMustChangeSomething),
     ];
@@ -97,6 +101,37 @@ public static class FullWayTests
         await Verify.NothingChanged(world);
     }
 
+    private static async Task GoesOnAfterDeath()
+    {
+        foreach (var (writesBefore, runThatDies) in new[] { (1, "whole-way-small"), (11, "whole-way") })
+        {
+            await using var world = await TestWorld.Create(OrderCount);
+            var request = SmallFirst with { Name = "whole-way" };
+            await Expect.Throws<ProcessDiedException>(() => Go(world, TestWorld.FillCountry(), request, observer: new ActionAtFirst(ExecutionPoint.AfterWrite, () => throw new ProcessDiedException(), writesBefore)));
+            Expect.Equal(runThatDies, (await world.Storage.Runs.FindActive("orders-country", CancellationToken.None)).Single().Name, "run that lost its process");
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Go(world, TestWorld.FillCountry(), request with { Name = "another" }));
+            Expect.That(problem.Message.Contains("still working"), $"another name to be refused, but it says: {problem.Message}");
+            var (exitCode, shown) = await Go(world, TestWorld.FillCountry(), request);
+            Expect.Equal(ExitCode.Success, exitCode, $"exit code of {shown}");
+            await ExpectTwoRuns(world);
+        }
+    }
+
+    private static async Task PodsGoTogether()
+    {
+        await using var world = await TestWorld.Create(OrderCount);
+        var pods = await Task.WhenAll(Enumerable.Range(1, 3).Select(_ => Go(world, TestWorld.FillCountry(), SmallFirst with { Name = "whole-way" })));
+        foreach (var (exitCode, shown) in pods) Expect.Equal(ExitCode.Success, exitCode, $"exit code of {shown}");
+        await ExpectTwoRuns(world);
+    }
+
+    private static async Task ExpectTwoRuns(TestWorld world)
+    {
+        await Verify.EveryCountryIsFilled(world);
+        foreach (var name in new[] { "whole-way-small", "whole-way" }) Expect.Equal(RunState.Passed, (await world.Storage.Runs.FindByName(name, CancellationToken.None))?.State, $"state of {name}");
+        Expect.Equal("whole-way", (await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None))!.Name, "newest run");
+    }
+
     private static async Task NoRecordsAreRefused()
     {
         await using var world = await TestWorld.Create(OrderCount);
@@ -120,12 +155,12 @@ public static class FullWayTests
 
     private static PlatformSettings DescribePlace(bool isProduction) => new() { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), IsProduction = isProduction };
 
-    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false, long askAbove = long.MaxValue)
+    private static async Task<(int ExitCode, string Shown)> Go(TestWorld world, FlowDefinition<Order> definition, RunRequest request, bool isProduction = false, long askAbove = long.MaxValue, IExecutionObserver? observer = null)
     {
         var output = new RecordedOutput();
         var arguments = new CommandArguments(request.SizeIsAccepted ? ["run", "--full", "--accept-size"] : ["run", "--full"]);
         var settings = DescribePlace(isProduction);
-        var provider = world.CreateServices(world.CreateScript(definition), TestWorld.QuickSettings with { AskAboveRecords = askAbove });
+        var provider = world.CreateServices(world.CreateScript(definition), TestWorld.QuickSettings with { AskAboveRecords = askAbove, Lease = TimeSpan.FromMilliseconds(400) }, observer);
         var finder = Make<RunFinder>(arguments);
         var gate = Make<ProductionGate>(settings, arguments);
         var progress = Make<ProgressLog>();

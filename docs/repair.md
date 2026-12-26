@@ -72,21 +72,20 @@ pbar6 still reads all records between the two dates, so choose dates that fit. W
 
 ## The way
 
-`prod1` is the place that is repaired. The first three commands change nothing:
+`prod1` is the place that is repaired. Look at the fields and at the wrong records first. This changes nothing:
 
 ```powershell
 .\pbar my-repair fields --on prod1
 .\pbar my-repair try --on prod1 --id 186200 --id 186210
-.\pbar my-repair rehearse --on prod1 --from 2026-12-01 --until 2026-12-08
 ```
 
-Then a small run. It takes the first 10 records that the script wants:
+Then go [the whole way](commands.md#the-whole-way-with-one-command). `--full` tries, rehearses, and then does a small run with the first 10 records that the script wants. It stops at the first problem, and in production it waits after the small run:
 
 ```powershell
-.\pbar my-repair run --on prod1 --from 2026-12-01 --until 2026-12-08 --keep-old-values --accept-cost --first 10
+.\pbar my-repair run --on prod1 --from 2026-12-01 --until 2026-12-08 --full --first 10 --keep-old-values --accept-cost
 ```
 
-Look at these records without pbar6. When they are right, start the same command without `--first 10`. Then count the wrong records again.
+Look at these records without pbar6. When they are right, start the same command without `--full --first 10`. Then count the wrong records again.
 
 - pbar6 asks for the name of the place before it changes something in production. Where it can't ask, it starts nothing. On Windows, use PowerShell, not Git Bash.
 - **Claude Code can't start these commands in production.** It prepares them, and a person types them in a terminal of their own.

@@ -44,6 +44,7 @@ public static class DeployTests
             Expect.That(cluster.MustBeMerged is null && cluster.Created.Count == 0, $"nothing to be built or started by '{words}'");
             Expect.That(problem.Message.Contains("Nothing was") || problem.Message.Contains("--last-hours takes"), $"what is missing in '{words}', but it says: {problem.Message}");
         }
+        await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), "fill-country run --full --name old-run"));
         foreach (var words in new[] { "fill-country", "", "--pods 3" }) await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster(), words));
         foreach (var words in new[] { "fill-country run --name old-run", "compare-orders diffs --everything", "compare-orders watch --last-hours 24", "fill-country status" })
         {
@@ -131,6 +132,10 @@ public static class DeployTests
         var output = await Deploy(new MadeUpCluster { Pods = [Read("""{ "running": {} }""")], Log = "2,000 of 40,000 records", MissingSecrets = ["search"] }, "fill-country run --from 2026-12-01 --until 2026-12-08");
         foreach (var part in new[] { "2,000 of 40,000 records", "no secret 'search'", "does not need this computer", "after 24 hours at the latest", "oc logs --follow job/fill-country-run-261226-041200 --namespace here", "pbar fill-country stop --on laptop --name fill-country-run-261226-041200" })
             Expect.That(output.Contains(part), $"'{part}' in the answer, but it says: {output}");
+        output = await Deploy(Running(), "compare-orders watch --last-hours 24 --minutes 60 --most-hours 168");
+        Expect.That(output.Contains("It goes on for 168 hours. Then OpenShift ends it.") && !output.Contains("Stop it:"), $"when a comparison ends, but it says: {output}");
+        output = await Deploy(Running(), "fill-country run --from 2026-12-01 --until 2026-12-08 --full");
+        Expect.That(output.Contains("pbar fill-country status --on laptop") && !output.Contains("laptop --name"), $"no name, because the small run comes first and has another one, but it says: {output}");
         foreach (var (exitCode, part) in new[] { (ExitCode.Success, "It is done."), (ExitCode.NeedsDecision, "a person decides"), (ExitCode.Stopped, "stopped it"), (ExitCode.Refused, "started nothing"), (ExitCode.Problem, "starts it again") })
         {
             var ended = new MadeUpCluster { Pods = [Read($$"""{ "terminated": { "exitCode": {{exitCode}} } }""")], Log = "the last lines" };
@@ -145,7 +150,8 @@ public static class DeployTests
     private static async Task ProductionNeedsPersonAndMerge()
     {
         Expect.That(DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "status"])), "every deployment to need a person");
-        Expect.That(!DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--link"])) && !DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "--folder", "job"])), "a link and files to need nobody, because they start nothing");
+        Expect.That(!DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--link"])) && !DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--folder", "job"])), "a link and files to need nobody, because they start nothing");
+        Expect.That((await Expect.Throws<UserDecisionNeededException>(() => Task.FromResult(DeployCommand.NeedsPersonInProduction(new CommandArguments(["deploy", "fill-country", "run", "--folder"]))))).Message.Contains("--folder needs a value"), "no way around the person with half an option");
         var (load, production) = (Running(), Running());
         await Deploy(load, "fill-country status");
         await Deploy(production, "fill-country status", settings: Settings.Replace("{ \"taskStorage\"", "{ \"isProduction\": true, \"taskStorage\""));
@@ -185,7 +191,9 @@ public static class DeployTests
         await Deploy(cluster, $"fill-country run --from 2026-12-01 --until 2026-12-02 --folder {folder.Path}");
         var job = JsonNode.Parse(File.ReadAllText(Path.Combine(folder.Path, "job.json")))!;
         Expect.That(cluster.Created.Count == 0 && job["items"]![0]!["kind"]!.GetValue<string>() == "Job", "files for a pipeline, and nothing to be started");
-        Expect.Equal("PBAR_SERVER=https://api.test:6443 PBAR_PROJECT=here PBAR_JOB=fill-country-run-261226-041200", string.Join(' ', File.ReadAllLines(Path.Combine(folder.Path, "job.env"))), "variables for the next job of a pipeline");
+        Expect.Equal("PBAR_SERVER=https://api.test:6443 PBAR_PROJECT=here PBAR_JOB=fill-country-run-261226-041200 PBAR_ENDS=true", string.Join(' ', File.ReadAllLines(Path.Combine(folder.Path, "job.env"))), "variables for the next job of a pipeline");
+        await Deploy(cluster, $"compare-orders watch --last-hours 24 --folder {folder.Path}");
+        Expect.That(File.ReadAllText(Path.Combine(folder.Path, "job.env")).Contains("PBAR_ENDS=false"), "a pipeline not to wait for a comparison that goes on");
     }
 
     private static MadeUpCluster Running() => new() { Pods = [Read("""{ "running": {} }""")] };

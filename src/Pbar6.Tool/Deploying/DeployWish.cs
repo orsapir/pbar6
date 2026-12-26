@@ -26,7 +26,15 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
 
     public int MostHours => AtLeastOne(MostHoursOption, UsualHours);
 
+    public bool IsOnlyLink => Own.Has(LinkOption);
+
+    public string? Folder => Own.Find(FolderOption);
+
     public string? RunName => new CommandArguments(Words).Find(NameOption);
+
+    public bool GoesOn => Command == "watch" || (Command == "capture" && !new CommandArguments(Words).Has("once"));
+
+    public bool GoesWholeWay => Command == RunCommand && new CommandArguments(Words).Has("full");
 
     public string Text => string.Join(' ', Words.Prepend(Script).Select(word => word.Contains(' ') ? $"\"{word}\"" : word));
 
@@ -37,7 +45,7 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
         {
             var name = words[position].StartsWith("--", StringComparison.Ordinal) ? words[position][2..] : "";
             if (name == LinkOption) own.Add(words[position]);
-            else if (OwnOptions.Contains(name) && position + 1 < words.Count) own.AddRange([words[position], words[++position]]);
+            else if (OwnOptions.Contains(name)) own.AddRange([words[position], ++position < words.Count ? words[position] : throw new UserDecisionNeededException($"--{name} needs a value after it. Nothing was started.")]);
             else passedOn.Add(words[position]);
         }
         if (passedOn.Count == 0 && textOfPipeline is not null) return Read([.. WordOrQuotedText().Matches(textOfPipeline).Select(word => word.Value.Trim('"')), .. own.Skip(1)], null);
@@ -48,7 +56,7 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
     public void EnsureHasTimeRange()
     {
         var words = new CommandArguments(Words);
-        if (Command == RunCommand && RunName is null) new RunRequest { MustHaveDates = true, Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
+        if (Command == RunCommand && (RunName is null || GoesWholeWay)) new RunRequest { MustHaveDates = true, Window = TimeWindowChoice.Read(words) }.EnsureHasDates();
         if (Command is "check" or "diffs" or "watch") new CheckDates(words, TimeProvider.System).Choose();
     }
 

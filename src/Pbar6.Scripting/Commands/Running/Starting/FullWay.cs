@@ -24,7 +24,7 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
 
         var firstRecords = request.FirstRecords ?? RecordsInSmallRun;
         Announce($"3 of 4: a small run with the first {firstRecords:N0} records");
-        var small = await starter.Start(request with { Name = request.Name is null ? null : $"{request.Name}-small", FirstRecords = firstRecords }, cancellation);
+        var small = await starter.Start(request with { Name = NameSmallRun(request), FirstRecords = firstRecords }, cancellation);
         if (small.ExitCode != ExitCode.Success) return Stop("the small run", small.ExitCode);
         if (small.Run is not { } smallRun) return ExitCode.Success;
         if (smallRun.IsWholeSource)
@@ -46,9 +46,12 @@ public sealed class FullWay(TryCommand preview, RehearseCommand rehearsal, RunSt
         request.EnsureHasDates();
         if (request is { KeepOldValues: true, CostIsAccepted: false }) throw new UserDecisionNeededException($"See the cost first with 'run --{OldValueCost.KeepOption}'. Then add '--{OldValueCost.AcceptOption}' here.");
         await storage.Schema.EnsureReady(cancellation);
-        new ActiveRuns(await storage.Runs.FindActive(assembled.Script.Name, cancellation)).EnsureFree(request.Window);
+        var active = await storage.Runs.FindActive(assembled.Script.Name, cancellation);
+        new ActiveRuns(active.Where(run => run.Name != request.Name && run.Name != NameSmallRun(request)).ToList()).EnsureFree(request.Window);
         await RunSize.EnsureAccepted(request with { FirstRecords = null }, assembled.Script.During(request.Window).Source, execution, cancellation);
     }
+
+    private static string? NameSmallRun(RunRequest request) => request.Name is null ? null : $"{request.Name}-small";
 
     private Task<int> Do(string title, ICommand command, CancellationToken cancellation)
     {

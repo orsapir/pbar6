@@ -94,6 +94,22 @@ jobs:
           oc wait --for condition=complete --timeout 10m --namespace pbar "$job"
           oc get pods --namespace pbar
           bash pbar.sh orders-country status --on slow --name "$(echo "$job" | cut -d / -f 2)"
+      - name: The whole way in several pods, while its node is emptied
+        run: |
+          bash pbar.sh deploy orders-details run --on slow --from 2020-01-01 --until 2030-01-01 --full --pods 3 | tee answer
+          grep "works in OpenShift now" answer
+          job="$(oc get jobs --namespace pbar --sort-by .metadata.creationTimestamp -o name | tail -1)"
+          before="$(oc get pods --namespace pbar --selector "app.kubernetes.io/instance=${job#*/}" -o name)"
+          for pod in $(echo "$before" | head -2 | cut -d / -f 2); do
+            printf '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"%s","namespace":"pbar"}}' "$pod" | oc create --raw "/api/v1/namespaces/pbar/pods/$pod/eviction" -f - > /dev/null
+          done
+          oc wait --for condition=complete --timeout 10m --namespace pbar "$job"
+          for pod in $(oc get pods --namespace pbar --selector "app.kubernetes.io/instance=${job#*/}" -o name); do
+            echo "== $pod"
+            oc logs --namespace pbar "$pod" | grep -E "Step|PASSED|STOPPED|whole run"
+            oc logs --namespace pbar "$pod" | grep -q "Step 4 of 4"
+          done
+          oc get pods --namespace pbar --selector "app.kubernetes.io/instance=${job#*/}"
       - name: A comparison
         run: |
           bash pbar.sh deploy orders-hermetic diffs --on cluster --everything | tee answer || echo "ended with $?"
@@ -135,7 +151,11 @@ jobs:
           token="$(oc create token gitlab --namespace pbar)"
           oc config view --raw --minify -o json | jq '.users = [] | .contexts[0].context.user = ""' > "$RUNNER_TEMP/only-certificate"
           git remote set-head origin --auto
-          npx --yes gitlab-ci-local@4.79.1 --force-shell-executor --ignore-predefined-vars CI_PIPELINE_SOURCE --variable CI_PIPELINE_SOURCE=web --variable "PBAR_COMMAND=orders-country run --from 2020-01-01 --until 2030-01-01 --new" --variable PBAR_PLACE=cluster --variable "OPENSHIFT_TOKEN=$token" --variable "KUBECONFIG=$RUNNER_TEMP/only-certificate"
+          git -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m "An image that the node does not have yet"
+          press() { npx --yes gitlab-ci-local@4.79.1 --force-shell-executor --ignore-predefined-vars CI_PIPELINE_SOURCE --variable CI_PIPELINE_SOURCE=web --variable "PBAR_COMMAND=$1" --variable PBAR_PLACE=cluster --variable "OPENSHIFT_TOKEN=$token" --variable "KUBECONFIG=$RUNNER_TEMP/only-certificate"; }
+          press "orders-country run --from 2020-01-01 --until 2030-01-01 --new"
+          press "orders-hermetic watch --last-hours 24 --minutes 60 --most-hours 2"
+          test "$(oc get jobs --namespace pbar --selector app.kubernetes.io/component=watch -o 'jsonpath={.items[0].status.active}')" = 1
       - name: An image that the cluster can't fetch
         run: |
           docker exec kind-control-plane rm -r /etc/containerd/certs.d/localhost:5001
