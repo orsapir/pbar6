@@ -32,18 +32,22 @@ function Read-Packages {
     return $found
 }
 
+$folderWithoutPackages = Join-Path ([IO.Path]::GetTempPath()) "pbar6-$([Guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory $folderWithoutPackages | Out-Null
+$env:NUGET_FALLBACK_PACKAGES = $folderWithoutPackages
+
 Push-Location $root
 try {
     if (git status --porcelain) { throw 'There are changes that are not committed. Commit them first, because only commits are packed.' }
 
-    Invoke-Checked 'Restoring the packages for .NET 8' { dotnet restore Pbar6.slnx --verbosity quiet '-p:RestoreFallbackFolders=clear' '-p:TargetFramework=net8.0' '-p:SerilogExtensionsVersion=8.0.0' }
+    Invoke-Checked 'Restoring the packages for .NET 8' { dotnet restore Pbar6.slnx --verbosity quiet '-p:TargetFramework=net8.0' '-p:SerilogExtensionsVersion=8.0.0' }
     $files = @((Read-Packages).Values)
-    Invoke-Checked 'Restoring the packages for .NET 10' { dotnet restore Pbar6.slnx --verbosity quiet '-p:RestoreFallbackFolders=clear' '-p:TargetFramework=net10.0' '-p:SerilogExtensionsVersion=10.0.0' }
+    Invoke-Checked 'Restoring the packages for .NET 10' { dotnet restore Pbar6.slnx --verbosity quiet '-p:TargetFramework=net10.0' '-p:SerilogExtensionsVersion=10.0.0' }
     $packages = Read-Packages
     $files += $packages.Values
     [IO.File]::WriteAllText($list, (($packages.Keys | Sort-Object) -join "`n") + "`n")
     if (git status --porcelain) { Write-Host 'The list of packages has changed. Commit company/packages.txt when you can. Everything that is needed is packed anyway.' }
-    Invoke-Checked 'Restoring the packages for the .NET of this computer' { dotnet restore Pbar6.slnx --verbosity quiet '-p:RestoreFallbackFolders=clear' }
+    Invoke-Checked 'Restoring the packages for the .NET of this computer' { dotnet restore Pbar6.slnx --verbosity quiet }
     $files = @($files + @((Read-Packages).Values) | Sort-Object -Unique)
 
     if (Test-Path $To) { throw "$To exists already. Delete it or choose another folder with -To." }
@@ -58,4 +62,4 @@ try {
     Compress-Archive -Path (Join-Path $To '*') -DestinationPath "$To.zip" -Force
     Write-Host "Packed $($files.Count) packages and the branch $branch into $To.zip, $([Math]::Round((Get-Item "$To.zip").Length / 1MB)) MB."
 }
-finally { Pop-Location }
+finally { Pop-Location; Remove-Item $folderWithoutPackages -Recurse; $env:NUGET_FALLBACK_PACKAGES = $null }

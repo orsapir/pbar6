@@ -3,7 +3,7 @@
 set -uo pipefail
 T=$(cygpath "$RUNNER_TEMP"); HERE=$PWD/.github/atwork; . "$T/tools.sh"
 [ -d "/c/Program Files/dotnet" ] && mv "/c/Program Files/dotnet" "/c/Program Files/dotnet-away"
-unset DOTNET_ROOT DOTNET_INSTALL_DIR NUGET_PACKAGES
+unset DOTNET_ROOT DOTNET_INSTALL_DIR NUGET_PACKAGES NUGET_FALLBACK_PACKAGES
 export PATH="$T/net7:/usr/bin:/mingw64/bin:/c/Program Files/Git/cmd:/c/Windows/System32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0"
 export NUGET_PACKAGES; NUGET_PACKAGES=$(cygpath -w "$T/cache-work"); export CLAUDECODE=1
 failed=0; all=0
