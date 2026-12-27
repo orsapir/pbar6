@@ -40,8 +40,20 @@ public sealed record DataSourceSettings
     public int ParallelCalls() => MaxParallelCalls ?? DefaultParallelCalls;
 
     public string ReadConnectionText() =>
-        SecretFile is not null ? File.ReadAllText(SecretFile).Trim()
+        SecretFile is not null ? ReadSecret(SecretFile)
         : Connection ?? throw new UserDecisionNeededException($"A data source of type {Type} needs 'connection' or 'secretFile'.");
 
-    public string? ReadPassword() => PasswordFile is null ? null : File.ReadAllText(PasswordFile).Trim();
+    public string? ReadPassword() => PasswordFile is null ? null : ReadSecret(PasswordFile);
+
+    private string ReadSecret(string file)
+    {
+        try
+        {
+            return File.ReadAllText(file).Trim();
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            throw new UserDecisionNeededException($"{(File.Exists(file) ? "This file can't be opened" : "This file is missing")}: {Path.GetFullPath(file)}\nA data source of type {Type} reads its login or address from it. See 'secretFile' and 'passwordFile' in the settings of the place.");
+        }
+    }
 }

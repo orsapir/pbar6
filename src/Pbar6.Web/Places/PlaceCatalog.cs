@@ -16,7 +16,7 @@ public sealed class PlaceCatalog(RepositoryFolder repository, WebSettings settin
 {
     private readonly ConcurrentDictionary<string, OpenPlace> openPlaces = [];
 
-    public IReadOnlyList<PlaceView> ReadAll() => SettingsFiles.ListPlaces(repository.Path).Where(IsShown).Select(Describe).ToList();
+    public IReadOnlyList<PlaceView> ReadAll() => SettingsFiles.ListPlaces(repository.Path).Where(IsShown).OrderByDescending(place => place == SettingsFiles.CurrentPlace).Select(Describe).ToList();
 
     public bool IsProduction(string place) => Open(place).GetRequiredService<PlatformSettings>().IsProduction;
 

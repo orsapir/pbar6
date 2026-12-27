@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pbar6.Core.Problems;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Configuration;
+using Pbar6.Scripting.Configuration.Data;
 using Pbar6.Scripting.Configuration.Explaining;
 using Pbar6.Scripting.Configuration.Loading;
 using Pbar6.Scripting.DataSources;
@@ -23,6 +24,7 @@ public static class SettingsTests
         new("the settings of a place change only what they name", PlaceChangesOnlyWhatItNames),
         new("a setting with a typing mistake is refused by name", TypingMistakeIsRefused),
         new("settings that do not fit together are refused", ContradictionIsRefused),
+        new("a missing file with a login is named in plain words", MissingLoginIsNamed),
         new("every setting is explained, also for editors", EverySettingIsExplained),
         new("every data source type of the project is found without a list", TypesAreFound),
         new("a variant uses other data sources and has its own runs", VariantReplacesSources),
@@ -49,6 +51,15 @@ public static class SettingsTests
         using var folder = new SettingsFolder(Shared.Replace("\"taskStorage\": \"orders-db\"", "\"taskStorage\": \"nowhere\""), Laptop);
         var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.Run(folder.Load));
         Expect.That(problem.Message.Contains("nowhere"), $"the missing name in the message, but it is: {problem.Message}");
+    }
+
+    private static async Task MissingLoginIsNamed()
+    {
+        foreach (var settings in new[] { new DataSourceSettings { Type = "oracle", SecretFile = "nowhere/login" }, new DataSourceSettings { Type = "oracle", Connection = "a", PasswordFile = "nowhere/login" } })
+        {
+            var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.Run(() => settings.ReadConnectionText() + settings.ReadPassword()));
+            Expect.That(problem.Message.Contains("missing") && problem.Message.Contains(Path.GetFullPath("nowhere/login")), $"the file in the message, but it is: {problem.Message}");
+        }
     }
 
     private static Task EverySettingIsExplained()

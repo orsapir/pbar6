@@ -27,6 +27,7 @@ public sealed class TestPages : IAsyncDisposable
         Write(folder, "Pbar6.slnx", "");
         Write(folder, "config/shared.json", "{}");
         Write(folder, "config/places/load.json", Settings.Replace("pages.db", Path.Combine(folder.FullName, "pages.db").Replace('\\', '/')));
+        Write(folder, "config/places/laptop.json", Settings.Replace("pages.db", Path.Combine(folder.FullName, "laptop.db").Replace('\\', '/')));
         Write(folder, "config/places/prod.json", Settings.Replace("{ \"taskStorage\"", "{ \"isProduction\": true, \"taskStorage\""));
         Write(folder, "config/places/broken.json", """{ "taskStorrage": "db" }""");
         Write(folder, "scripts/orders-old/orders-old.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
