@@ -28,4 +28,6 @@ jobs:
         run: bash .github/atwork/at-home.sh
       - name: At work
         shell: bash
+        env:
+          SHORT: 1
         run: bash .github/atwork/at-work.sh

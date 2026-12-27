@@ -195,13 +195,12 @@ function Read-Versions($package) {
 
 function Get-Verdict($package) {
     if ($package.Problem) { return "NOT KNOWN, $($package.Problem)" }
-    if ($package.Versions.Count -eq 0) { return 'MISSING' }
     if ($package.Versions -contains $package.Version) { return 'there' }
     $shown = @($package.Versions | Select-Object -Last $mostVersionsShown) -join ', '
-    if ($package.Setting) { return "ANOTHER VERSION, there are $shown" }
+    if ($package.Setting) { return $(if ($shown) { "ANOTHER VERSION, there are $shown" } else { 'MISSING' }) }
     $newer = @($package.Versions | Where-Object { [version] $_ -gt [version] $package.Version })
     if ($newer.Count) { return "there is a newer one that fits, $($newer[0])" }
-    return "TOO OLD, there are only $shown"
+    return "$(if ($shown) { "only older ones, $shown" } else { 'MISSING' }). ./pbar.cmd check shows if the Oracle driver needs it"
 }
 
 function Select-Version([string] $wanted, $versions) {

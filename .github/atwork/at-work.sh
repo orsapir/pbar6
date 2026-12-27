@@ -21,7 +21,7 @@ claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'pbar
 claude_types 'mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf ../dotnet-sdk-*.zip -C company/sdk' 0 ''
 printf '<configuration>\n  <packageSources>\n    <clear />\n    <add key="brought-along" value="../packages" />\n  </packageSources>\n</configuration>\n' > nuget.config
 claude_types './pbar.cmd check' 0 'right'
-claude_types 'company/dotnet.cmd run --project tests/Pbar6.Tests -- --part 1/4' 0 'tests passed'
+[ -n "${SHORT:-}" ] || claude_types 'company/dotnet.cmd run --project tests/Pbar6.Tests -- --part 1/4' 0 'tests passed'
 
 echo "=================== the person starts the made-up databases in PowerShell"
 env -u CLAUDECODE powershell -Command '.\pbar playground 5000' > "$T/playground.log" 2>&1 &
@@ -56,7 +56,9 @@ sed -n '/^Write this into/,/<\/Project>/p' company/found.txt | tail -n +2 | tr -
 rm -rf "$T/cache-work" && find . -name obj -type d -not -path './company/*' -prune -exec rm -rf {} +
 claude_types './pbar.cmd check' 0 'right'
 claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'Oracle.ManagedDataAccess.Core 23.7.0: there'
-claude_types 'company/dotnet.cmd run --project tests/Pbar6.Tests -- --part 2/4' 0 'tests passed'
+grep -q 'only older ones, 8.0.0. ./pbar.cmd check shows' "$T/out.txt" || { echo '   NOT AS EXPECTED: that the build decides'; failed=$((failed + 1)); }
+claude_types 'company/dotnet.cmd run --project tests/Pbar6.Tests -- "Claude"' 0 'tests passed'
+! grep -q NU1603 "$T/out.txt" || { echo '   NOT AS EXPECTED: no warning about a newer package'; failed=$((failed + 1)); }
 claude_types './pbar.cmd orders-details run --from 2026-01-01 --until 2027-01-01 --full --first 100' 0 'PASSED'
 ls "$T/cache-work" | tr '\n' ' '
 

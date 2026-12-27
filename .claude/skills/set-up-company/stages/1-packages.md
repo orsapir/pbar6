@@ -51,12 +51,13 @@ GitLab and the other computers need the packages from there.
 | --- | --- |
 | `there`, or a newer one that fits | Nothing |
 | `ANOTHER VERSION` | Below the list, it writes the lines for `company/company.props`. Copy them exactly |
-| `MISSING` or `TOO OLD` | Use the file that was brought along, see below |
+| `MISSING` | Use the file that was brought along, see below |
+| A `System.*` package is `MISSING`, or there are `only older ones` | Go on. The Oracle driver brings these packages, and an older driver needs older ones. Only when `./pbar.cmd check` fails with `NU1101` or `NU1102`, the package is really needed |
 | `NOT KNOWN` | The login is missing, or the address or the login is wrong. It says which. This does not mean that a package is missing |
 
 5. Run `./pbar.cmd check`, then all tests of stage 2 again: they show if another version works. `docs/versions.md` says which old versions were tested. Write the decision into the facts.
 
-The three `Serilog` packages belong together, so an older one of them often needs older ones of the others too. The `System.*` packages come with the Oracle driver: when one of them is too old, choose an older driver.
+The three `Serilog` packages belong together, so an older one of them often needs older ones of the others too.
 
 ## A package is missing
 
@@ -67,11 +68,10 @@ The three `Serilog` packages belong together, so an older one of them often need
 
 | Message | Reason |
 | --- | --- |
-| `NU1101` or `NU1102` | The package or this version is not in the source |
+| `NU1101` or `NU1102` | The package or this version is not in the source. For a `System.*` package, choose an older Oracle driver, or bring the package along |
 | `NU1301` | The address does not answer, the login is missing, or the certificate is not trusted |
 | `NU1302` | The address starts with `http://`. Ask for the `https` one. If there is none, add `allowInsecureConnections="true"` to the source |
 | `NU1605` | Two packages do not fit together. The line with `>=` says which one wants a newer version. Choose an older version of that one too, or bring the newer package along |
-| `NU1603` | Only a warning: the exact version is missing, and NuGet took a newer one. The tests show if it works |
 | `NETSDK1045` or `A compatible .NET SDK was not found` | There is only .NET 7 or older. See the first part of this page |
 
 ## Proof
