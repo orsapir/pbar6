@@ -12,7 +12,7 @@ tr -d '\r' < company/packages.txt | while read -r name version; do [ -n "$name" 
 v=$(dotnet --version)
 curl -fsSL --retry 3 -o "$T/1-pbar/dotnet-sdk-$v-win-x64.zip" "https://builds.dotnet.microsoft.com/dotnet/Sdk/$v/dotnet-sdk-$v-win-x64.zip"
 curl -fsSL --retry 3 -o "$T/net7.zip" https://builds.dotnet.microsoft.com/dotnet/Sdk/7.0.410/dotnet-sdk-7.0.410-win-x64.zip
-unzip -q "$T/net7.zip" -d "$T/net7"
+mkdir -p "$T/net7"; /c/Windows/System32/tar.exe -xf "$(cygpath -w "$T/net7.zip")" -C "$(cygpath -w "$T/net7")"
 echo "The zip for work:"; ls -la "$T/1-pbar" "$T/1-pbar/packages"
 
 echo "The company has other versions, and one System package only in a newer one:"

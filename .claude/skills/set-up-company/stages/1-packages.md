@@ -8,7 +8,7 @@ First with the packages that were brought along, then with Artifactory. So the p
 
 | What is there | Do this |
 | --- | --- |
-| A zip `dotnet-sdk-...` was brought along | `unzip -q PATH/dotnet-sdk-*.zip -d company/sdk`. pbar6 finds it there by itself, and the .NET of the computer stays as it is. Use it also when the computer has .NET 8 or 9: the packages that were brought along fit to .NET 10 |
+| A zip `dotnet-sdk-...` was brought along | `mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf PATH/dotnet-sdk-*.zip -C company/sdk`. Git Bash has no `unzip`. pbar6 finds the .NET there by itself, and the .NET of the computer stays as it is. Use it also when the computer has .NET 8 or 9: the packages that were brought along fit to .NET 10 |
 | .NET 8 or newer on the computer | Nothing. pbar6 takes the newest one, and fits itself to it |
 | Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for a newer .NET SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
 

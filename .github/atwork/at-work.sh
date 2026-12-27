@@ -18,7 +18,7 @@ cd "$T/1-pbar" && git clone -q pbar6.bundle pbar6 --branch main && cd pbar6 && d
 echo "=================== the setup, from the start"
 claude_types 'cp company/templates/facts.md company/facts.md' 0 ''
 claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'pbar6 uses: MISSING'
-claude_types 'unzip -q ../dotnet-sdk-*.zip -d company/sdk' 0 ''
+claude_types 'mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf ../dotnet-sdk-*.zip -C company/sdk' 0 ''
 printf '<configuration>\n  <packageSources>\n    <clear />\n    <add key="brought-along" value="../packages" />\n  </packageSources>\n</configuration>\n' > nuget.config
 claude_types './pbar.cmd check' 0 'right'
 claude_types 'company/dotnet.cmd run --project tests/Pbar6.Tests -- --part 1/4' 0 'tests passed'
