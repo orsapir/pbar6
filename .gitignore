@@ -3,6 +3,7 @@ obj/
 laptop-data/
 laptop-secrets/
 settings.json
+!.claude/settings.json
 *.user
 .vs/
 .idea/

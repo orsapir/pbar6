@@ -13,14 +13,14 @@ The code is finished and tested. Only the things around it are different in this
 2. Read it. "Progress of the setup" says which stage is next. Trust what it says, and do not ask again.
 3. Look around. This changes nothing and shows no passwords:
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File company\look.ps1
+   ```bash
+   powershell -ExecutionPolicy Bypass -File company/look.ps1
    ```
 
 4. Ask the person for the folder of another project of the team that already runs on OpenShift. It answers most questions. Then look again:
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File company\look.ps1 -Repositories PATH-OF-THAT-PROJECT
+   ```bash
+   powershell -ExecutionPolicy Bypass -File company/look.ps1 -Repositories PATH-OF-THAT-PROJECT
    ```
 
 5. Write everything you found into `company/facts.md` as `found`.
@@ -31,10 +31,10 @@ Do one stage at a time, in this order. Read its file first. When its proof works
 
 | Stage | File | Proof |
 | --- | --- | --- |
-| 1. It builds | `stages/1-packages.md` | `.\pbar check` says `right` for every script |
-| 2. It works on this computer | `stages/2-computer.md` | All tests pass, and `.\pbar orders-details try` shows made-up orders |
+| 1. It builds | `stages/1-packages.md` | `./pbar.cmd check` says `right` for every script. First with the packages that were brought along, then with Artifactory |
+| 2. It works on this computer | `stages/2-computer.md` | All tests pass, and `./pbar.cmd orders-details try` shows made-up orders |
 | 3. GitLab checks it | `stages/3-gitlab.md` | The pipeline of `main` is green |
-| 4. It knows the servers | `stages/4-servers.md` | `.\pbar sources --on PLACE` shows a version for each data source |
+| 4. It knows the servers | `stages/4-servers.md` | `./pbar.cmd sources --on PLACE` shows a version for each data source |
 | 5. There is an image | `stages/5-image.md` | The image is in the registry |
 | 6. It runs on OpenShift | `stages/6-openshift.md` | A small run on load has passed with `pbar deploy` |
 
@@ -68,7 +68,7 @@ Copy the first four from `company/templates` when you need them. They are not in
 - Never use the internet, and never turn off the check of certificates.
 - Do not change `src`, `scripts` or `tests` to get through a stage. When nothing else helps, explain why, and use the skill `change-platform`.
 - Never delete or weaken a test.
-- Never create a table, an index or a topic without a yes for exactly that list. `pbar init` shows the list.
+- Never create a table, an index or a topic without a yes for exactly that list. `./pbar.cmd init` shows the list.
 - Ask before you push, upload a package or an image, or create something in OpenShift. Say what and where.
 - Use load first. Production comes last, and only a person starts something there.
 - When something fails twice for the same reason, stop. Show the exact message and what you tried.

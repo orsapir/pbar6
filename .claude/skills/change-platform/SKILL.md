@@ -10,15 +10,15 @@ description: Changes pbar6 itself, meaning the code in src, such as a new settin
 
    | Wish | Where |
    | --- | --- |
-   | New setting | A record in `src/Pbar6.Scripting/Configuration`, always with a `[Description]`. Then run `pbar settings --schema` |
+   | New setting | A record in `src/Pbar6.Scripting/Configuration`, always with a `[Description]`. Then run `./pbar.cmd settings --schema` |
    | New command or option | Stop, and use the skill `new-command` |
    | New word for scripts, like `.Join` or `.Upsert` | `src/Pbar6.Scripting/Flows` |
    | How runs work, retry and recover | `src/Pbar6.Core/Execution` |
    | SQL, Elasticsearch, Oracle | `src/Pbar6.Sql`, `src/Pbar6.Elasticsearch`, `src/Pbar6.Oracle` |
 
 3. **Write the test first.** Look for a similar one in `tests/Pbar6.Tests/Suites`, and add yours to the list `All` of its class. See it fail.
-4. **Change the code.** Make a small change, and run the new test with `dotnet run --project tests/Pbar6.Tests -- "SOME WORDS OF ITS NAME"`.
-5. **Run everything.** `dotnet run --project tests/Pbar6.Tests`, then `pbar check`. Run the tests on real databases too when you changed SQL or Elasticsearch requests. `README.md` says how, under Tests.
+4. **Change the code.** Make a small change, and run the new test with `company/dotnet.cmd run --project tests/Pbar6.Tests -- "SOME WORDS OF ITS NAME"`.
+5. **Run everything.** `company/dotnet.cmd run --project tests/Pbar6.Tests`, then `./pbar.cmd check`. Run the tests on real databases too when you changed SQL or Elasticsearch requests. `README.md` says how, under Tests.
 6. **Explain it.** Change the file in `docs` that a developer would read, and the skill that uses it.
 
 Rules, which the tests check:
@@ -29,7 +29,7 @@ Rules, which the tests check:
 
 Rules that only you can keep:
 - pbar6 has three tables, and that is a wish of the team. Never add one. Something new to remember gets its own `KIND` in `PBAR6_MEMORY`, with `MemoryShelf` in `src/Pbar6.Sql/Storage/Memory`.
-- Nothing is ever created in a data source by itself. Only `pbar init --create` creates tables, and a test checks that. A new column goes into the definition of its table, and `pbar init` then offers it.
+- Nothing is ever created in a data source by itself. Only `./pbar.cmd init --create` creates tables, and a test checks that. A new column goes into the definition of its table, and `./pbar.cmd init` then offers it.
 - A new column in the task tables must also work for runs that started before the change.
 - A new setting needs a default that keeps the old behavior.
 - Nothing is ever skipped in silence. A record that cannot be done gets a reason that a person understands.

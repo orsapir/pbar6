@@ -1,0 +1,46 @@
+{
+  "env": {
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "0"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./pbar.cmd)",
+      "Bash(./pbar.cmd list *)",
+      "Bash(./pbar.cmd new *)",
+      "Bash(./pbar.cmd check *)",
+      "Bash(./pbar.cmd fields *)",
+      "Bash(./pbar.cmd sources *)",
+      "Bash(./pbar.cmd init *)",
+      "Bash(./pbar.cmd settings *)",
+      "Bash(./pbar.cmd indexes *)",
+      "Bash(./pbar.cmd compare *)",
+      "Bash(./pbar.cmd panels *)",
+      "Bash(./pbar.cmd * fields*)",
+      "Bash(./pbar.cmd * try*)",
+      "Bash(./pbar.cmd * rehearse*)",
+      "Bash(./pbar.cmd * simulate*)",
+      "Bash(./pbar.cmd * status*)",
+      "Bash(./pbar.cmd * stop*)",
+      "Bash(./pbar.cmd * diffs*)",
+      "Bash(./pbar.cmd * trace*)",
+      "Bash(./pbar.cmd * propose*)",
+      "Bash(company/dotnet.cmd run --project tests/Pbar6.Tests *)",
+      "Bash(powershell -ExecutionPolicy Bypass -File company/look.ps1 *)"
+    ],
+    "ask": [
+      "Bash(*pbar* run*)",
+      "Bash(*pbar* continue*)",
+      "Bash(*pbar* retry*)",
+      "Bash(*pbar* update*)",
+      "Bash(*pbar* undo*)",
+      "Bash(*pbar* accept*)",
+      "Bash(*pbar* approve*)",
+      "Bash(*pbar* forget*)",
+      "Bash(*pbar* capture*)",
+      "Bash(*pbar* watch*)",
+      "Bash(*pbar* deploy*)",
+      "Bash(*pbar* --create*)",
+      "Bash(*pbar* --repair*)"
+    ]
+  }
+}

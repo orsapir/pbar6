@@ -62,17 +62,17 @@ A document that exists is found through the read alias, and is changed where it 
    - `null` means: this document has no index. It is put aside with a reason, and nothing is written.
    - The fields have the names that scripts use, which are the names of the first version in `schemas`.
    - Read text with `GetValue<string>()`, whole numbers with `GetValue<long>()`, other numbers with `GetValue<double>()`, and times with `GetValue<DateTimeOffset>()`.
-5. **Write the test.** Copy `SizeDecidesIndex` in `tests/Pbar6.Tests/Suites/Schemas/CalculatedNameTests.cs`, and add yours to the list `All`. Use one line for every row of the table in step 2, also for the limits. Take the expected names from the table or from real documents, never from your own class. Then run `dotnet run --project tests/Pbar6.Tests -- "calculat"`.
-6. **Change the settings.** Put the patterns into `indices.NAME.names` in `config/places` for every place, newest documents first, and set `dateField`. Run `pbar check`.
+5. **Write the test.** Copy `SizeDecidesIndex` in `tests/Pbar6.Tests/Suites/Schemas/CalculatedNameTests.cs`, and add yours to the list `All`. Use one line for every row of the table in step 2, also for the limits. Take the expected names from the table or from real documents, never from your own class. Then run `company/dotnet.cmd run --project tests/Pbar6.Tests -- "calculat"`.
+6. **Change the settings.** Put the patterns into `indices.NAME.names` in `config/places` for every place, newest documents first, and set `dateField`. Run `./pbar.cmd check`.
 7. **Compare with real documents.** This only reads:
 
-   ```powershell
-   .\pbar indexes NAME --on load --documents 10000
+   ```bash
+   ./pbar.cmd indexes NAME --on load --documents 10000
    ```
 
    Every index must say that all documents belong there. WRONG names one document, its real index, and the index of your rule. Then your rule is wrong, or the old code had an exception. Look at the document, go back to step 2, and ask the person. Do the same with `--on production`.
 8. **Try it on load.** Take a script that adds documents, such as `orders-missing`. Run `rehearse`, then `run --first 1000` with `--from` and `--until`, then step 7 again.
-9. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`. Show the person the table again, with the result of step 7 for each index. An index without documents proves nothing, so say which rows were not proven.
+9. **Finish.** Run all tests with `company/dotnet.cmd run --project tests/Pbar6.Tests`, then `./pbar.cmd check`. Show the person the table again, with the result of step 7 for each index. An index without documents proves nothing, so say which rows were not proven.
 
 Mistakes that happen easily when logic moves from other code:
 - Java `YYYY` is the year of the week, not the year. At the end of December it is different from `yyyy`.

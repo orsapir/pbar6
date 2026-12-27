@@ -1,22 +1,44 @@
 # Stage 1: it builds
 
+First with the packages that were brought along, then with Artifactory. So the person can practice today, whatever Artifactory has.
+
 ## The .NET SDK
 
 `look.ps1` says which one pbar6 uses. Take the first line that fits:
 
 | What is there | Do this |
 | --- | --- |
-| .NET 8 or newer | Nothing. pbar6 takes the newest one, and fits itself to it |
-| Only .NET 7 or older, and the folder `sdk` was brought along | `Expand-Archive (Get-Item PATH-OF-THAT-FOLDER\*.zip) company\sdk`. `pbar` finds it there by itself. For a `dotnet` command, first type `$env:Path = "$PWD\company\sdk;$env:Path"` in that terminal |
+| A zip `dotnet-sdk-...` was brought along | `unzip -q PATH/dotnet-sdk-*.zip -d company/sdk`. pbar6 finds it there by itself, and the .NET of the computer stays as it is. Use it also when the computer has .NET 8 or 9: the packages that were brought along fit to .NET 10 |
+| .NET 8 or newer on the computer | Nothing. pbar6 takes the newest one, and fits itself to it |
 | Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for a newer .NET SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
 
 Write into the facts which one builds pbar6. The image in stage 5 and the pipeline need the same one.
 
-## Where packages come from
+## First: the packages that were brought along
 
-1. Copy `company/templates/nuget.config` to `nuget.config` next to `Pbar6.slnx`, and write the real address. The other project usually has it.
+1. The folder `packages` came together with the code. It is usually next to the folder `pbar6`. Write this into `nuget.config`, next to `Pbar6.slnx`:
+
+   ```xml
+   <configuration>
+     <packageSources>
+       <clear />
+       <add key="brought-along" value="../packages" />
+     </packageSources>
+   </configuration>
+   ```
+
+2. Run `./pbar.cmd check`. Is every script `right`? Then do stage 2 now, and come back here after it.
+3. Never commit this `nuget.config`. Other computers do not have the folder.
+
+When a package is missing here too, you build with another .NET than 10. Go on with Artifactory.
+
+## Then: Artifactory
+
+GitLab and the other computers need the packages from there.
+
+1. Copy `company/templates/nuget.config` over `nuget.config`, and write the real address. The other project usually has it.
 2. `<clear />` must stay. Without it, every build also waits for nuget.org.
-3. When it needs a login, the person runs this in their own terminal, with their own name and token:
+3. When it needs a login, the person runs this in PowerShell, with their own name and token:
 
    ```powershell
    dotnet nuget update source company --username NAME --password TOKEN --configfile "$env:APPDATA\NuGet\NuGet.Config"
@@ -27,39 +49,19 @@ Write into the facts which one builds pbar6. The image in stage 5 and the pipeli
 
 | It says | Do this |
 | --- | --- |
-| `there` | Nothing |
-| `ANOTHER VERSION` | Choose the newest one with the same first number, and write it into `company/company.props`, see below |
-| `MISSING` | Use the file that was brought along, see below |
+| `there`, or a newer one that fits | Nothing |
+| `ANOTHER VERSION` | Below the list, it writes the lines for `company/company.props`. Copy them exactly |
+| `MISSING` or `TOO OLD` | Use the file that was brought along, see below |
 | `NOT KNOWN` | The address or the login is wrong. Open the address in a browser |
 
-## Another version
+5. Run `./pbar.cmd check`, then all tests of stage 2 again: they show if another version works. `docs/versions.md` says which old versions were tested. Write the decision into the facts.
 
-Add a line to `company/company.props`. These names exist:
-
-| Package | Line |
-| --- | --- |
-| `Oracle.ManagedDataAccess.Core` | `<OracleDriverVersion>` |
-| `Confluent.Kafka` and `librdkafka.redist`, always the same version | `<KafkaClientVersion>` |
-| `Serilog` | `<SerilogVersion>` |
-| `Serilog.Extensions.Logging` | `<SerilogExtensionsVersion>` |
-| `Serilog.Sinks.Console` | `<SerilogConsoleVersion>` |
-
-The `System.*` packages come with the Oracle driver. It chooses their versions. The three `Serilog` packages belong together, so an older one of them often needs older ones of the others too.
-
-`look.ps1` goes on saying `ANOTHER VERSION` after your decision. That is fine.
-
-`docs/versions.md` says which old versions were tested. When yours is older than those, stage 2 shows if it works. Write the decision into the facts.
+The three `Serilog` packages belong together, so an older one of them often needs older ones of the others too. The `System.*` packages come with the Oracle driver: when one of them is too old, choose an older driver.
 
 ## A package is missing
 
-The folder `packages` that came with the code holds every file. Two ways:
-
-1. **Better:** someone who may upload puts the missing `.nupkg` files into Artifactory. Write them a message with the exact names. Ask first if the company must check new packages.
-2. **To start today:** a shared folder as a second source. Add it to `nuget.config`, and take it out again later. GitLab needs it too, so this is only for a computer.
-
-   ```xml
-   <add key="brought-along" value="PATH-OF-THE-FOLDER" />
-   ```
+1. Someone who may upload puts the missing `.nupkg` files from the folder `packages` into Artifactory. Write them a message with the exact names. Ask first if the company must check new packages.
+2. Until then, the computers go on with the packages that were brought along. A shared folder in `value` works for the whole team. GitLab can't use it, so stage 3 waits. Go on with stage 4.
 
 ## When the build fails
 
@@ -69,11 +71,9 @@ The folder `packages` that came with the code holds every file. Two ways:
 | `NU1301` | The address does not answer, the login is missing, or the certificate is not trusted |
 | `NU1302` | The address starts with `http://`. Ask for the `https` one. If there is none, add `allowInsecureConnections="true"` to the source |
 | `NU1605` | Two packages do not fit together. The line with `>=` says which one wants a newer version. Choose an older version of that one too, or bring the newer package along |
-| `NU1603` | The exact version is missing and NuGet took another one. Write that version into `company/company.props` |
+| `NU1603` | Only a warning: the exact version is missing, and NuGet took a newer one. The tests show if it works |
 | `NETSDK1045` or `A compatible .NET SDK was not found` | There is only .NET 7 or older. See the first part of this page |
 
 ## Proof
 
-```powershell
-.\pbar check
-```
+`./pbar.cmd check` says `right` for every script, with the packages of Artifactory.

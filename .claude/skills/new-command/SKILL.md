@@ -7,7 +7,7 @@ description: Adds a command to pbar, such as `pbar SOMETHING`, `pbar SCRIPT some
 
 A command is one class and one line that registers it.
 
-1. **Check that it is new.** Run `pbar`, `pbar orders-details`, `pbar orders-hermetic` and `pbar orders-events-store`. Each one lists its commands. When one of them does nearly the same, add an option to it instead, and continue with step 5.
+1. **Check that it is new.** Run `./pbar.cmd`, `./pbar.cmd orders-details`, `./pbar.cmd orders-hermetic` and `./pbar.cmd orders-events-store`. Each one lists its commands. When one of them does nearly the same, add an option to it instead, and continue with step 5.
 2. **Agree on it.** Tell the person in one table: the name, the words and options after it, what it shows, and if it writes anything. Wait for a yes.
 3. **Choose the place.**
 
@@ -59,7 +59,7 @@ A command is one class and one line that registers it.
 
    | Typed | Code |
    | --- | --- |
-   | `pbar fields country` | `arguments.RequireWord(0, "the name of a field")`. Without the word, the person reads "This command needs the name of a field." |
+   | `./pbar.cmd fields country` | `arguments.RequireWord(0, "the name of a field")`. Without the word, the person reads "This command needs the name of a field." |
    | A word that may be missing | `arguments.FindWord(0)` |
    | `--only OWNER` | `arguments.Find("only")`, or `arguments.Require("only")` when it is needed |
    | `--records 50` | `arguments.FindNumber("records")` |
@@ -68,15 +68,15 @@ A command is one class and one line that registers it.
 
 6. **Write a test** in `tests/Pbar6.Tests/Suites/Commands/CommandTests.cs`. Copy `ListShowsScripts`: it creates the command with `RecordedOutput` and looks at the lines. Add it to the list `All`. Run only these tests:
 
-   ```powershell
-   dotnet run --project tests/Pbar6.Tests -- "command"
+   ```bash
+   company/dotnet.cmd run --project tests/Pbar6.Tests -- "command"
    ```
 
    They also find a command that is not registered, has no explanation, or is missing in `docs/commands.md` or on the web pages.
-7. **Try it.** Run `pbar` or `pbar SCRIPT`, and see the command in the list. Run it, run it without its word or option, and run it with a wrong one. Every answer must tell a person what to do next. When it needs databases, start `pbar playground` in another terminal first.
+7. **Try it.** Run `./pbar.cmd` or `./pbar.cmd SCRIPT`, and see the command in the list. Run it, run it without its word or option, and run it with a wrong one. Every answer must tell a person what to do next. When it needs databases, ask the person to start `.\pbar playground` in PowerShell first.
 8. **Explain it.** Add one line to the right table in `docs/commands.md`: how it works, and what it changes. When it changes the data of a database, also add it to the first table there.
 9. **Show it on the web pages.** Add a form to the right file in `src/Pbar6.Web/Commands/Catalog`: `ReflowCommands`, `CheckCommands`, `StoreCommands` or `ToolCommands`. Copy a similar one, and choose the right `CommandEffect`, because the pages warn people with it.
-10. **Finish.** Run all tests with `dotnet run --project tests/Pbar6.Tests`, then `pbar check`.
+10. **Finish.** Run all tests with `company/dotnet.cmd run --project tests/Pbar6.Tests`, then `./pbar.cmd check`.
 
 Rules:
 - The name is one short word in small letters, at most 12 letters long. A command of the tool must not have the name of a folder in `scripts`, because nobody could start that script then.

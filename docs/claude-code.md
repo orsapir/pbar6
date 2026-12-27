@@ -28,4 +28,20 @@ Claude Code stops for a person at three places:
 - **The rule of each field.**
 - **Everything that writes in production.** pbar6 itself refuses that, when Claude Code starts it.
 
+## You never have to type a command
+
+Claude types them. Two things are yours:
+
+- **A run in production.** Claude gives you the exact line for PowerShell. When OpenShift does the work, it can also give you the page in GitLab, where you press a button.
+- **What stays open until you stop it,** such as `.\pbar playground` and `.\pbar ui`.
+
+## What Claude may do without a question
+
+`.claude/settings.json` says it, for everybody who opens Claude Code in this folder:
+
+- Everything that only looks starts at once: `fields`, `try`, `rehearse`, `simulate`, `status`, `diffs`, `sources` and so on.
+- Everything that changes data asks you each time, also on load: `run`, `retry`, `continue`, `update`, `deploy`, `init --create`, `compare --repair`.
+
+Claude types in Bash, also on Windows. There the command is `./pbar.cmd`, because `.\pbar` only works in PowerShell.
+
 The skills are plain text in `.claude/skills`. They work with any model, because every step is a command with a clear answer.

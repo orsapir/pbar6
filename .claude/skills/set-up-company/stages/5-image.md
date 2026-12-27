@@ -18,8 +18,8 @@ The build makes the image by itself. It needs no Docker, no Dockerfile and no in
 3. The person logs in once, in their own terminal, with `podman login` or `docker login`. Without both of them, they set `DOTNET_CONTAINER_REGISTRY_UNAME` and `DOTNET_CONTAINER_REGISTRY_PWORD` in their terminal. In GitLab, these two are masked variables.
 4. After their yes, build and send it. `COMMIT` is the output of `git rev-parse --short HEAD`:
 
-   ```powershell
-   dotnet publish src\Pbar6.Web -t:PublishContainer -p:ContainerImageTag=COMMIT
+   ```bash
+   company/dotnet.cmd publish src/Pbar6.Web -t:PublishContainer -p:ContainerImageTag=COMMIT
    ```
 
 | Problem | Do this |
@@ -33,16 +33,16 @@ The build makes the image by itself. It needs no Docker, no Dockerfile and no in
 
 ## Build inside OpenShift
 
-```powershell
-dotnet publish src\Pbar6.Web -c Release -o publish
+```bash
+company/dotnet.cmd publish src/Pbar6.Web -c Release -o publish
 ```
 
-Copy `deploy\Dockerfile` into the folder `publish`. Then, after the person's yes:
+Copy `deploy/Dockerfile` into the folder `publish`. Then, after the person's yes:
 
-```powershell
+```bash
 oc new-build --name pbar6-ui --binary --strategy docker --build-arg BASE=BASE-IMAGE
 ```
 
-```powershell
+```bash
 oc start-build pbar6-ui --from-dir publish --follow
 ```

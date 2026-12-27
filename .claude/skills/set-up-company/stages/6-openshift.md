@@ -24,16 +24,16 @@ Copy `company/templates/openshift.json` to `company/openshift.json`. Fill it fro
 2. The person creates the secrets. `docs/openshift.md` has the commands.
 3. Commit. Then look at the job before anything is created:
 
-   ```powershell
-   .\pbar deploy SCRIPT try --on load --folder deployment
+   ```bash
+   ./pbar.cmd deploy SCRIPT try --on load --folder deployment
    ```
 
-   ```powershell
-   oc apply --dry-run=server -f deployment\job.json
+   ```bash
+   oc apply --dry-run=server -f deployment/job.json
    ```
 
-4. After the person's yes, let it look at five records. This changes nothing: `.\pbar deploy SCRIPT try --on load`
-5. Then a small run that the person trusts: `.\pbar deploy SCRIPT run --on load --from DATE --until DATE --first 1000`. Ask for the dates.
+4. After the person's yes, let it look at five records. This changes nothing: `./pbar.cmd deploy SCRIPT try --on load`
+5. Then a small run that the person trusts: `./pbar.cmd deploy SCRIPT run --on load --from DATE --until DATE --first 1000`. Ask for the dates.
 6. Write into the facts that it works. Correct `docs/openshift.md` when something in it was wrong.
 
 | Problem | Reason |
@@ -49,18 +49,18 @@ Copy `company/templates/openshift.json` to `company/openshift.json`. Fill it fro
 ## GitLab, when the team deploys only there
 
 1. `docs/openshift.md` lists what GitLab needs once. The person does it.
-2. The person opens the page of `.\pbar deploy SCRIPT try --on load --link` and presses the button.
+2. Run `./pbar.cmd deploy SCRIPT try --on load --link`. It starts nothing, and prints a page of GitLab. The person opens it and presses the button.
 3. `x509: certificate signed by unknown authority` in the job `deploy`: take the image that the other projects deploy with. It knows the cluster.
 
 ## The pages, only when the team wants them
 
 1. Look at the result before anything is created. The chart was never installed on a real cluster, so read it with care:
 
-   ```powershell
-   helm template pbar6-load deploy\helm\pbar6-ui -f company\openshift.json --set image=IMAGE --set "places={load}" --set "secrets={pbar6-tasks,orders-db,search}" > pages.yaml
+   ```bash
+   helm template pbar6-load deploy/helm/pbar6-ui -f company/openshift.json --set image=IMAGE --set "places={load}" --set "secrets={pbar6-tasks,orders-db,search}" > pages.yaml
    ```
 
-   ```powershell
+   ```bash
    oc apply --dry-run=server -f pages.yaml
    ```
 

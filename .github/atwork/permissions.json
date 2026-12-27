@@ -1,0 +1,21 @@
+[
+ "./pbar.cmd",
+ "./pbar.cmd list",
+ "./pbar.cmd orders-details fields --list",
+ "./pbar.cmd orders-details try",
+ "./pbar.cmd orders-details rehearse --from 2026-12-01 --until 2026-12-02",
+ "./pbar.cmd orders-details status",
+ "./pbar.cmd init --on laptop",
+ "./pbar.cmd check",
+ "company/dotnet.cmd run --project tests/Pbar6.Tests -- \"Claude can type\"",
+ "powershell -ExecutionPolicy Bypass -File company/look.ps1",
+ "powershell -ExecutionPolicy Bypass -File company/look.ps1 -Repositories ../other",
+ "./pbar.cmd orders-details run --from 2026-12-01 --until 2026-12-02 --first 10",
+ "./pbar.cmd orders-details run --name try --from 2026-12-01 --until 2026-12-02",
+ "./pbar.cmd orders-details retry",
+ "./pbar.cmd deploy orders-details try --on load",
+ "./pbar.cmd init --on laptop --create",
+ "./pbar.cmd compare orders-v1 orders-v2 --index orders --repair",
+ "cd scripts && ../pbar.cmd orders-details run --everything",
+ ".\\pbar list"
+]

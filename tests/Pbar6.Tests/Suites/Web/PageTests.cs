@@ -10,7 +10,7 @@ public static class PageTests
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
-        new("the pages open, and say which places they know", PagesOpen),
+        new("the pages open, and begin with the same place as the command line", PagesOpen),
         new("nothing is started for somebody without a name", NameIsNeeded),
         new("a change in production needs the name of the place, and can be switched off", ProductionIsProtected),
         new("the deployed pages write no files and change no script", DeployedPagesWriteNoFiles),
@@ -27,8 +27,8 @@ public static class PageTests
         Expect.Equal(HttpStatusCode.OK, start.StatusCode, "answer of the first page");
         Expect.That(start.Headers.GetValues("Content-Security-Policy").Single().Contains("script-src 'self'"), "only scripts of the pages to be allowed");
         var places = (await pages.Send(HttpMethod.Get, "api/session")).Body!["places"]!.AsArray();
-        Expect.Equal("broken, load, prod", string.Join(", ", places.Select(place => place!["name"])), "places");
-        Expect.That(places[0]!["problem"] is not null && places[2]!["isProduction"]!.GetValue<bool>(), "the broken place and production to be marked");
+        Expect.Equal("laptop, broken, load, prod", string.Join(", ", places.Select(place => place!["name"])), "places");
+        Expect.That(places[1]!["problem"] is not null && places[3]!["isProduction"]!.GetValue<bool>(), "the broken place and production to be marked");
     }
 
     private static async Task NameIsNeeded()

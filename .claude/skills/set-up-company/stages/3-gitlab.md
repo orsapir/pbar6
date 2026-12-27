@@ -4,11 +4,11 @@
 
 1. Ask the person to create an empty project in GitLab. Then, after their yes:
 
-   ```powershell
+   ```bash
    git remote add company ADDRESS-OF-THE-PROJECT
    ```
 
-   ```powershell
+   ```bash
    git push company main
    ```
 

@@ -18,7 +18,7 @@
 .passes.large .pass { font-size: 14px; grid-template-columns: 110px minmax(60px, 1fr) 200px; }
 
 .run-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
-.run-grid > * { display: grid; gap: 20px; min-width: 0; }
+.run-grid > * { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .block { padding: 18px 20px; display: grid; gap: 14px; }
 .outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px 22px; }
 .outcomes dt { color: var(--ink-2); font-size: 13px; }
@@ -48,7 +48,7 @@
 details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; width: fit-content; }
 details .scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
 
-@media (max-width: 980px) { .run-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .run-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .pass { grid-template-columns: 82px minmax(40px, 1fr) 46px; gap: 8px; }
   .passes.large .pass { grid-template-columns: 82px minmax(40px, 1fr) 46px; }
