@@ -135,11 +135,13 @@ function Show-Sdk {
 function Show-Packages {
     Add-Part 'NuGet'
     $listed = Invoke-Program 'dotnet' 'nuget list source --format Short'
+    $needsLogin = $false
     $answering = @()
     foreach ($line in @($listed.Text -split "`r?`n" | Where-Object { $_ -match '^E' })) {
         $address = $line -replace '^E\w*\s+', ''
         $state = Test-Source $address
         Add-Line "Source $address : $state"
+        if ($state -match '40[13]$') { $needsLogin = $true }
         if ($state -notmatch 'not') { $answering += $address }
     }
     if ($answering.Count -eq 0) { Add-Line 'No source can be used, so no package was looked up.'; return }
@@ -149,18 +151,24 @@ function Show-Packages {
         $name, $version = $_ -split ' '
         $setting = $settingOf[$name]
         if ($setting -and $decisions[$setting]) { $version = $decisions[$setting] }
-        @{ Name = $name; Version = $version; Setting = $setting; Versions = @(); Problem = '' }
+        @{ Name = $name; Version = $version; Setting = $setting; Versions = @(); Problem = ''; IsUnreachable = $false }
     })
-    for ($first = 0; $first -lt $wanted.Count; $first += $searchesAtOnce) {
-        $last = [Math]::Min($first + $searchesAtOnce, $wanted.Count) - 1
-        $group = @($wanted[$first..$last])
-        foreach ($package in $group) { $package.Search = Start-Program 'dotnet' "package search $($package.Name) --exact-match --format json $sources" }
-        foreach ($package in $group) {
-            Read-Versions $package
-            Add-Line "  $($package.Name) $($package.Version): $(Get-Verdict $package)"
-        }
+    Find-Versions @($wanted[0]) $sources
+    if ($wanted[0].IsUnreachable) {
+        Add-Line "NOT KNOWN: no package was looked up. $($wanted[0].Problem)"
+        Add-Line $(if ($needsLogin) { 'The login is missing or wrong. The person adds it, see "Then: Artifactory" in .claude/skills/set-up-company/stages/1-packages.md' } else { 'Is the address right? Open it in a browser.' })
+        return
     }
+    for ($first = 1; $first -lt $wanted.Count; $first += $searchesAtOnce) {
+        Find-Versions @($wanted[$first..([Math]::Min($first + $searchesAtOnce, $wanted.Count) - 1)]) $sources
+    }
+    foreach ($package in $wanted) { Add-Line "  $($package.Name) $($package.Version): $(Get-Verdict $package)" }
     Show-Choice $wanted
+}
+
+function Find-Versions($packages, [string] $sources) {
+    foreach ($package in $packages) { $package.Search = Start-Program 'dotnet' "package search $($package.Name) --exact-match --format json $sources" }
+    foreach ($package in $packages) { Read-Versions $package }
 }
 
 function Read-Decisions {
@@ -176,11 +184,13 @@ function Read-Decisions {
 function Read-Versions($package) {
     $answer = Wait-Program $package.Search 40
     $found = Read-Json $answer.Text
-    if ($null -eq $found) { $package.Problem = "$(($answer.Problem -split "`r?`n")[0])"; return }
-    $versions = @(Get-Value $found 'searchResult' | ForEach-Object { Get-Value $_ 'packages' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'version' } | Where-Object { $_ -match '^\d+(\.\d+){1,3}$' } | Select-Object -Unique)
+    if ($null -eq $found) { $package.Problem = "$(($answer.Problem -split "`r?`n")[0])"; $package.IsUnreachable = $true; return }
+    $places = @(Get-Value $found 'searchResult' | Where-Object { $_ })
+    $versions = @($places | ForEach-Object { Get-Value $_ 'packages' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'version' } | Where-Object { $_ -match '^\d+(\.\d+){1,3}$' } | Select-Object -Unique)
     $package.Versions = @($versions | Sort-Object { [version] $_ })
-    $problems = @(Get-Value $found 'problems' | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'text' })
+    $problems = @(@($found) + $places | ForEach-Object { Get-Value $_ 'problems' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'text' })
     if ($versions.Count -eq 0 -and $problems.Count) { $package.Problem = $problems[0] }
+    $package.IsUnreachable = $places.Count -gt 0 -and @($places | Where-Object { -not (Get-Value $_ 'problems') }).Count -eq 0
 }
 
 function Get-Verdict($package) {

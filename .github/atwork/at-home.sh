@@ -29,5 +29,5 @@ get oracle.manageddataaccess.core 3.21.150; get librdkafka.redist 2.8.0; get con
 rm -f "$T"/artifactory/system.configuration.configurationmanager.8.0.0.nupkg; get system.configuration.configurationmanager 8.0.1
 ls "$T/artifactory"
 npm install -g @anthropic-ai/claude-code > /dev/null 2>&1; claude --version
-{ echo "PYTHON=$(command -v python)"; echo "NODE_FOLDER=$(dirname "$(command -v node)")"; echo "NPM_FOLDER=$(cygpath "$(npm prefix -g)")"; } > "$T/tools.sh"
+printf 'PYTHON=%q\nNODE_FOLDER=%q\nNPM_FOLDER=%q\n' "$(command -v python)" "$(dirname "$(command -v node)")" "$(cygpath "$(npm prefix -g)")" > "$T/tools.sh"
 cat "$T/tools.sh"

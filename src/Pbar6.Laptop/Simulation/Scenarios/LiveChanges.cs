@@ -1,5 +1,6 @@
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs.Progress;
+using Pbar6.Core.Scripts;
 
 namespace Pbar6.Laptop.Simulation.Scenarios;
 
@@ -16,7 +17,7 @@ public sealed class LiveChanges : IScenario
         var report = await world.RunToEnd(traffic, cancellation);
         var reportedIds = report.FirstItems.Where(item => item.State == AttentionState.Open).Select(item => item.RecordId).Where(traffic.ChangedIds.Contains).ToHashSet();
         var silentProblems = (await OutcomeVerifier.FindProblems(world, sample, cancellation, traffic.ChangedIds)).Where(problem => !reportedIds.Any(id => problem.Contains($"record {id} "))).ToList();
-        var details = $"{traffic.ChangedIds.Count:N0} records changed while the run worked";
+        var details = $"{traffic.ChangedIds.Count:N0} records changed while the run worked{(sample.Script.Mode == WriteMode.InsertMissing ? ". The ones that were there already stay as they are, because the script only adds missing records" : "")}";
         return ScenarioResult.From(silentProblems, reportedIds.Count == 0 ? details : $"{details}. {reportedIds.Count:N0} of them need a person, and 'retry' does them again");
     }
 

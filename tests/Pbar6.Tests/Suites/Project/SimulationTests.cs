@@ -21,15 +21,20 @@ public static class SimulationTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("every simulated situation ends right for a good script, and no database changes", GoodScriptPasses),
+        new("a script that only adds missing records is right too, and leaves the others as they are", AddingScriptPasses),
         new("the simulation finds a script that can't be repeated", UnrepeatableScriptIsFound),
         new("a record that fits the filter only during the run is done too, and needs no person", LateRecordsAreDone),
         new("odd values show what a script does with them", OddValuesAreShown),
     ];
 
-    private static async Task GoodScriptPasses()
+    private static Task GoodScriptPasses() => ExpectEverySituationRight(TestWorld.FillCountry());
+
+    private static Task AddingScriptPasses() => ExpectEverySituationRight(TestWorld.Define(flow => flow.Set(order => order.Risk, order => order.CustomerId > 50 ? "high" : "normal").InsertMissing()));
+
+    private static async Task ExpectEverySituationRight(FlowDefinition<Order> definition)
     {
         await using var world = await TestWorld.Create(SampleSize * 2);
-        var sample = await TakeSample(world, TestWorld.FillCountry());
+        var sample = await TakeSample(world, definition);
         foreach (var scenario in Scenarios)
         {
             var result = await scenario.Play(sample, CancellationToken.None);

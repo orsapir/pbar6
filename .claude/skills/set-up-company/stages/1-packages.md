@@ -38,13 +38,13 @@ GitLab and the other computers need the packages from there.
 
 1. Copy `company/templates/nuget.config` over `nuget.config`, and write the real address. The other project usually has it.
 2. `<clear />` must stay. Without it, every build also waits for nuget.org.
-3. When it needs a login, the person runs this in PowerShell, with their own name and token:
+3. When it needs a login, the person runs this in PowerShell, in this folder, with their own name and token. Fill in the address for them. For an `http://` address, add `--allow-insecure-connections`:
 
    ```powershell
-   dotnet nuget update source company --username NAME --password TOKEN --configfile "$env:APPDATA\NuGet\NuGet.Config"
+   .\company\dotnet.cmd nuget add source ADDRESS --name company --username NAME --password TOKEN --configfile "$env:APPDATA\NuGet\NuGet.Config"
    ```
 
-   When it says that the source does not exist there, use `dotnet nuget add source ADDRESS --name company` with the same options.
+   When it says that the name exists already, `nuget update source company` with the same options changes it.
 4. Run `look.ps1` again. The part `NuGet` now shows each package that pbar6 needs.
 
 | It says | Do this |
@@ -52,7 +52,7 @@ GitLab and the other computers need the packages from there.
 | `there`, or a newer one that fits | Nothing |
 | `ANOTHER VERSION` | Below the list, it writes the lines for `company/company.props`. Copy them exactly |
 | `MISSING` or `TOO OLD` | Use the file that was brought along, see below |
-| `NOT KNOWN` | The address or the login is wrong. Open the address in a browser |
+| `NOT KNOWN` | The login is missing, or the address or the login is wrong. It says which. This does not mean that a package is missing |
 
 5. Run `./pbar.cmd check`, then all tests of stage 2 again: they show if another version works. `docs/versions.md` says which old versions were tested. Write the decision into the facts.
 

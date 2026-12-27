@@ -11,7 +11,7 @@ claude_types() { # command, exit code that is right, words that must be in the a
   local start=$SECONDS; echo; echo "CLAUDE> $1"; eval "$1" > "$T/out.txt" 2>&1; local code=$? size; size=$(wc -c < "$T/out.txt"); all=$((all + size))
   if [ "$size" -gt 5000 ]; then head -c 2500 "$T/out.txt"; echo; echo "   ..."; tail -c 2300 "$T/out.txt"; else cat "$T/out.txt"; fi
   echo "   [exit $code, $((SECONDS - start)) s, $size characters]"
-  [ "$code" = "$2" ] && grep -q -- "$3" "$T/out.txt" || { echo "   NOT AS EXPECTED: exit $2 and '$3'"; failed=$((failed + 1)); }
+  [ "$code" = "$2" ] && { [ -z "$3" ] || grep -q -- "$3" "$T/out.txt"; } || { echo "   NOT AS EXPECTED: exit $2 and '$3'"; failed=$((failed + 1)); }
 }
 cd "$T/1-pbar" && git clone -q pbar6.bundle pbar6 --branch main && cd pbar6 && dotnet --version
 
@@ -33,9 +33,9 @@ before=$all
 claude_types 'curl -s -d "" http://localhost:9202/playground/lose' 0 ''
 claude_types './pbar.cmd orders-missing fields --on practice' 0 ''
 claude_types './pbar.cmd orders-missing try --on practice --id 1000 --id 2000 --id 3000 --id 1001' 0 'Nothing was written'
-claude_types './pbar.cmd orders-missing rehearse --on practice --from 2026-01-01 --until 2027-01-01' 0 'tasks'
+claude_types './pbar.cmd orders-missing rehearse --on practice --from 2026-01-01 --until 2027-01-01' 0 '1 task'
 claude_types './pbar.cmd orders-missing run --on practice --from 2026-01-01 --until 2027-01-01 --full --first 1000' 4 'person'
-claude_types './pbar.cmd orders-missing simulate --from 2026-01-01 --until 2027-01-01' 0 ''
+claude_types './pbar.cmd orders-missing simulate --from 2026-01-01 --until 2027-01-01' 0 'only adds missing records'
 claude_types './pbar.cmd orders-missing run --from 2026-01-01 --until 2027-01-01 --full --first 1000' 0 'PASSED'
 claude_types './pbar.cmd orders-missing status' 0 'PASSED'
 echo "ALL ANSWERS OF THIS PRACTICE TOGETHER: $((all - before)) characters"
@@ -45,9 +45,12 @@ echo "=================== Artifactory with other versions and a login"
 sleep 3; cat "$T/artifactory.log"
 claude_types 'cp company/templates/nuget.config nuget.config' 0 ''
 sed -i 's|https://ARTIFACTORY-HOST/artifactory/api/nuget/v3/NUGET-REPOSITORY/index.json" protocolVersion="3"|http://localhost:8081/artifactory/api/nuget/v3/nuget-all/index.json" protocolVersion="3" allowInsecureConnections="true"|' nuget.config; cat nuget.config
-claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'NOT KNOWN'
+claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'The login is missing or wrong'
+rm -rf "$T/cache-work" && find . -name obj -type d -not -path './company/*' -prune -exec rm -rf {} +
+claude_types './pbar.cmd check' 1 'NU1301'
+[ "$(wc -c < "$T/out.txt")" -lt 1500 ] || { echo "   NOT AS EXPECTED: a short answer"; failed=$((failed + 1)); }
 echo "PERSON> the login, in PowerShell"
-env -u CLAUDECODE powershell -Command 'dotnet nuget update source company --username or --password token-of-or --configfile "$env:APPDATA\NuGet\NuGet.Config"; if ($LASTEXITCODE) { dotnet nuget add source http://localhost:8081/artifactory/api/nuget/v3/nuget-all/index.json --name company --username or --password token-of-or --configfile "$env:APPDATA\NuGet\NuGet.Config" }'
+env -u CLAUDECODE powershell -Command '.\company\dotnet.cmd nuget add source http://localhost:8081/artifactory/api/nuget/v3/nuget-all/index.json --name company --username or --password token-of-or --configfile "$env:APPDATA\NuGet\NuGet.Config" --allow-insecure-connections'
 claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'Write this into company/company.props'
 sed -n '/^Write this into/,/<\/Project>/p' company/found.txt | tail -n +2 | tr -d '\r' > company/company.props; echo "--- company.props, copied from the answer"; cat company/company.props
 rm -rf "$T/cache-work" && find . -name obj -type d -not -path './company/*' -prune -exec rm -rf {} +
