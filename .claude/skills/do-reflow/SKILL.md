@@ -10,21 +10,21 @@ Work through all steps in order. Do not skip a step, and do not go on when a ste
 When wrong or missing data in production must be repaired, read `docs/repair.md` first. When a service has a new field and the old records lack it, read "A new field for all old records" in `docs/scripts.md` first.
 
 1. **Understand.** Find out the source, the target, the fields, the rule for each field, the names of the places for load and production, and **the time range**. Ask only for what is missing, but always ask: "From when until when?" Never guess it. In all commands below, `DATES` means `--from DATE --until DATE`. When the person says "all of time", it means `--everything`. That also takes records without a date, so write `?` behind the type of the date.
-2. **Connect.** Run `pbar sources --on LOAD`. When a data source is missing, use the skill `add-data-source`.
+2. **Connect.** Run `./pbar.cmd sources --on LOAD`. When a data source is missing, use the skill `add-data-source`.
 3. **Write.** Follow the skill `new-reflow` up to its step 4.
-4. **Look.** Run `pbar NAME try --on LOAD DATES` and `pbar NAME rehearse --on LOAD DATES`. For each field, compare the values with the rule. Explain every field that would become empty and every failure. Fix the script and repeat until nothing is unexplained.
-5. **Simulate.** Run `pbar NAME simulate --on LOAD DATES`. Every situation must be right. Read the odd values: handle each one that can really happen, and say which ones cannot.
+4. **Look.** Run `./pbar.cmd NAME try --on LOAD DATES` and `./pbar.cmd NAME rehearse --on LOAD DATES`. For each field, compare the values with the rule. Explain every field that would become empty and every failure. Fix the script and repeat until nothing is unexplained.
+5. **Simulate.** Run `./pbar.cmd NAME simulate --on LOAD DATES`. Every situation must be right. Read the odd values: handle each one that can really happen, and say which ones cannot.
 6. **Show the rule.** Show the person a table with each field, its rule in plain words, and one real record before and after. Below it, write the time range, and the number of records and tasks, which `rehearse` printed. When it says that the tasks are a lot for one computer, suggest OpenShift and ask: "Here, or in OpenShift?" Wait until they agree to all of it.
 7. **Run on load.** It goes the whole way: `try`, `rehearse`, a small run and then everything, and stops at the first problem.
-    - Here: `pbar NAME run --on LOAD DATES --full`, with 10 minutes of time for the command. Did the time run out? Then suggest OpenShift. The command that goes on with this run is at the start of step 4 of 4.
+    - Here: `./pbar.cmd NAME run --on LOAD DATES --full`, with 10 minutes of time for the command. Did the time run out? Then suggest OpenShift. The command that goes on with this run is at the start of step 4 of 4.
     - In OpenShift: read `docs/openshift.md`, commit, then run the command that `rehearse` printed.
     - The last run must say PASSED. Run it once more with `--new`: now everything must be "already right".
 8. **Prove it another way.** Read 20 records from the target without pbar6 and compare them with the source by hand.
-9. **Pull request.** Run `pbar check --on LOAD`, then open a pull request with the table of step 6 and the results of steps 4, 5, 7 and 8.
-10. **Production.** After the merge, run `pbar NAME fields --on PRODUCTION` and `pbar NAME rehearse --on PRODUCTION DATES`. Both change nothing. They find a schema that changed since the test on load, and say how many tasks it is there: often many more than on load. Then give the person these commands and stop:
-    - `pbar NAME run --on PRODUCTION DATES --full`. They type it in a terminal of their own. In production it stops after the small run, so that they look at the result, and only then start the next one
-    - `pbar NAME run --on PRODUCTION DATES`
-    - When `rehearse` suggested OpenShift, `pbar deploy NAME run --on PRODUCTION DATES --full` instead, and after a look the same without `--full`. With `--link`, it prints the page in GitLab where they press a button
+9. **Pull request.** Run `./pbar.cmd check --on LOAD`, then open a pull request with the table of step 6 and the results of steps 4, 5, 7 and 8.
+10. **Production.** After the merge, run `./pbar.cmd NAME fields --on PRODUCTION` and `./pbar.cmd NAME rehearse --on PRODUCTION DATES`. Both change nothing. They find a schema that changed since the test on load, and say how many tasks it is there: often many more than on load. Then give the person these commands and stop:
+    - `.\pbar NAME run --on PRODUCTION DATES --full`. They paste it into PowerShell, in this folder, outside of Claude Code. In production it stops after the small run, so that they look at the result, and only then start the next one
+    - `.\pbar NAME run --on PRODUCTION DATES`, also in PowerShell
+    - When `rehearse` suggested OpenShift, `.\pbar deploy NAME run --on PRODUCTION DATES --full` in PowerShell instead, and after a look the same without `--full`. Do they prefer a button? Run `./pbar.cmd deploy NAME run --on PRODUCTION DATES --full --link` yourself: it starts nothing, and prints the page in GitLab where they press it
     - Write the real dates into the commands. For production, ask for them again: they are often others than on load
     - What to do if something is wrong: correct the script and run it again. Say clearly that there is no undo
 

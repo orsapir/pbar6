@@ -4,7 +4,7 @@ Start with load, or the place that is most like production but may break. Use th
 
 ## Versions
 
-`.\pbar sources --on PLACE` shows the version of every server. Compare with `docs/versions.md`.
+`./pbar.cmd sources --on PLACE` shows the version of every server. Compare with `docs/versions.md`.
 
 | Server | Do this |
 | --- | --- |
@@ -20,10 +20,10 @@ pbar6 keeps its work lists in an Oracle of its own user, never in a production s
 
 pbar6 creates nothing by itself. Ask before anything is created:
 
-1. Run `.\pbar init --on PLACE`. It changes nothing, and lists every table that is missing.
+1. Run `./pbar.cmd init --on PLACE`. It changes nothing, and lists every table that is missing.
 2. Show the person this list, and the database it would go to. When the command warns about other tables in that database, say so first.
 3. Ask: "Shall I create these tables there, or do you want a file for your database team?"
-4. After a yes: `.\pbar init --on PLACE --create`. For only some of them, add `--only TABLE` for each. For the file: `.\pbar init --on PLACE --sql pbar6.sql`.
+4. After a yes: `./pbar.cmd init --on PLACE --create`. For only some of them, add `--only TABLE` for each. For the file: `./pbar.cmd init --on PLACE --sql pbar6.sql`.
 5. Run the first command again. It must say that everything is there.
 
 ## Logins
@@ -46,4 +46,4 @@ The person writes the files with passwords. Tell them the exact path. `/secrets/
 
 ## Index names
 
-Use the skill `index-names`, and give it the code of the pipelines, and of the job that reindexes, if there is one. Then `.\pbar indexes NAME --on PLACE` must say that all documents belong where they are.
+Use the skill `index-names`, and give it the code of the pipelines, and of the job that reindexes, if there is one. Then `./pbar.cmd indexes NAME --on PLACE` must say that all documents belong where they are.

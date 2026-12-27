@@ -18,6 +18,6 @@ public sealed class MissingRecords : IScenario
         foreach (var target in sample.Script.Targets.Where(target => target is not ISourceBoundTarget and not ISendOnlyTarget))
             foreach (var id in removed) world.Targets[target.Name].Remove(id);
         var work = (await world.RunToEnd(null, cancellation)).CountsOf(RunPhase.Work);
-        return ScenarioResult.From(await OutcomeVerifier.FindProblems(world, sample, cancellation, removed), $"{removed.Count:N0} were taken away, {work.Missing:N0} were reported, {(sample.Script.MayAddRecords ? "the others were added" : "none was added")}");
+        return ScenarioResult.From(await OutcomeVerifier.FindProblems(world, sample, cancellation, removed, removed), $"{removed.Count:N0} were taken away, {work.Missing:N0} were reported, {(sample.Script.MayAddRecords ? "the others were added" : "none was added")}");
     }
 }

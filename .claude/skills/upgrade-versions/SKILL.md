@@ -5,7 +5,7 @@ description: Changes the version of a server or a library that pbar6 works with,
 
 # Change a version
 
-1. Run `pbar sources --on PLACE` for every place. Write down the versions that run today.
+1. Run `./pbar.cmd sources --on PLACE` for every place. Write down the versions that run today.
 2. Read `docs/versions.md`. It says what works and what was tested.
 3. Change only what is needed:
    - **Any package, only for this company**: the same name in `company/company.props`. It wins over `Directory.Build.props`.
@@ -13,9 +13,9 @@ description: Changes the version of a server or a library that pbar6 works with,
    - **.NET**: nothing. pbar6 takes the newest SDK of the computer, and builds for that version. A .NET newer than 11 was not tested: run all tests with it.
    - **Kafka library**: `KafkaClientVersion` in `Directory.Build.props`. The feed needs `Confluent.Kafka` and `librdkafka.redist` in the same version.
    - **Elasticsearch**: usually nothing. What a server knows is decided in `src/Pbar6.Elasticsearch/Requests/ServerFeatures.cs`.
-4. Run all tests: `dotnet run --project tests/Pbar6.Tests`.
+4. Run all tests: `company/dotnet.cmd run --project tests/Pbar6.Tests`.
 5. Run the same tests on a real server of the new version. `README.md` says how, under Tests. Use a test server, never production.
-6. Run `pbar check --on load` and one script on load, from `rehearse` to `run`. Run it once more with `--new`: now everything must be "already right".
+6. Run `./pbar.cmd check --on load` and one script on load, from `rehearse` to `run`. Run it once more with `--new`: now everything must be "already right".
 7. Write into `docs/versions.md` what you tested.
 
 Rules:

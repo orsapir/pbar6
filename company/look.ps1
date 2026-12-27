@@ -19,6 +19,14 @@ $lines = New-Object System.Collections.Generic.List[string]
 $mostVersionsShown = 6
 $searchesAtOnce = 4
 $interestingPackages = 'Oracle\.|Confluent|librdkafka|Serilog|Elastic|NEST|KafkaFlow'
+$settingOf = @{
+    'Oracle.ManagedDataAccess.Core' = 'OracleDriverVersion'
+    'Confluent.Kafka' = 'KafkaClientVersion'
+    'librdkafka.redist' = 'KafkaClientVersion'
+    'Serilog' = 'SerilogVersion'
+    'Serilog.Extensions.Logging' = 'SerilogExtensionsVersion'
+    'Serilog.Sinks.Console' = 'SerilogConsoleVersion'
+}
 
 function Hide-Secret([string] $text) {
     $text = $text -replace '://[^/@\s"'']+@', '://***@'
@@ -127,35 +135,102 @@ function Show-Sdk {
 function Show-Packages {
     Add-Part 'NuGet'
     $listed = Invoke-Program 'dotnet' 'nuget list source --format Short'
+    $needsLogin = $false
     $answering = @()
     foreach ($line in @($listed.Text -split "`r?`n" | Where-Object { $_ -match '^E' })) {
         $address = $line -replace '^E\w*\s+', ''
         $state = Test-Source $address
         Add-Line "Source $address : $state"
+        if ($state -match '40[13]$') { $needsLogin = $true }
         if ($state -notmatch 'not') { $answering += $address }
     }
     if ($answering.Count -eq 0) { Add-Line 'No source can be used, so no package was looked up.'; return }
     $sources = ($answering | ForEach-Object { "--source `"$_`"" }) -join ' '
-    $wanted = @(Get-Content (Join-Path $PSScriptRoot 'packages.txt') | Where-Object { $_.Trim() })
-    for ($first = 0; $first -lt $wanted.Count; $first += $searchesAtOnce) {
-        $last = [Math]::Min($first + $searchesAtOnce, $wanted.Count) - 1
-        $started = @($wanted[$first..$last] | ForEach-Object {
-            $name, $version = $_ -split ' '
-            @{ Name = $name; Version = $version; Search = Start-Program 'dotnet' "package search $name --exact-match --format json $sources" }
-        })
-        foreach ($search in $started) { Add-Line "  $($search.Name) $($search.Version): $(Get-Verdict $search)" }
+    $decisions = Read-Decisions
+    $wanted = @(Get-Content (Join-Path $PSScriptRoot 'packages.txt') | Where-Object { $_.Trim() } | ForEach-Object {
+        $name, $version = $_ -split ' '
+        $setting = $settingOf[$name]
+        if ($setting -and $decisions[$setting]) { $version = $decisions[$setting] }
+        @{ Name = $name; Version = $version; Setting = $setting; Versions = @(); Problem = ''; IsUnreachable = $false }
+    })
+    Find-Versions @($wanted[0]) $sources
+    if ($wanted[0].IsUnreachable) {
+        Add-Line "NOT KNOWN: no package was looked up. $($wanted[0].Problem)"
+        Add-Line $(if ($needsLogin) { 'The login is missing or wrong. The person adds it, see "Then: Artifactory" in .claude/skills/set-up-company/stages/1-packages.md' } else { 'Is the address right? Open it in a browser.' })
+        return
     }
+    for ($first = 1; $first -lt $wanted.Count; $first += $searchesAtOnce) {
+        Find-Versions @($wanted[$first..([Math]::Min($first + $searchesAtOnce, $wanted.Count) - 1)]) $sources
+    }
+    foreach ($package in $wanted) { Add-Line "  $($package.Name) $($package.Version): $(Get-Verdict $package)" }
+    Show-Choice $wanted
 }
 
-function Get-Verdict($search) {
-    $answer = Wait-Program $search.Search 40
+function Find-Versions($packages, [string] $sources) {
+    foreach ($package in $packages) { $package.Search = Start-Program 'dotnet' "package search $($package.Name) --exact-match --format json $sources" }
+    foreach ($package in $packages) { Read-Versions $package }
+}
+
+function Read-Decisions {
+    $decisions = @{}
+    $file = Join-Path $PSScriptRoot 'company.props'
+    if (-not (Test-Path $file)) { return $decisions }
+    try { $nodes = @(([xml] (Get-Content $file -Raw)).SelectNodes('/Project/PropertyGroup/*')) }
+    catch { Add-Line 'company\company.props cannot be read, so it is not right as XML.'; return $decisions }
+    foreach ($node in $nodes) { $decisions[$node.LocalName] = $node.InnerText.Trim() }
+    return $decisions
+}
+
+function Read-Versions($package) {
+    $answer = Wait-Program $package.Search 40
     $found = Read-Json $answer.Text
-    if ($null -eq $found) { return "NOT KNOWN, $(($answer.Problem -split "`r?`n")[0])" }
-    $versions = @(Get-Value $found 'searchResult' | ForEach-Object { Get-Value $_ 'packages' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'version' } | Select-Object -Unique)
-    if ($versions -contains $search.Version) { return 'there' }
-    $problems = @(Get-Value $found 'problems' | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'text' })
-    if ($versions.Count -eq 0) { return $(if ($problems.Count) { "NOT KNOWN, $($problems[0])" } else { 'MISSING' }) }
-    return "ANOTHER VERSION, there are $(@($versions | Select-Object -Last $mostVersionsShown) -join ', ')"
+    if ($null -eq $found) { $package.Problem = "$(($answer.Problem -split "`r?`n")[0])"; $package.IsUnreachable = $true; return }
+    $places = @(Get-Value $found 'searchResult' | Where-Object { $_ })
+    $versions = @($places | ForEach-Object { Get-Value $_ 'packages' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'version' } | Where-Object { $_ -match '^\d+(\.\d+){1,3}$' } | Select-Object -Unique)
+    $package.Versions = @($versions | Sort-Object { [version] $_ })
+    $problems = @(@($found) + $places | ForEach-Object { Get-Value $_ 'problems' } | Where-Object { $_ } | ForEach-Object { Get-Value $_ 'text' })
+    if ($versions.Count -eq 0 -and $problems.Count) { $package.Problem = $problems[0] }
+    $package.IsUnreachable = $places.Count -gt 0 -and @($places | Where-Object { -not (Get-Value $_ 'problems') }).Count -eq 0
+}
+
+function Get-Verdict($package) {
+    if ($package.Problem) { return "NOT KNOWN, $($package.Problem)" }
+    if ($package.Versions -contains $package.Version) { return 'there' }
+    $shown = @($package.Versions | Select-Object -Last $mostVersionsShown) -join ', '
+    if ($package.Setting) { return $(if ($shown) { "ANOTHER VERSION, there are $shown" } else { 'MISSING' }) }
+    $newer = @($package.Versions | Where-Object { [version] $_ -gt [version] $package.Version })
+    if ($newer.Count) { return "there is a newer one that fits, $($newer[0])" }
+    return "$(if ($shown) { "only older ones, $shown" } else { 'MISSING' }). ./pbar.cmd check shows if the Oracle driver needs it"
+}
+
+function Select-Version([string] $wanted, $versions) {
+    $number = ([version] $wanted).Major
+    $same = @($versions | Where-Object { ([version] $_).Major -eq $number })
+    if ($same.Count) { return $same[-1] }
+    $older = @($versions | Where-Object { ([version] $_).Major -lt $number })
+    if ($older.Count) { return $older[-1] }
+    return $null
+}
+
+function Show-Choice($packages) {
+    $choices = New-Object System.Collections.Generic.List[string]
+    foreach ($setting in @($packages | ForEach-Object { $_.Setting } | Where-Object { $_ } | Select-Object -Unique)) {
+        $group = @($packages | Where-Object { $_.Setting -eq $setting })
+        if (@($group | Where-Object { $_.Problem -or $_.Versions.Count -eq 0 }).Count) { continue }
+        if (@($group | Where-Object { $_.Versions -notcontains $_.Version }).Count -eq 0) { continue }
+        $common = @($group[0].Versions | Where-Object { $version = $_; @($group | Where-Object { $_.Versions -notcontains $version }).Count -eq 0 })
+        $chosen = Select-Version $group[0].Version $common
+        $names = @($group | ForEach-Object { $_.Name }) -join ' and '
+        if ($chosen) { $choices.Add("<$setting>$chosen</$setting>") } else { Add-Line "  $names have no old enough version in common. Bring $($group[0].Version) into Artifactory." }
+    }
+    if ($choices.Count -eq 0) { return }
+    if (Test-Path (Join-Path $PSScriptRoot 'company.props')) {
+        Add-Line 'Write these lines into company/company.props, inside <PropertyGroup>:'
+        foreach ($choice in $choices) { Add-Line "    $choice" }
+        return
+    }
+    Add-Line 'Write this into company/company.props:'
+    foreach ($line in @('<Project>', '  <PropertyGroup>') + @($choices | ForEach-Object { "    $_" }) + @('  </PropertyGroup>', '</Project>')) { Add-Line "  $line" }
 }
 
 function Show-OpenShift {

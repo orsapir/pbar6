@@ -36,7 +36,7 @@ Open Claude Code in the folder `pbar6` and write:
 
 > /set-up-company
 
-It looks around, asks you only what it cannot find out, and goes through six stages: build, tests, GitLab, servers, image, OpenShift. It writes everything it learns into `company/facts.md`, so you can stop at any time and go on the next day.
+It looks around, asks you only what it cannot find out, and goes through six stages: build, tests, GitLab, servers, image, OpenShift. It builds with the packages that you brought along first, so you can practice on the same day, whatever Artifactory has. Then it finds out which packages Artifactory has in another version, and chooses the ones that fit. It writes everything it learns into `company/facts.md`, so you can stop at any time and go on the next day.
 
 Have this ready. It saves most of the questions:
 - The folder of another project of your team that already runs on OpenShift
@@ -60,5 +60,6 @@ Your files in `company` and your places stay as they are.
 | `pack.ps1` | Packs everything for the way in |
 | `look.ps1` | Looks at packages, versions and OpenShift. It changes nothing and shows no passwords |
 | `packages.txt` | Every NuGet package that pbar6 needs |
+| `dotnet.cmd` | Runs `dotnet`, with the .NET in `company/sdk` when there is one |
 | `templates` | Examples of the files that Claude fills in |
 | `facts.md` | What is known about your company. Claude makes it |
