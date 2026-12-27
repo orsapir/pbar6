@@ -32,10 +32,6 @@ function Read-Packages {
     return $found
 }
 
-$folderWithoutPackages = Join-Path ([IO.Path]::GetTempPath()) "pbar6-$([Guid]::NewGuid().ToString('N'))"
-New-Item -ItemType Directory $folderWithoutPackages | Out-Null
-$env:NUGET_FALLBACK_PACKAGES = $folderWithoutPackages
-
 Push-Location $root
 try {
     if (git status --porcelain) { throw 'There are changes that are not committed. Commit them first, because only commits are packed.' }
@@ -62,4 +58,4 @@ try {
     Compress-Archive -Path (Join-Path $To '*') -DestinationPath "$To.zip" -Force
     Write-Host "Packed $($files.Count) packages and the branch $branch into $To.zip, $([Math]::Round((Get-Item "$To.zip").Length / 1MB)) MB."
 }
-finally { Pop-Location; Remove-Item $folderWithoutPackages -Recurse; $env:NUGET_FALLBACK_PACKAGES = $null }
+finally { Pop-Location }
