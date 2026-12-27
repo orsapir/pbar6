@@ -36,6 +36,7 @@ def answer(path):
 
 
 class Artifactory(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     def log_message(self, *_): pass
     def do_GET(self):
         if self.headers.get("authorization") != f"Basic {login}":
@@ -47,4 +48,11 @@ class Artifactory(BaseHTTPRequestHandler):
 
 
 print("Artifactory has", {one["name"]: sorted(one["files"], key=order) for one in packages.values()}, flush=True)
-ThreadingHTTPServer(("127.0.0.1", port), Artifactory).serve_forever()
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 256
+    daemon_threads = True
+
+
+Server(("127.0.0.1", port), Artifactory).serve_forever()
