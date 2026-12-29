@@ -10,7 +10,7 @@ Put `deploy` in front of a command. Then OpenShift does the work, and your compu
 .\pbar deploy orders-hermetic diffs --on load --from 2026-12-01 --until 2026-12-02
 ```
 
-It works for every command of every script. pbar builds the script into an image, starts a job with it, and shows what the job says in the first minute. Then it prints how to look at it, stop it and remove it.
+It works for every command of every script. pbar builds the script into an image, starts a job with it, and shows what the job says in the first minute. Then it prints how to look at it, and how to stop or pause it.
 
 | Question | Answer |
 | --- | --- |
@@ -21,7 +21,8 @@ It works for every command of every script. pbar builds the script into an image
 | Which code runs? | Exactly the commit in your folder. So commit first. In production it must be merged |
 | How many pods? | 2 for a run, 1 for everything else. `--pods 8` changes it. All pods share the work |
 | Can it go the whole way? | Yes, with `--full` after `run`: it tries, rehearses, does a small run and then everything. In production it waits after the small run, see [commands.md](commands.md#the-whole-way-with-one-command) |
-| Can I see it later? | Yes, for 7 days: `oc get jobs`. The job also says which command it ran, with which settings |
+| Can I see it later? | Yes, for 7 days after its end: `oc get jobs`. The job also says which command it ran, with which settings |
+| Who deletes it? | OpenShift, 7 days after its end. A paused one stays until a person deletes it: `oc delete job NAME --namespace PROJECT` |
 
 A comparison that goes on works too: `pbar deploy orders-hermetic watch --on load --minutes 60 --last-hours 24 --most-hours 720` compares every hour for a month, and then ends.
 

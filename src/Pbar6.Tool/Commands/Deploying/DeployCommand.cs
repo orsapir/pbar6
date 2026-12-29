@@ -74,10 +74,10 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
 
     private void ShowNextSteps(string name, DeployWish wish, OpenShiftSettings place)
     {
-        output.Show($"""
-            {(wish.GoesOn ? $"It goes on for {wish.MostHours} hours. Then OpenShift ends it." : $"It ends by itself, after {wish.MostHours} hours at the latest.")}
-            Its log:    oc logs --follow job/{name} --namespace {place.Project}
-            Delete it:  oc delete job {name} --namespace {place.Project}
+        output.Show($$"""
+            {{(wish.GoesOn ? $"It goes on for {wish.MostHours} hours. Then OpenShift ends it." : $"It ends by itself, after {wish.MostHours} hours at the latest.")}}
+            Its log:    oc logs --follow job/{{name}} --namespace {{place.Project}}
+            Pause it:   oc patch job {{name}} --namespace {{place.Project}} --type merge --patch 'spec: {suspend: true}'
             """);
         if (wish.Command != DeployWish.RunCommand) return;
         var run = $"--on {SettingsFiles.CurrentPlace}{(wish.GoesWholeWay ? "" : $" --name {wish.RunName ?? name}")}";

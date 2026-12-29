@@ -16,8 +16,8 @@ public sealed class CheckCommand(ScriptCatalog catalog, ProjectRunner runner, Sc
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var problems = 0;
-        foreach (var place in SettingsFiles.ListPlaces(catalog.Repository.Path)) problems += Report($"settings of {place}", FindProblemInSettings(place));
+        var wrongPlaces = SettingsFiles.ListPlaces(catalog.Repository.Path).Where(place => Report($"settings of {place}", FindProblemInSettings(place)) > 0).ToList();
+        var problems = wrongPlaces.Count;
         var scripts = catalog.FindAll();
         var buildProblems = await runner.FindBuildProblems(scripts);
         var usable = new List<ScriptFolder>();
@@ -27,7 +27,11 @@ public sealed class CheckCommand(ScriptCatalog catalog, ProjectRunner runner, Sc
             problems += Report(script.Name, problem);
             if (problem is null) usable.Add(script);
         }
-        if (Environment.GetEnvironmentVariable(SettingsFiles.PlaceVariable) is { } chosenPlace) problems += await CompareWithData(usable, chosenPlace);
+        if (Environment.GetEnvironmentVariable(SettingsFiles.PlaceVariable) is { } chosenPlace)
+        {
+            if (wrongPlaces.Contains(chosenPlace)) output.Show($"No script was compared with {chosenPlace}, because its settings are wrong. Correct them first.");
+            else problems += await CompareWithData(usable, chosenPlace);
+        }
         return problems == 0 ? ExitCode.Success : ExitCode.Problem;
     }
 

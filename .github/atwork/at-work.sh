@@ -44,6 +44,7 @@ claude_types './pbar.cmd orders-missing run --on practice --from 2026-01-01 --un
 person_answers 'nothing was started' practice no
 claude_types './pbar.cmd orders-missing run --on practice --from 2026-01-01 --until 2027-01-01 --full --first 1000' 4 'with 2 questions'
 person_answers 'PASSED' practice YES
+claude_types 'cat window.txt' 0 'Changed record 1000'
 claude_types './pbar.cmd orders-missing status --on practice' 0 'PASSED'
 claude_types './pbar.cmd orders-missing simulate --from 2026-01-01 --until 2027-01-01' 0 'only adds missing records'
 claude_types './pbar.cmd orders-missing run --from 2026-01-01 --until 2027-01-01 --full --first 1000' 0 'PASSED'
@@ -63,7 +64,7 @@ echo "ALL ANSWERS OF THIS TEST TOGETHER: $((all - before)) characters"
 
 echo "=================== Artifactory with other versions and a login"
 "$PYTHON" "$HERE/artifactory.py" "$(cygpath -w "$T/artifactory")" 8081 or token-of-or > "$T/artifactory.log" 2>&1 &
-sleep 3; cat "$T/artifactory.log"
+for i in $(seq 1 40); do curl -s -o /dev/null http://localhost:8081/ && break; sleep 1; done; cat "$T/artifactory.log"
 claude_types 'cp company/templates/nuget.config nuget.config' 0 ''
 sed -i 's|https://ARTIFACTORY-HOST/artifactory/api/nuget/v3/NUGET-REPOSITORY/index.json" protocolVersion="3"|http://localhost:8081/artifactory/api/nuget/v3/nuget-all/index.json" protocolVersion="3" allowInsecureConnections="true"|' nuget.config; cat nuget.config
 claude_types 'powershell -ExecutionPolicy Bypass -File company/look.ps1' 0 'The login is missing or wrong'

@@ -31,7 +31,7 @@ public sealed class PersonGate(PlatformSettings settings, CommandStarter starter
     private string LeaveItToPerson(string command, int questions) => window.TryOpen(starter.Words)
         ? $"""
             Only a person can answer for '{command}'. A new window opened on their screen, with {Count(questions)}. It starts when they answered, and not before.
-            Tell them to look for this window, and say in one sentence what will change. When they say that it has ended, read {PersonWindow.TextFile}: it has everything that the window said. Do not start this command again.
+            Tell them to look for the window "pbar asks you", and say in one sentence what will change. When they say that it has ended, read {PersonWindow.TextFile}: it has everything that the window said. Do not start this command again.
             """
         : $"""
             Only a person can answer for '{command}', so nothing was started.

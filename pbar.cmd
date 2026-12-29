@@ -1,5 +1,6 @@
 @echo off
 setlocal
+if defined PBAR6_OWN_WINDOW title pbar asks you
 if exist "%~dp0company\sdk\dotnet.exe" set "DOTNET_ROOT=%~dp0company\sdk"
 if exist "%~dp0company\sdk\dotnet.exe" set "PATH=%~dp0company\sdk;%PATH%"
 set "PBAR6_COPY=%TEMP%\pbar6-tool-%RANDOM%%RANDOM%"

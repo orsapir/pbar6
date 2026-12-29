@@ -60,8 +60,12 @@ It says why. These are the usual reasons:
 
 ## After the test
 
-It proves that pbar works here. It does not prove your own scripts. For each of them, begin with `try`, which also changes nothing:
+It proves that pbar works here. It does not prove your own scripts. Go on in the same small steps with one of them, also on load:
 
 ```powershell
 .\pbar MY-SCRIPT try --on load --from 2026-12-01 --until 2026-12-02
+.\pbar MY-SCRIPT rehearse --on load --from 2026-12-01 --until 2026-12-02
+.\pbar MY-SCRIPT run --on load --from 2026-12-01 --until 2026-12-02 --first 10
 ```
+
+The first two only look. The third one changes ten records at most, and shows them with their old and new values. Look at them in the database before you run more.
