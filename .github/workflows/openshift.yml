@@ -38,15 +38,11 @@ jobs:
           oc version
       - name: Start the servers
         run: |
-          mkdir -p "$HOME/kafka" laptop-secrets
+          mkdir -p laptop-secrets
           openssl rand -hex 12 | sed 's/^/P/' > laptop-secrets/oracle-password
           docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat laptop-secrets/oracle-password)" gvenzl/oracle-free:23-slim
           docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          cd "$HOME/kafka"
-          curl -fsSL https://archive.apache.org/dist/kafka/3.9.0/kafka_2.13-3.9.0.tgz | tar xz --strip-components 1
-          bin/kafka-storage.sh format --standalone -t "$(bin/kafka-storage.sh random-uuid)" -c config/kraft/reconfig-server.properties
-          bin/kafka-server-start.sh -daemon config/kraft/reconfig-server.properties
+          docker run -d --name kafka -p 9092:9092 apache/kafka:3.9.0
           for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
           for try in $(seq 1 60); do docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 5; done
       - name: Fill them with made-up orders
