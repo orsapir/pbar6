@@ -7,4 +7,6 @@ public interface IIndexFinder
     Task<IReadOnlyList<string>> FindIndices(CancellationToken cancellation);
 
     Task<IReadOnlyList<string>> FindIndicesNow(CancellationToken cancellation);
+
+    void Forget();
 }

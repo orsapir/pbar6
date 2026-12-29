@@ -12,7 +12,7 @@ using Pbar6.Elasticsearch.Schemas.Fields;
 
 namespace Pbar6.Elasticsearch.Targets;
 
-public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetValueFormat valueFormat) : IRecordTarget, IWarningSource, IChangingStructure, IInspectableFields
+public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetValueFormat valueFormat) : IRecordTarget, IWarningSource, IChangingStructure, IRemembersStructure, IInspectableFields
 {
     private const int LargestRequestLength = 10_000_000;
 
@@ -32,11 +32,18 @@ public class ElasticsearchTarget(string name, ElasticsearchIndex index, ITargetV
     public Task<IReadOnlyList<FieldConcern>> InspectFields(FieldUsage usage, IReadOnlyList<UsedField> fields, CancellationToken cancellation) =>
         new IndexFieldInspector(index).InspectFields(usage, fields, cancellation);
 
+    public void ForgetStructure() => index.Family.Forget();
+
     public async Task<StructureState> ReadStructure(CancellationToken cancellation)
     {
         var family = await index.Family.ReadNow(cancellation);
-        var runningChange = index.Follower.WritesToNextIndex && family.NextByCurrent.Count > 0 ? $"a reindex from {family.NextByCurrent.First().Key} to {family.NextByCurrent.First().Value} is running" : await moves.FindRunning(family, cancellation);
-        return new StructureState(string.Join(',', family.Readable), runningChange);
+        while (true)
+        {
+            var runningChange = index.Follower.WritesToNextIndex && family.NextByCurrent.Count > 0 ? $"a reindex from {family.NextByCurrent.First().Key} to {family.NextByCurrent.First().Value} is running" : await moves.FindRunning(family, cancellation);
+            var familyAfterwards = runningChange is null ? await index.Family.ReadNow(cancellation) : family;
+            if (familyAfterwards.HasSameIndices(family)) return new StructureState(string.Join(',', family.Readable), runningChange);
+            family = familyAfterwards;
+        }
     }
 
     public async Task<IReadOnlyList<WriteReply>> WriteUnchanged(IReadOnlyList<RecordChange> changes, CancellationToken cancellation)

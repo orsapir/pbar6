@@ -20,8 +20,9 @@ jobs:
         shell: cmd
       - name: pbar tests itself in small steps
         run: |
-          .\pbar init --create
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Start-Process cmd '/c pbar.cmd playground 2000 > playground.log 2>&1' -WindowStyle Hidden
+          foreach ($try in 1..90) { Start-Sleep 2; if (Select-String -Quiet READY playground.log) { break } }
+          Get-Content playground.log
           foreach ($step in 1..10) { .\pbar test $step; if ($LASTEXITCODE -ne 0) { exit 1 } }
           .\pbar test 11
           if ($LASTEXITCODE -ne 2) { exit 1 }

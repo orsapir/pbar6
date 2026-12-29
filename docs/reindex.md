@@ -93,7 +93,7 @@ The job can stay as it is. pbar6 sees two kinds of jobs, and `names` tells it wh
 | Builds the next version of an index, such as `orders-v5-2026-12` | Only `{version}` in the name is higher. While both exist, every change is written to both |
 | Moves old documents to another name, such as from the index of a day to the one of a month | The first name has `lastDays` or `lastMonths`, the second one is for older documents, and the same documents are in both |
 
-- The run waits until the job is done with the index, then checks every record again. Records that the job wrote over with old data are written again, and the report says how many.
+- The run waits until the job is done with the index, then checks every record again. Records that the job wrote over with old data are written again, and the report says how many. It does not matter if the job deletes the old index or keeps it.
 - While a job moves a document, it is in two indices. Such a document is put aside, and done at the end.
 - The run waits, although no job is running? Then a job stopped in the middle, and the same documents are still in both indices. The message names both.
 - **An index that fits to no entry of `names` is not watched.** A job can then bring old values back, and nobody notices. `pbar SCRIPT fields` says LOOK when there is one.

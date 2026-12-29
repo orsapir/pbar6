@@ -36,6 +36,8 @@ Each step first says what it does and what it touches. At the end it says PASSED
 
 The made-up records are one for each minute of the last hour. Your tables, indices and topics are not used. Only step 1 connects to them, and asks for their version.
 
+**Without any server:** start `.\pbar playground` in a second terminal, and use `--on laptop`. Then everything is on your computer.
+
 ## The end
 
 Step 11 shows how many made-up records and schedules are left, and deletes nothing. This deletes exactly them, after you typed DELETE:

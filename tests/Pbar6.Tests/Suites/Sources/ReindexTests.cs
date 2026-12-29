@@ -31,7 +31,8 @@ public static class ReindexTests
         new("a run writes to both indices during a reindex", WritesToBothIndices),
         new("documents of other months are not copied into the new index", OtherMonthsStayOut),
         new("the comparison repairs what a blind reindex job overwrote", ComparisonRepairsBlindJob),
-        new($"the reindex job switches and deletes the index during {JobRuns} runs, and every document is right", JobDuringRunLosesNothing),
+        new($"the reindex job switches and deletes the index during {JobRuns} runs, and every document is right", () => JobDuringRunLosesNothing(keepsOldIndex: false)),
+        new($"the reindex job switches and keeps the old index during {JobRuns} runs, and every document is right", () => JobDuringRunLosesNothing(keepsOldIndex: true)),
         new("an index that was deleted a moment ago is never read as empty", DeletedIndexIsNotEmpty),
         new("an old index that came back empty hides no document", ReturnedIndexHidesNothing),
         new("a run never deletes a document of the next index", FollowerDeletesNothing),
@@ -112,19 +113,19 @@ public static class ReindexTests
         return report.WaitingChunks == 0 && report.CountsOf(RunPhase.SecondPass).Read > 0;
     }
 
-    private static async Task JobDuringRunLosesNothing()
+    private static async Task JobDuringRunLosesNothing(bool keepsOldIndex)
     {
         for (var seed = 1; seed <= JobRuns; seed++)
         {
-            try { await RunJobDuringRun(seed); }
+            try { await RunJobDuringRun(seed, keepsOldIndex); }
             catch (TestFailedException problem) { throw new TestFailedException($"seed {seed}: {problem.Message}"); }
         }
     }
 
-    private static async Task RunJobDuringRun(int seed)
+    private static async Task RunJobDuringRun(int seed, bool keepsOldIndex)
     {
         await using var world = await TestWorld.Create(OrderCount, seed);
-        var observer = new RunsJobDuringRun(world.Index, () => seed % 2 == 0 ? Repair(world) : Task.CompletedTask, new Random(seed).Next(1, LatestStart));
+        var observer = new RunsJobDuringRun(world.Index, () => seed % 2 == 0 ? Repair(world) : Task.CompletedTask, new Random(seed).Next(1, LatestStart), keepsOldIndex);
         var engine = world.CreateEngine(CreateScript(world), observer: observer);
         var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
         await observer.Job;

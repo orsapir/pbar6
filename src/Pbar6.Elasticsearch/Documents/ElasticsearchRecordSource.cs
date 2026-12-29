@@ -1,4 +1,5 @@
 using Pbar6.Core.Databases.Sources;
+using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Records.Writing;
@@ -9,7 +10,7 @@ using Pbar6.Elasticsearch.Schemas;
 
 namespace Pbar6.Elasticsearch.Documents;
 
-public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false, SearchDates? dates = null) : IDatedSource
+public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder indices, string alias, IndexSchemas schemas, SortField sortField, bool refreshFirst = false, SearchDates? dates = null) : IDatedSource, IRemembersStructure
 {
     private const int MostDocumentsPerSearch = 10_000;
 
@@ -64,6 +65,8 @@ public class ElasticsearchRecordSource(ElasticsearchClient client, IIndexFinder 
 
     public async Task<NextRecord?> PeekNext(KeyRange range, CancellationToken cancellation) =>
         NextRecord.At((await Search(range, 1, withFields: false, cancellation)).Select(ReadId).FirstOrDefault());
+
+    public void ForgetStructure() => indices.Forget();
 
     public Task ShowNewestRecords(CancellationToken cancellation) => client.Refresh(alias, cancellation);
 

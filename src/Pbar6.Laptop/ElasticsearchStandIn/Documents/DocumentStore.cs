@@ -93,7 +93,7 @@ public sealed class DocumentStore
 
     public IReadOnlyList<(string Id, StandInDocument Document)> ReadAllWithPosition(string index)
     {
-        lock (synchronization) return indices[index].Select(document => (document.Key, document.Value)).ToList();
+        lock (synchronization) return indices.TryGetValue(index, out var stored) ? stored.Select(document => (document.Key, document.Value)).ToList() : [];
     }
 
     public void Put(string index, string id, JsonObject source)

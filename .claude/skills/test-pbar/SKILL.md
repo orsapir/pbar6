@@ -7,7 +7,7 @@ description: Tests pbar itself in small steps with made-up records, first a norm
 
 The person should see that pbar works, and never be scared. One small step at a time, and always say what comes next.
 
-1. **Where?** Take the place `load`. When there is none in `config/places`, use the skill `add-data-source` first. To see it without any server, take `laptop`. Never a place that is production, pbar refuses it.
+1. **Where?** Take the place `load`. When there is none in `config/places`, use the skill `add-data-source` first. To see it without any server, take `laptop`: the person starts `.\pbar playground` in PowerShell first, and keeps it open. Never a place that is production, pbar refuses it.
 2. **Show the way.** Run `./pbar.cmd test --on load`. It starts nothing. Tell the person: 11 small steps, all with made-up records, and their data stays as it is.
 3. **Steps 1 to 4 only look.** Do them one after the other: `./pbar.cmd test 1 --on load`, then `test 2`, `test 3` and `test 4`. After each one, say in one sentence what it showed.
 4. **Steps 5 to 9 write only into the two tables of pbar.** Before each one, say in one sentence what it does, and then start it. Claude Code asks the person each time. Steps 8 and 9 wait for a schedule and take up to 2 minutes, so give the command 10 minutes of time.
