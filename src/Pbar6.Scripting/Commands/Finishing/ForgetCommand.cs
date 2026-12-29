@@ -14,6 +14,8 @@ public sealed class ForgetCommand(RunFinder finder, TaskStorage storage, IComman
 
     public static bool NeedsPersonInProduction(CommandArguments arguments) => true;
 
+    public static bool ChangesOnlyOwnTables(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         if (finder.RunName is null) throw new UserDecisionNeededException("Name the run, so the wrong one is not forgotten: forget --name RUN");

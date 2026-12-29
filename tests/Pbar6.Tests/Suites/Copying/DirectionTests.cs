@@ -18,6 +18,7 @@ public static class DirectionTests
     private const string Shared = """{ "taskStorage": "orders-db" }""";
     private const string Place = """
         {
+          "isProduction": false,
           "dataSources": {
             "orders-db": { "type": "sqlite", "connection": "a.db" },
             "search": { "type": "elasticsearch", "connection": "http://localhost:1" },

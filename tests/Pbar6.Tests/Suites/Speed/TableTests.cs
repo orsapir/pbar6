@@ -6,6 +6,7 @@ using Pbar6.Hermetic.Storage.Tables;
 using Pbar6.Sql.Storage.Rows;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
+using Pbar6.Tool.Schedules;
 using Pbar6.Web.Schedules;
 using Pbar6.Web.Schedules.Storage;
 
@@ -19,18 +20,27 @@ public static class TableTests
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
-        new("pbar6 needs only three tables for runs, checks and schedules", ThreeTablesAreEnough),
+        new("pbar6 needs only two tables for runs, checks and schedules", TwoTablesAreEnough),
+        new("a new run never meets the tasks of an older pbar", OldTasksAreLeftAlone),
         new("taking a task stays as fast with hundreds of thousands of finished tasks", TakingStaysFast),
     ];
 
-    private static async Task ThreeTablesAreEnough()
+    private static async Task TwoTablesAreEnough()
     {
         await using var world = await TestWorld.Create(20);
         await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()));
         await new HermeticSchema(world.OrderDatabase).EnsureReady(CancellationToken.None);
         await new ScheduleStore(world.OrderDatabase).Add("orders", null, new Rhythm(5, null, null, null), null, "Dana", CancellationToken.None);
         var tables = await world.OrderDatabase.Query(session => session.Read(session.Dialect.SelectTableNames, row => row.Text(0)), CancellationToken.None);
-        Expect.Equal("PBAR6_MEMORY, PBAR6_RUNS, PBAR6_TASKS", string.Join(", ", tables.Where(table => table.StartsWith("PBAR6", StringComparison.OrdinalIgnoreCase)).Order()), "tables of pbar6");
+        Expect.Equal("PBAR6_MEMORY, PBAR6_TASKS", string.Join(", ", tables.Where(table => table.StartsWith("PBAR6", StringComparison.OrdinalIgnoreCase)).Order()), "tables of pbar6");
+    }
+
+    private static async Task OldTasksAreLeftAlone()
+    {
+        await using var world = await TestWorld.Create(20);
+        await world.ExecuteSql($"insert into {TaskTable.Name} (RUN_ID, IS_DONE, TASK_NO, PHASE, WRITTEN_COUNT) values (7, 1, 1, 1, 500)");
+        var report = await world.ReportOn(await world.RunToEnd(world.CreateScript(TestWorld.FillCountry())));
+        Expect.Equal((8L, RunState.Passed, 20L), (report.Run.Id, report.Run.State, report.CountsOf(RunPhase.Work).Written), "number, state and written records of the new run");
     }
 
     private static async Task TakingStaysFast()

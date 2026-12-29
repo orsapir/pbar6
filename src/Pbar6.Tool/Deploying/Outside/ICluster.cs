@@ -14,5 +14,5 @@ public interface ICluster
 
     Task<string> FindTrouble(string job, CancellationToken cancellation);
 
-    Task Remove(string job, CancellationToken cancellation);
+    Task<bool> TryPause(string job, CancellationToken cancellation);
 }

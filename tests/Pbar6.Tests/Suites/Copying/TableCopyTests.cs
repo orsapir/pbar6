@@ -46,7 +46,7 @@ public static class TableCopyTests
         Expect.Equal(OrderCount, rows.Count, "rows");
         foreach (var id in LostIds) Expect.Equal(other.OriginalOrders[id.ToString()], rows[id.ToString()], $"row {id}");
         Expect.Equal("changed here", rows["10"].Note, "note of a row that was there");
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: true, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(script)).State, "state after undo");
         Expect.Equal(OrderCount - LostIds.Length, (await world.ReadOrders()).Count, "rows after undo");
     }

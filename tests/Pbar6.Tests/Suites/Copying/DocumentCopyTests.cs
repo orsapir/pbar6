@@ -41,7 +41,7 @@ public static class DocumentCopyTests
         var (wanted, documents) = (await other.ReadDocuments(), await world.ReadDocuments());
         foreach (var id in LostIds) Expect.That(JsonValues.AreSame(wanted[id], documents[id]), $"document {id} to be {wanted[id].ToJsonString()}, but it is {documents[id].ToJsonString()}");
         foreach (var (id, document) in before) Expect.That(JsonValues.AreSame(document, documents[id]), $"document {id} to stay as it is");
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: true, CancellationToken.None);
         await world.RunToEnd(CreateCopy(world, other, WholeDocuments().InsertMissing().Definition));
         Expect.That(LostIds.All(id => !world.ReadDocuments().Result.ContainsKey(id)), "the copied documents to be gone after an undo");
     }

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Pbar6.MadeUp/Pbar6.MadeUp.csproj" />
+    <Using Include="Pbar6.MadeUp.MadeUpConnections" Static="true" />
+  </ItemGroup>
+</Project>

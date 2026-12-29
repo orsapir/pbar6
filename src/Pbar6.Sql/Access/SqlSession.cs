@@ -59,6 +59,8 @@ public sealed class SqlSession(DbConnection connection, DbTransaction? transacti
         return value is null or DBNull ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
+    public Task<long> ReadTime() => ReadNumber($"select {dialect.CurrentTimeInMilliseconds} {dialect.FromNothing}");
+
     private DbCommand CreateCommand(string sql, IEnumerable<SqlArgument> arguments)
     {
         var command = connection.CreateCommand();

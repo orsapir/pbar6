@@ -18,7 +18,7 @@ public sealed class RunHelper(PlaceCatalog places, RunReader runs, ScriptCatalog
 
     private readonly RunsInHand runsInHand = new(versions.Find);
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) => settings.HelpsRuns
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => settings.HelpsRuns && settings.OnlyScript is null
         ? Task.WhenAll(HelpAgainAndAgain(onlyWithoutHelp: false, stoppingToken), HelpAgainAndAgain(onlyWithoutHelp: true, stoppingToken))
         : Task.CompletedTask;
 

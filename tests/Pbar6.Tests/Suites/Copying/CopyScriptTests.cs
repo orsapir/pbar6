@@ -19,6 +19,7 @@ public static class CopyScriptTests
     private const string Shared = """{ "taskStorage": "orders-db" }""";
     private const string Place = """
         {
+          "isProduction": false,
           "dataSources": {
             "orders-db": { "type": "sqlite", "connection": "a.db" },
             "other-orders-db": { "type": "sqlite", "connection": "b.db", "readOnly": true },

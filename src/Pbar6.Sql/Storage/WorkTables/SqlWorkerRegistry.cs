@@ -2,7 +2,7 @@ using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Rows;
-using Pbar6.Sql.Storage.RunTables;
+using Pbar6.Sql.Storage.Runs;
 
 namespace Pbar6.Sql.Storage.WorkTables;
 
@@ -32,13 +32,21 @@ public sealed class SqlWorkerRegistry(SqlDatabase database) : IWorkerRegistry
         await new MemoryShelf(session, MemoryKind.Worker, runId: runId).Delete([worker]);
     }, cancellation);
 
-    public Task<int> CountSeenWithin(long runId, TimeSpan period, CancellationToken cancellation) => Count("RUN_ID = :run_id", runId, period, cancellation);
+    public Task<int> CountSeenWithin(long runId, TimeSpan period, CancellationToken cancellation) => database.Query(session => Count(session, [runId], period), cancellation);
 
-    public Task<int> CountSharingSpeed(long runId, TimeSpan period, CancellationToken cancellation) =>
-        Count($"RUN_ID in (select other.ID from {RunRows.Table} own join {RunRows.Table} other on other.SCRIPT_NAME = own.SCRIPT_NAME where own.ID = :run_id and other.ACTIVE_SCRIPT is not null)", runId, period, cancellation);
+    public Task<int> CountSharingSpeed(long runId, TimeSpan period, CancellationToken cancellation) => database.Query(async session =>
+    {
+        var runs = new RunShelf(session);
+        return await runs.Find(runId) is { } run ? await Count(session, (await runs.FindActive(run.ScriptName)).Select(active => active.Id), period) : 0;
+    }, cancellation);
 
-    private Task<int> Count(string ofRuns, long runId, TimeSpan period, CancellationToken cancellation) => database.Query(async session =>
-        (int)await session.ReadNumber(
-            $"select count(*) from {MemoryTable.Name} where {ofRuns} and KIND = :kind and NUMBER_VALUE > {session.Dialect.CurrentTimeInMilliseconds} - :period",
-            ("run_id", runId), ("kind", MemoryKind.Worker), ("period", (long)period.TotalMilliseconds)), cancellation);
+    private static async Task<int> Count(SqlSession session, IEnumerable<long> runIds, TimeSpan period)
+    {
+        var processes = 0L;
+        foreach (var part in SqlIdList.Split(runIds.Cast<object>()))
+            processes += await session.ReadNumber(
+                $"select count(*) from {MemoryTable.Name} where RUN_ID in ({SqlIdList.Placeholders(part)}) and KIND = :kind and NUMBER_VALUE > {session.Dialect.CurrentTimeInMilliseconds} - :period",
+                [.. SqlIdList.Arguments(part), ("kind", MemoryKind.Worker), ("period", (long)period.TotalMilliseconds)]);
+        return (int)processes;
+    }
 }

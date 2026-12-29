@@ -17,7 +17,7 @@ Add one entry to `dataSources` in the file of the place:
 
 ```json
 "dataSources": {
-  "crm": { "type": "oracle", "secretFile": "/secrets/crm/connection" }
+  "crm": { "type": "oracle", "secretFile": "/secrets/load-crm/connection" }
 }
 ```
 
@@ -35,10 +35,12 @@ A place is one file in `config/places`. Its name is what you write after `--on`,
 
 - Use the same names for data sources and indices in every place. Then every script works everywhere.
 - Put what is the same everywhere into `config/shared.json`, such as the names of the indices.
-- Write `"isProduction": true` into every production place. Then a small run must come first, in each of them.
+- **Every place says itself if it is production:** `"isProduction": true` or `false`, in its own file. Without it, pbar6 starts nothing there. Write `false` only for a place where a mistake does no harm.
+- In production, a small run must come first, [a person is asked twice](commands.md#production-asks-twice), and `execution.maxRecordsPerSecond` is needed. Begin with 2000.
+- **Give each place its own login files,** such as `/secrets/load-orders-db/connection` and `/secrets/prod1-orders-db/connection`. Otherwise a mistake on load could change production. pbar6 refuses a place that is not production, but would change the same tables, indices or topics as one that is. When it only reads there, write `"readOnly": true` for that data source.
 - Without `--on`, the place is `laptop`. The place `practice` has the same made-up data, but works like production.
 
-On your computer, the files with the connections are read from the same path as on OpenShift. `/secrets/orders-db/connection` is `C:\secrets\orders-db\connection` on Windows.
+On your computer, the files with the connections are read from the same path as on OpenShift. `/secrets/load-orders-db/connection` is `C:\secrets\load-orders-db\connection` on Windows.
 
 ## What a setting does
 
@@ -58,7 +60,7 @@ After a change in the code of the settings, write the help for editors again:
 
 ## The tables of pbar6
 
-pbar6 needs three tables in the database that `taskStorage` names. Every place has to name it, and it should be a database user of its own, not one of your data sources.
+pbar6 needs two tables in the database that `taskStorage` names. Every place has to name it, and it should be a database user of its own, not one of your data sources. [needs.md](needs.md) has the rights that pbar6 needs, and what it asks your servers.
 
 **pbar6 never creates anything by itself.** Look first, this creates nothing:
 
@@ -70,19 +72,20 @@ Then create them with `.\pbar init --on load --create`, or write the statements 
 
 | Table | What is in it |
 | --- | --- |
-| `PBAR6_RUNS` | One row for each run: script, state, dates |
 | `PBAR6_TASKS` | The tasks of the runs, open and finished. A worker only looks at the open ones |
-| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: records that need a decision, workers, schedules, answers of APIs, verdicts about differences, positions in Kafka |
+| `PBAR6_MEMORY` | Everything else that pbar6 remembers. `KIND` says what it is: runs, records that need a decision, workers, schedules, answers of APIs, verdicts about differences, positions in Kafka |
 
 A message store also has one table for the messages of its topic. You choose its name, see [kafka.md](kafka.md). When it is in another database, `PBAR6_MEMORY` is needed there too. `pbar init` shows both.
 
-`PBAR6_MEMORY` stays small.
+`PBAR6_MEMORY` stays small. An older pbar6 had a third table, `PBAR6_RUNS`. It is not used any more, and pbar6 never deletes it. Its runs are not shown any more.
+
+Then [test pbar](test.md) in this place, in small steps.
 
 ## The settings that matter most
 
 | Setting | When to change it |
 | --- | --- |
-| `execution.maxRecordsPerSecond` | The database must not get more load than this. All runs of one script share it |
+| `execution.maxRecordsPerSecond` | The database must not get more load than this. All runs of one script share it. Production needs it |
 | `execution.askAboveRecords` | A run or a comparison should ask earlier or later than at a million records. See [commands.md](commands.md#a-large-run-asks-first) |
 | `execution.deployAboveTasks` | pbar should suggest OpenShift earlier or later than at 10 tasks |
 | `execution.allowUndo` | Almost never. It lets a run keep its old values, which is expensive. See [commands.md](commands.md#there-is-no-undo) |
@@ -91,7 +94,8 @@ A message store also has one table for the messages of its topic. You choose its
 | `taskStorage` | The task tables should have a database of their own |
 | `indices.NAME.names`, `schemas` | Index names or schemas change. See [reindex.md](reindex.md) and [schema-changes.md](schema-changes.md) |
 | `openShift` | Scripts of this place should run in OpenShift, see [openshift.md](openshift.md) |
-| `isProduction` | This place is production: no simulations, a small run comes first, and only a person changes data |
+| `isProduction` | Every place says it. In production there are no simulations, a small run comes first, and a person is asked twice |
+| `topics.NAME.store.keepDays` | Old messages in the table of a store should be deleted. Without it, `capture` deletes nothing |
 | `dataSources.NAME.readOnly` | Scripts may only read there, such as the other production. See [repair.md](repair.md#the-other-production) |
 | `logging.format` | `json` for a log system |
 

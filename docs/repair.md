@@ -87,8 +87,8 @@ Then go [the whole way](commands.md#the-whole-way-with-one-command). `--full` tr
 
 Look at these records without pbar6. When they are right, start the same command without `--full --first 10`. Then count the wrong records again.
 
-- pbar6 asks for the name of the place before it changes something in production. Where it can't ask, it starts nothing. On Windows, use PowerShell, not Git Bash.
-- **Claude Code can't start these commands in production.** It prepares them, and a person types them in a terminal of their own.
+- pbar6 [asks twice](commands.md#production-asks-twice) before it changes something in production. Where it can't ask, it starts nothing. On Windows, use PowerShell, not Git Bash.
+- **Claude Code can't answer these questions.** When it starts such a command, a window opens on your screen and asks you.
 - The rest only starts after a small run of the same version that changed something.
 - When it can wait, do it on load first.
 
@@ -104,8 +104,8 @@ Write it into the place that you repair, and mark it as read only. A script that
 
 ```json
 "dataSources": {
-  "orders-db": { "type": "oracle", "secretFile": "/secrets/orders-db/connection" },
-  "other-orders-db": { "type": "oracle", "secretFile": "/secrets/other-orders-db/connection", "readOnly": true }
+  "orders-db": { "type": "oracle", "secretFile": "/secrets/prod1-orders-db/connection" },
+  "other-orders-db": { "type": "oracle", "secretFile": "/secrets/prod2-orders-db/connection", "readOnly": true }
 }
 ```
 
@@ -127,6 +127,6 @@ Invoke-RestMethod -Method Post http://localhost:9202/playground/lose
 
 ## What it can't do
 
-- Delete records.
+- Delete wrong records. It only deletes what it added itself, and only [when you say so](commands.md#nothing-is-deleted-without-your-word).
 - Take a message in Kafka back.
 - Find a row without a date between two dates. Only a run with [`--everything`](commands.md#a-run-always-needs-dates) takes it.

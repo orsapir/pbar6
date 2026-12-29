@@ -1,5 +1,6 @@
 {
   "$schema": "../pbar6.schema.json",
+  "isProduction": false,
   "taskStorage": "orders-db",
   "dataSources": {
     "orders-db": {

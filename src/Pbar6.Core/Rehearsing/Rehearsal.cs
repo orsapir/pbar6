@@ -27,7 +27,7 @@ public sealed class Rehearsal(AssembledScript assembled, FieldInspector fields, 
 
         var pages = new List<IReadOnlyList<SourceRecord>>();
         await foreach (var page in new SourceSampler(script.Source, settings).ReadFromEverywhere(plan, records, cancellation)) pages.Add(page);
-        var planner = new ChangePlanner(script, new TargetPlanner(script), new FormatGuard(await LearnFormats(pages, cancellation), script.FieldsWithNewFormat));
+        var planner = new ChangePlanner(script, new TargetPlanner(script, mayDelete: false), new FormatGuard(await LearnFormats(pages, cancellation), script.FieldsWithNewFormat));
         var report = new RehearsalReport(plan.RecordCount, tasksOfRun);
         foreach (var page in pages) await RehearsePage(page, planner, report, cancellation);
         return report;

@@ -91,7 +91,8 @@ public sealed class MessageCapture(KafkaCluster cluster, TopicSettings settings,
 
     private async Task DeleteOldMessages(CancellationToken cancellation)
     {
-        var deleted = await retry.Run(() => log.DeleteOlderThan(TimeSpan.FromDays(settings.Store!.KeepDays), cancellation), cancellation);
-        if (deleted > 0) logger.LogInformation("{Deleted:N0} messages older than {Days} days were deleted from the table", deleted, settings.Store!.KeepDays);
+        if (settings.Store!.KeepDays is not { } days) return;
+        var deleted = await retry.Run(() => log.DeleteOlderThan(TimeSpan.FromDays(days), cancellation), cancellation);
+        if (deleted > 0) logger.LogInformation("{Deleted:N0} messages older than {Days} days were deleted from the table, as keepDays in the settings says", deleted, days);
     }
 }

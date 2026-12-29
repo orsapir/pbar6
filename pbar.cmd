@@ -9,4 +9,5 @@ xcopy /e /i /q /y "%~dp0src\Pbar6.Tool\bin\Debug" "%PBAR6_COPY%" > nul
 dotnet "%PBAR6_COPY%\Pbar6.Tool.dll" %*
 set "PBAR6_CODE=%ERRORLEVEL%"
 rmdir /s /q "%PBAR6_COPY%"
+if defined PBAR6_OWN_WINDOW pause
 exit /b %PBAR6_CODE%

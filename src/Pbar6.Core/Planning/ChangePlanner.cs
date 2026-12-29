@@ -1,8 +1,9 @@
 using Pbar6.Core.Databases.Targets;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Formats;
 using Pbar6.Core.Records.Writing;
-using Pbar6.Core.Scripts;
 using Pbar6.Core.Scripts.Wishes;
+using Pbar6.Core.Scripts;
 
 namespace Pbar6.Core.Planning;
 
@@ -23,6 +24,7 @@ public sealed class ChangePlanner(ReflowScript script, TargetPlanner targetPlann
 
         var wanted = wish as WantedRecord;
         var targetPlans = script.Targets.Select(target => (target.Name, Plan: PlanTarget(target, wanted, wish.Id, snapshot))).ToList();
+        if (targetPlans.FirstOrDefault(entry => entry.Plan.IsLeftover).Name is { } leftIn) return new RecordDecision(Verdict.Failed, DeletePermission.ExplainLeftover(leftIn, isGoneFromSource: false));
         var changes = targetPlans.Where(entry => entry.Plan.Change is not null).Select(entry => (Target: entry.Name, Change: entry.Plan.Change!, entry.Plan.History)).ToList();
         if (FindUnknownFormat(changes.Select(entry => (entry.Target, entry.Change))) is { } unknownFormat) return new RecordDecision(Verdict.Failed, unknownFormat);
 

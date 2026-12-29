@@ -28,9 +28,11 @@ Rules, which the tests check:
 - Write to `ICommandOutput` or the log, never to the console.
 
 Rules that only you can keep:
-- pbar6 has three tables, and that is a wish of the team. Never add one. Something new to remember gets its own `KIND` in `PBAR6_MEMORY`, with `MemoryShelf` in `src/Pbar6.Sql/Storage/Memory`.
+- pbar6 has two tables, and that is a wish of the team. Never add one. Something new to remember gets its own `KIND` in `PBAR6_MEMORY`, with `MemoryShelf` in `src/Pbar6.Sql/Storage/Memory`.
 - Nothing is ever created in a data source by itself. Only `./pbar.cmd init --create` creates tables, and a test checks that. A new column goes into the definition of its table, and `./pbar.cmd init` then offers it.
 - A new column in the task tables must also work for runs that started before the change.
 - A new setting needs a default that keeps the old behavior.
+- pbar6 never deletes in a data source by itself. Only the option `--may-delete` allows it (`DeletePermission`), and a person is asked before.
+- Everything that changes production asks a person twice (`PersonGate`), and the pages check both answers on the server.
 - Nothing is ever skipped in silence. A record that cannot be done gets a reason that a person understands.
 - Never weaken or delete a test to make it pass. Tell the person when a test seems wrong.

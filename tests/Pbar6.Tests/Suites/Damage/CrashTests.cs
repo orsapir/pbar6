@@ -1,11 +1,13 @@
+using Pbar6.Core.Execution.Safety;
+using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
 using Pbar6.TestData.Orders;
 using Pbar6.Tests.Running;
-using Pbar6.Tests.World;
 using Pbar6.Tests.World.Disturbances;
 using Pbar6.Tests.World.Faults;
+using Pbar6.Tests.World;
 
 namespace Pbar6.Tests.Suites.Damage;
 
@@ -23,17 +25,18 @@ public static class CrashTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new($"{Runs} runs with dying processes and live traffic end with the right data", () => RepeatWithSeeds(WriteMode.UpdateExisting)),
-        new($"{Runs} upserts with dying processes and live traffic bring back no deleted record", () => RepeatWithSeeds(WriteMode.Upsert)),
+        new($"{Runs} upserts with dying processes and live traffic bring back no deleted record, when they may delete", () => RepeatWithSeeds(WriteMode.Upsert, mayDelete: true)),
+        new($"{Runs} upserts with dying processes and live traffic delete nothing, and show every record that is left over", () => RepeatWithSeeds(WriteMode.Upsert)),
         new("a record that kills its process is put aside", DangerousRecordIsPutAside),
     ];
 
-    private static async Task RepeatWithSeeds(WriteMode mode)
+    private static async Task RepeatWithSeeds(WriteMode mode, bool mayDelete = false)
     {
         for (var seed = FirstSeed; seed < FirstSeed + Runs; seed++)
         {
             foreach (var request in (RunRequest[])[TestWorld.KeepingOldValues, new RunRequest()])
             {
-                try { await RunWithCrashes(mode, seed, request); }
+                try { await RunWithCrashes(mode, seed, request with { MayDelete = mayDelete }); }
                 catch (TestFailedException problem) { throw new TestFailedException($"seed {seed}, {(request.KeepOldValues ? "with" : "without")} old values: {problem.Message}"); }
             }
         }
@@ -57,8 +60,10 @@ public static class CrashTests
         await flowing;
 
         var report = await world.ReportOn(run);
-        Expect.That(report.Run.State == RunState.Passed, $"the run to pass, but it is {report.Run.State}: {report.Run.Reason} {string.Join("; ", report.FirstItems)}");
-        await ExpectRightData(world, traffic, mode);
+        var leftovers = report.FirstItems.Where(item => item.State == AttentionState.Open && item.Reason.Contains(DeletePermission.Option)).Select(item => item.RecordId).ToHashSet();
+        Expect.That(leftovers.Count == report.OpenItems && report.Run.State == (leftovers.Count == 0 ? RunState.Passed : RunState.NeedsDecision), $"the run to pass or to show what is left over, but it is {report.Run.State}: {report.Run.Reason} {string.Join("; ", report.FirstItems)}");
+        Expect.That(leftovers.Count == 0 || (mode == WriteMode.Upsert && !request.MayDelete), $"nothing left over, but there is {string.Join(", ", leftovers)}");
+        await ExpectRightData(world, traffic, mode, leftovers);
         if (request.KeepOldValues) await ExpectExactUndo(world, traffic, script, run);
     }
 
@@ -79,13 +84,14 @@ public static class CrashTests
         }
     }
 
-    private static async Task ExpectRightData(TestWorld world, LiveTraffic traffic, WriteMode mode)
+    private static async Task ExpectRightData(TestWorld world, LiveTraffic traffic, WriteMode mode, IReadOnlySet<string> leftovers)
     {
         var rows = await world.ReadOrders();
         var documents = await world.ReadDocuments();
         Expect.Equal(traffic.ExpectedOrders.Count, rows.Count, "number of rows");
-        Expect.That(documents.Keys.All(traffic.ExpectedOrders.ContainsKey), "no deleted record to come back");
-        if (mode == WriteMode.Upsert) Expect.Equal(traffic.ExpectedOrders.Count, documents.Count, "number of documents");
+        var cameBack = documents.Keys.Where(id => !traffic.ExpectedOrders.ContainsKey(id)).ToHashSet();
+        Expect.That(cameBack.IsSubsetOf(leftovers), $"no deleted record to come back without a word, but the documents {string.Join(", ", cameBack)} are there, and the run shows {string.Join(", ", leftovers)}");
+        if (mode == WriteMode.Upsert) Expect.Equal(traffic.ExpectedOrders.Count + cameBack.Count, documents.Count, "number of documents");
         foreach (var (id, order) in traffic.ExpectedOrders)
         {
             var expected = Verify.WithCountry(order);
@@ -97,7 +103,7 @@ public static class CrashTests
 
     private static async Task ExpectExactUndo(TestWorld world, LiveTraffic traffic, ReflowScript script, RunInfo run)
     {
-        await world.Storage.Control.StartUndo(run.Id, script.Version, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, script.Version, mayDelete: true, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(script)).State, "state after undo");
         var rows = await world.ReadOrders();
         foreach (var id in world.OriginalOrders.Keys.Where(id => !traffic.TouchedIds.Contains(id)))

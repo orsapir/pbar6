@@ -17,6 +17,7 @@ using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 using Pbar6.Tool.Commands.Data;
 using Pbar6.Tool.Repository;
+using Pbar6.Tool.Schedules;
 using Pbar6.Web.Schedules;
 using Pbar6.Web.Schedules.Storage;
 
@@ -62,21 +63,21 @@ public static class InitTests
         {
             var (shown, exitCode) = await Init(provider);
             Expect.Equal(ExitCode.NeedsDecision, exitCode, "exit code when tables are missing");
-            Expect.That(shown.Contains("create table PBAR6_RUNS") && shown.Contains("create table ORDER_EVENTS") && shown.Contains("NOTHING WAS CREATED"), $"every statement, but it shows: {shown}");
+            Expect.That(shown.Contains("create table PBAR6_TASKS") && shown.Contains("create table ORDER_EVENTS") && shown.Contains("NOTHING WAS CREATED"), $"every statement, but it shows: {shown}");
             Expect.Equal(0, (await ReadTables(database)).Count, "tables after looking");
 
             var file = Path.Combine(folder, "pbar6.sql");
             await Init(provider, "--sql", file);
             var lines = await File.ReadAllLinesAsync(file);
-            Expect.Equal((4, "-- in tasks"), (lines.Count(line => line.StartsWith("create table ", StringComparison.Ordinal)), lines[0]), "statements for the database team, and where they belong");
+            Expect.Equal((3, "-- in tasks"), (lines.Count(line => line.StartsWith("create table ", StringComparison.Ordinal)), lines[0]), "statements for the database team, and where they belong");
             Expect.Equal(0, (await ReadTables(database)).Count, "tables after writing the file");
 
             await Expect.Throws<UserDecisionNeededException>(() => Init(provider, "--create", "--only", "ORDERS"));
-            await Init(provider, "--create", "--only", "pbar6_runs");
-            Expect.Equal("PBAR6_RUNS", string.Join(", ", await ReadTables(database)), "only the chosen table");
+            await Init(provider, "--create", "--only", "pbar6_tasks");
+            Expect.Equal("PBAR6_TASKS", string.Join(", ", await ReadTables(database)), "only the chosen table");
 
             Expect.Equal(ExitCode.Success, (await Init(provider, "--create")).ExitCode, "exit code after creating");
-            Expect.Equal("ORDER_EVENTS, PBAR6_MEMORY, PBAR6_RUNS, PBAR6_TASKS", string.Join(", ", await ReadTables(database)), "created tables");
+            Expect.Equal("ORDER_EVENTS, PBAR6_MEMORY, PBAR6_TASKS", string.Join(", ", await ReadTables(database)), "created tables");
             var (last, lastCode) = await Init(provider);
             Expect.That(lastCode == ExitCode.Success && last.Contains("Everything that pbar6 needs is there"), $"nothing left to do, but it shows: {last}");
         });

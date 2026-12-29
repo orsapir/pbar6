@@ -8,5 +8,6 @@
     <ProjectReference Include="..\Pbar6.Laptop\Pbar6.Laptop.csproj" />
     <ProjectReference Include="..\Pbar6.Files\Pbar6.Files.csproj" />
     <ProjectReference Include="..\Pbar6.Kafka\Pbar6.Kafka.csproj" />
+    <ProjectReference Include="..\Pbar6.MadeUp\Pbar6.MadeUp.csproj" />
   </ItemGroup>
 </Project>

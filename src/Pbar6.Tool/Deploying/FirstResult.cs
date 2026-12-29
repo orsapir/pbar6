@@ -54,10 +54,11 @@ public sealed class FirstResult(ICluster cluster, ICommandOutput output, TimeSpa
     private async Task GiveUp(string job, string obstacle, CancellationToken cancellation)
     {
         var reason = obstacle.Length > 0 ? obstacle : await cluster.FindTrouble(job, cancellation);
-        await cluster.Remove(job, cancellation);
+        var isPaused = await cluster.TryPause(job, cancellation);
         throw new UserDecisionNeededException($"""
-            OpenShift could not start it, so pbar removed it again. Nothing was changed. This is the reason that OpenShift gives:
+            OpenShift could not start it. Nothing was changed. This is the reason that OpenShift gives:
             {(reason.Length > 0 ? reason : "none. Look with 'oc get events'")}
+            {(isPaused ? "pbar paused the job, so it does not start later by surprise. It is still there, because pbar never deletes by itself." : "The job is still there, and can start later by surprise, because this cluster can't pause it.")} To delete it: oc delete job {job}
             .claude/skills/set-up-company/stages/6-openshift.md explains the usual reasons.
             """);
     }

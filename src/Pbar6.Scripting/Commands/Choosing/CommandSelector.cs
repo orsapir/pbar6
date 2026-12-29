@@ -19,7 +19,8 @@ public sealed class CommandSelector(IServiceProvider services, IEnumerable<Comma
 
     private Task<int> Execute(CommandEntry chosen, CancellationToken cancellation)
     {
-        if (chosen.NeedsPersonInProduction(arguments)) services.GetRequiredService<PersonGate>().EnsureStartedByPerson(chosen.Name);
+        var (changesData, mayDelete) = (chosen.NeedsPersonInProduction(arguments), chosen.MayDelete(arguments));
+        if (changesData || mayDelete) services.GetRequiredService<PersonGate>().EnsureAllowed(chosen.Name, changesData, mayDelete, chosen.ChangesOnlyOwnTables(arguments));
         if (chosen.GoesOnUntilStopped(arguments)) services.GetRequiredService<PersonGate>().EnsureMayGoOn(chosen.Name);
         return chosen.Create(services).Execute(cancellation);
     }

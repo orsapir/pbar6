@@ -4,7 +4,7 @@ using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Storage.WorkStorage;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Rows;
-using Pbar6.Sql.Storage.RunTables;
+using Pbar6.Sql.Storage.Runs;
 
 namespace Pbar6.Sql.Storage.WorkTables;
 
@@ -34,8 +34,7 @@ public sealed class SqlChunkQueue(SqlDatabase database) : IChunkQueue
         await ChunkFence.UpdateOwnChunk(session, chunk, $"REACHED_ID = :reached_id, STARTS = :starts, {CountColumns.Increments}",
             [("reached_id", progress.ReachedId), ("starts", attempts), .. CountColumns.Arguments(progress.Counts)]);
         await AttentionWriter.Save(session, chunk.RunId, progress);
-        return await session.ReadNumber($"select count(*) from {RunRows.Table} where ID = :run_id and RUN_STATE = :running and SCRIPT_VERSION = :script_version",
-            ("run_id", chunk.RunId), ("running", nameof(RunState.Running)), ("script_version", chunk.ScriptVersion)) == 1;
+        return await new RunShelf(session).Find(chunk.RunId) is { } run && run.AcceptsWorkFrom(chunk.ScriptVersion);
     }, cancellation);
 
     public Task Complete(Chunk chunk, string worker, CancellationToken cancellation) => database.Change(session => ChunkFence.UpdateOwnChunk(

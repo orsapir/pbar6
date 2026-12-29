@@ -8,5 +8,5 @@ public sealed class NextIndexFollower(CurrentDocumentCopier copier, IndexSchemas
     public bool WritesToNextIndex => true;
 
     public Task AfterWrite(string index, IReadOnlyCollection<string> ids, IndexFamily family, CancellationToken cancellation) =>
-        family.NextByCurrent.TryGetValue(index, out var nextIndex) && schemas.Knows(nextIndex) ? copier.Copy(ids, index, nextIndex, cancellation) : Task.CompletedTask;
+        family.NextByCurrent.TryGetValue(index, out var nextIndex) && schemas.Knows(nextIndex) ? copier.Copy(ids, index, nextIndex, mayDelete: false, cancellation) : Task.CompletedTask;
 }

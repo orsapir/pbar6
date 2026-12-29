@@ -19,6 +19,9 @@ variables:
   PBAR_PLACE:
     value: ""
     description: "Only to start a script in OpenShift: the place, such as load"
+  PBAR_CONFIRM:
+    value: ""
+    description: "Only for production: a person types the name of the place and YES here, such as: prod1 YES. When the command may delete records, also DELETE"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 

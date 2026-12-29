@@ -6,6 +6,7 @@ namespace Pbar6.Web.Jobs;
 public sealed class Job(string title, JobRequest request, string startedBy) : IDisposable
 {
     private const int MostLines = 5_000;
+    private const string StepInput = "step";
 
     private readonly Lock synchronization = new();
     private readonly Queue<JobLine> lines = [];
@@ -60,7 +61,7 @@ public sealed class Job(string title, JobRequest request, string startedBy) : ID
 
     public JobView Describe()
     {
-        lock (synchronization) return new JobView(Id, title, request.Place, request.Script, request.Variant, request.Command, startedBy, StartedAt, endedAt, state, lastLine);
+        lock (synchronization) return new JobView(Id, title, request.Place, request.Script, request.Variant, request.Command, request.Inputs?.GetValueOrDefault(StepInput)?.FirstOrDefault(), startedBy, StartedAt, endedAt, state, lastLine);
     }
 
     public void Dispose() => stopping.Dispose();

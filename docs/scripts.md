@@ -47,7 +47,7 @@ A record needs only the fields that the script uses. An existing DTO can be reus
 | `.DateField(order => order.CreatedAt)` | This column is the date, for `--from` and `--until` and for schedules |
 | `.Where(order => ...)` | Only some records. pbar6 still reads all of them, so use dates when you can. Several filters all count |
 | `.Where((order, customer) => ...)` | The same after a `.Join`, with what was joined. A small run counts its records before this filter, so give it a larger `--first` |
-| `.Upsert()` | Also adds records that are missing in the target |
+| `.Upsert()` | Also adds records that are missing in the target. When the source of an added record is deleted during the run, [you decide](commands.md#nothing-is-deleted-without-your-word) |
 | `.InsertMissing()` | Only adds missing records |
 | `.AllowNewFormat("field")` | This field may get a format that the target has never seen |
 | `Index("orders").RefreshFirst()` | Refreshes the index before searching it, so documents written a moment ago are found |
@@ -128,7 +128,7 @@ Then count the documents without the field, without pbar6.
 | `run --first 1000 --on production` with the dates | A small real run, with the first 1,000 records that the script wants |
 | `run --on production` with the dates | The whole run. Refused until a small run of the same version passed and changed something |
 
-In production, only a person starts what changes data. pbar6 asks for the name of the place, and refuses Claude Code and other programs.
+In production, only a person starts what changes data. pbar6 [asks twice](commands.md#production-asks-twice), and Claude Code can't answer.
 
 The second pass of a run uses the same script. It proves that the data is what the script says, not that the rule is right. A person has to judge the rule.
 

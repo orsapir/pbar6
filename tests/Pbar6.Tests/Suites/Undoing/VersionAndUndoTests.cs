@@ -56,7 +56,7 @@ public static class VersionAndUndoTests
         var run = await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()), keepOldValues: true);
         Expect.That(await world.Storage.Cleaner.ForgetOldValues(run.Id, CancellationToken.None) >= 120, "a saved value for each changed record");
         Expect.Equal(0L, await world.Storage.Cleaner.ForgetOldValues(run.Id, CancellationToken.None), "values left");
-        await Expect.Throws<UserDecisionNeededException>(() => world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None));
+        await Expect.Throws<UserDecisionNeededException>(() => world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None));
     }
 
     private static async Task<RunInfo> RunWrongThenFixedVersion(TestWorld world, bool keepOldValues = true)
@@ -77,7 +77,7 @@ public static class VersionAndUndoTests
 
     private static async Task Undo(TestWorld world, RunInfo run)
     {
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(world.CreateScript(TestWorld.FillCountry(), run.ScriptVersion))).State, "state after undo");
     }
 }

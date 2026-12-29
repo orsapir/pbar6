@@ -5,6 +5,7 @@ import { icon } from '../common/icons.js';
 import { poll } from '../common/poll.js';
 import { findPlace, session } from '../common/session.js';
 import { notice, openDialog, showProblem } from '../parts/dialogs.js';
+import { askPerson } from '../parts/questions.js';
 import { jobMark } from '../parts/runStates.js';
 import { link } from '../router.js';
 import { describeHours, describeRhythm } from '../schedules/rhythm.js';
@@ -21,7 +22,7 @@ export function schedulesPage(place, scriptName, target) {
   const addButton = h('button', { class: 'button main', disabled: true, onclick: add }, icon('plus'), 'New schedule');
   show(target,
     h('header', { class: 'page-head' }, h('div', { class: 'words' }, h('h1', {}, 'Schedules'), h('p', { class: 'quiet' }, `Scripts that start by themselves on ${place}, again and again.`)), addButton),
-    !session.isDeployed && notice('These pages run on your computer, so nothing starts the schedules. The worker pods of the deployed pages do.'),
+    !session.isDeployed && notice('These pages run on your computer, and nothing starts by itself here. The workers of the deployed pages start the schedules.'),
     status, body);
   get('/api/scripts').then(found => {
     scripts = found;
@@ -53,8 +54,8 @@ export function schedulesPage(place, scriptName, target) {
         h('td', {}, describeNext(schedule)),
         h('td', { class: 'wide' }, describeLast(schedule)),
         h('td', {}, mayChange && h('div', { class: 'buttons tight' },
-          h('button', { class: 'button', onclick: () => change(schedule, schedule.isActive ? 'pause' : 'resume') }, schedule.isActive ? 'Pause' : 'Resume'),
-          h('button', { class: 'button', onclick: () => askToDelete(schedule) }, 'Delete'))))))));
+          h('button', { class: 'button', onclick: () => (schedule.isActive ? change(schedule, 'pause') : askAndChange(schedule, 'resume', changesData(schedule))) }, schedule.isActive ? 'Pause' : 'Resume'),
+          h('button', { class: 'button', onclick: () => (findPlace(place).isProduction ? askAndChange(schedule, 'delete', true) : askToDelete(schedule)) }, 'Delete'))))))));
   }
 
   function describeNext(schedule) {
@@ -72,9 +73,22 @@ export function schedulesPage(place, scriptName, target) {
     return schedule.lastRunId ? h('a', { href: link(place, 'runs', schedule.lastRunId) }, text) : text;
   }
 
-  async function change(schedule, action) {
+  function changesData(schedule) {
+    return scripts.find(script => script.name === schedule.script)?.kind === 'reflow';
+  }
+
+  async function askAndChange(schedule, action, isAsked) {
     try {
-      await post(`${path}/${schedule.id}/${action}`);
+      const answers = await askPerson(place, `${action === 'delete' ? 'Delete' : 'Resume'} the schedule of ${schedule.script} on ${place}.`, { changesData: isAsked });
+      if (answers !== null) await change(schedule, action, answers);
+    } catch (problem) {
+      showProblem(status, problem);
+    }
+  }
+
+  async function change(schedule, action, answers = []) {
+    try {
+      await post(`${path}/${schedule.id}/${action}`, { answers });
       await refresh();
     } catch (problem) {
       showProblem(status, problem);
@@ -88,6 +102,6 @@ export function schedulesPage(place, scriptName, target) {
   }
 
   function nothingYet() {
-    return h('div', { class: 'panel empty' }, h('h2', {}, `No schedule on ${place} yet`), h('p', {}, 'For example: repair the last 24 hours every night, or compare two data sources every 10 minutes.'));
+    return h('div', { class: 'panel empty' }, h('h2', {}, `No schedule on ${place} yet`), h('p', {}, 'For example: repair the last 24 hours every night, or compare two data sources every 10 minutes.'), !findPlace(place).isProduction && h('a', { class: 'button', href: link(place, 'test') }, 'See one work with made-up records'));
   }
 }

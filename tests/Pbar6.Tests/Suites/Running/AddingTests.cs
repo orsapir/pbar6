@@ -1,5 +1,6 @@
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Runs;
+using Pbar6.Core.Runs.Progress;
 using Pbar6.Core.Scripts;
 using Pbar6.Core.Values;
 using Pbar6.TestData.Orders;
@@ -19,7 +20,9 @@ public static class AddingTests
         new("an upsert changes existing records and adds missing ones", UpsertAddsMissing),
         new("a record that the run added and a service then changed keeps every field", ChangedAdditionStaysWhole),
         new("insert missing leaves existing records alone", InsertMissingLeavesExisting),
-        new("an added record is removed when its source is deleted during the run", AdditionWithoutSourceIsRemoved),
+        new("an added record whose source is deleted during the run is shown to a person, and never deleted by itself", LeftoverIsShown),
+        new("an added record whose source is deleted during the run is deleted when the person says so", LeftoverIsDeletedWhenAsked),
+        new("a record that a new version of the script does not want any more is not deleted by itself", UnwantedAdditionIsShown),
     ];
 
     private static async Task UpdateDoesNotAdd()
@@ -72,15 +75,65 @@ public static class AddingTests
         foreach (var id in MissingIds) ExpectWholeDocument(documents[id], Verify.WithCountry(world.OriginalOrders[id]));
     }
 
-    private static async Task AdditionWithoutSourceIsRemoved()
+    private static async Task LeftoverIsShown()
     {
         await using var world = await CreateWorldWithMissingDocuments();
+        var run = await RunWhileSourceIsDeleted(world, new RunRequest());
+        await ExpectLeftover(world, run);
+        await world.Storage.Control.RetryOpenRecords(run.Id, mayDelete: false, CancellationToken.None);
+        await ExpectLeftover(world, await world.RunToEnd(world.CreateScript(Adding(WriteMode.Upsert))));
+        await world.Storage.Control.AcceptOpenRecords(run.Id, "Dana", "it may stay", CancellationToken.None);
+        Expect.Equal(RunState.Passed, (await world.Storage.Runs.Get(run.Id, CancellationToken.None)).State, "state after a person accepted it");
+        Expect.That((await world.ReadDocuments()).ContainsKey("30"), "the document to stay");
+    }
+
+    private static async Task LeftoverIsDeletedWhenAsked()
+    {
+        await using var world = await CreateWorldWithMissingDocuments();
+        var run = await RunWhileSourceIsDeleted(world, new RunRequest());
+        await world.Storage.Control.RetryOpenRecords(run.Id, mayDelete: true, CancellationToken.None);
+        Expect.Equal(RunState.Passed, (await world.RunToEnd(world.CreateScript(Adding(WriteMode.Upsert)))).State, "state after a retry that may delete");
+        await ExpectOnlyLeftoverIsGone(world);
+
+        await using var other = await CreateWorldWithMissingDocuments();
+        Expect.Equal(RunState.Passed, (await RunWhileSourceIsDeleted(other, new RunRequest { MayDelete = true })).State, "state of a run that may delete");
+        await ExpectOnlyLeftoverIsGone(other);
+    }
+
+    private static async Task UnwantedAdditionIsShown()
+    {
+        await using var world = await CreateWorldWithMissingDocuments();
+        var dies = world.CreateEngine(world.CreateScript(Adding(WriteMode.Upsert)), TestWorld.QuickSettings with { ParallelBatches = 1 }, new ActionBeforeSecondPass(world, () => throw new ProcessDiedException()));
+        var run = await dies.OpenOrJoin(new RunRequest(), CancellationToken.None);
+        await Expect.Throws<ProcessDiedException>(() => dies.WorkOn(run, CancellationToken.None));
+        Expect.That((await world.ReadDocuments()).ContainsKey("30"), "the first version to add the document");
+        var changed = Adding(WriteMode.Upsert);
+        changed.IsWanted = order => order.OrderId != 30;
+        await world.Storage.Control.ChangeVersion(run.Id, "version 2", CancellationToken.None);
+        await ExpectLeftover(world, await world.RunToEnd(world.CreateScript(changed, "version 2")));
+    }
+
+    private static async Task<RunInfo> RunWhileSourceIsDeleted(TestWorld world, RunRequest request)
+    {
         var deletesSource = new ActionAtFirst(ExecutionPoint.AfterWrite, () => world.Tables.Delete(30, CancellationToken.None));
         var engine = world.CreateEngine(world.CreateScript(Adding(WriteMode.Upsert)), TestWorld.QuickSettings with { ParallelBatches = 1 }, deletesSource);
-        var run = await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
-        Expect.Equal(RunState.Passed, run.State, "state");
-        Expect.That(!(await world.ReadDocuments()).ContainsKey("30"), "the document without a source to be removed again");
-        Expect.That((await world.ReadDocuments()).ContainsKey("200"), "the other added documents to stay");
+        return await engine.WorkOn(await engine.OpenOrJoin(request, CancellationToken.None), CancellationToken.None);
+    }
+
+    private static async Task ExpectLeftover(TestWorld world, RunInfo run)
+    {
+        var report = await world.ReportOn(run);
+        Expect.Equal((RunState.NeedsDecision, 1L), (report.Run.State, report.OpenItems), "state and records that need a decision");
+        var item = report.FirstItems.Single(item => item.State == AttentionState.Open);
+        Expect.That(item.RecordId == "30" && item.Reason.Contains("never deletes by itself") && item.Reason.Contains("retry --may-delete"), $"what a person can do with record 30, but it says: {item}");
+        Expect.That((await world.ReadDocuments()).ContainsKey("30"), "the document to be there still");
+    }
+
+    private static async Task ExpectOnlyLeftoverIsGone(TestWorld world)
+    {
+        var documents = await world.ReadDocuments();
+        Expect.That(!documents.ContainsKey("30"), "the document without a source to be deleted");
+        Expect.That(documents.ContainsKey("200") && documents.ContainsKey("610"), "the other added documents to stay");
     }
 
     private static async Task<TestWorld> CreateWorldWithMissingDocuments()

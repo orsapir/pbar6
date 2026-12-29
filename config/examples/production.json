@@ -4,22 +4,22 @@
   "openShift": { "server": "https://api.CLUSTER:6443", "project": "PROJECT" },
   "taskStorage": "pbar6-tasks",
   "dataSources": {
-    "pbar6-tasks": { "type": "oracle", "secretFile": "/secrets/pbar6-tasks/connection" },
+    "pbar6-tasks": { "type": "oracle", "secretFile": "/secrets/PLACE-pbar6-tasks/connection" },
     "orders-db": {
       "type": "oracle",
-      "secretFile": "/secrets/orders-db/connection",
+      "secretFile": "/secrets/PLACE-orders-db/connection",
       "load": {
         "dashboard": "https://grafana.example.com/d/orders-db/oracle?var-instance=ORDERS1",
         "slowDown": { "CPU usage": 70 },
         "stop": { "CPU usage": 85 }
       }
     },
-    "search": { "type": "elasticsearch", "secretFile": "/secrets/search/address", "username": "pbar6", "passwordFile": "/secrets/search/password" }
+    "search": { "type": "elasticsearch", "secretFile": "/secrets/PLACE-search/address", "username": "pbar6", "passwordFile": "/secrets/PLACE-search/password" }
   },
-  "grafana": { "username": "pbar6", "passwordFile": "/secrets/grafana/password" },
+  "grafana": { "username": "pbar6", "passwordFile": "/secrets/PLACE-grafana/password" },
   "indices": {
     "orders": { "dataSource": "search", "readAlias": "read-orders", "idField": "orderId", "dateField": "createdAt", "names": [{ "pattern": "orders-{version}-{yyyy}-{mm}" }], "schemas": { "v4": {} } }
   },
-  "execution": { "maxRecordsPerSecond": 100000, "recordsPerChunk": 45000 },
+  "execution": { "maxRecordsPerSecond": 2000, "recordsPerChunk": 45000 },
   "logging": { "format": "json" }
 }

@@ -32,7 +32,7 @@ public static class OldValueTests
         var run = await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()));
         Expect.Equal((RunState.Passed, false, 0L), (run.State, run.KeepsOldValues, await CountSavedValues(world)), "state, old values and saved rows");
         await Verify.EveryCountryIsFilled(world);
-        await Expect.Throws<UserDecisionNeededException>(() => world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None));
+        await Expect.Throws<UserDecisionNeededException>(() => world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None));
         Expect.Equal(RunState.Passed, (await world.Storage.Runs.Get(run.Id, CancellationToken.None)).State, "state after the refused undo");
     }
 

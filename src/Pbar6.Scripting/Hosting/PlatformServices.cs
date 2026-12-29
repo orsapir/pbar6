@@ -28,6 +28,7 @@ public static class PlatformServices
         services.AddSingleton<ICommandOutput, LoggedOutput>();
         services.AddSingleton<CommandSelector>();
         services.AddSingleton(_ => CommandStarter.Read(Environment.GetEnvironmentVariable, canAnswer: !Console.IsInputRedirected));
+        services.AddSingleton<IPersonWindow, PersonWindow>();
         services.AddSingleton<PersonGate>();
         return services.AddDataSourceTypes();
     }

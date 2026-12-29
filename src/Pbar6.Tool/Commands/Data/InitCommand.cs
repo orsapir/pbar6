@@ -21,6 +21,8 @@ public sealed class InitCommand(PlatformSettings settings, DataSourceCatalog dat
 
     public static bool NeedsPersonInProduction(CommandArguments arguments) => arguments.Has(CreateOption);
 
+    public static bool ChangesOnlyOwnTables(CommandArguments arguments) => true;
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var needed = Modules.FindAll<IOwnTablesModule>().SelectMany(module => module.Describe(settings, dataSources)).GroupBy(tables => tables.DataSource, tables => tables.Set).ToList();

@@ -126,6 +126,7 @@ public static class KilledProcessTests
         const string SqliteType = "sqlite";
         var configuration = new
         {
+            IsProduction = false,
             TaskStorage = "orders-db",
             DataSources = new Dictionary<string, object>
             {

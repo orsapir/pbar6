@@ -1,4 +1,5 @@
 using Pbar6.Core.Problems;
+using Pbar6.Tool.Testing;
 using Pbar6.Web.Commands.Catalog;
 using Pbar6.Web.Scripts;
 
@@ -16,6 +17,8 @@ public sealed class CommandCatalog
     };
 
     public IReadOnlyDictionary<ScriptKind, IReadOnlyList<WorkflowStep>> Workflows { get; } = Catalog.Workflows.All;
+
+    public IReadOnlyList<TestStep> TestSteps => TestStep.All;
 
     public CommandForm Find(ScriptKind? kind, string name) =>
         (kind is { } known ? OfScripts[known] : Tool).FirstOrDefault(form => form.Name == name) ?? throw new UserDecisionNeededException($"There is no command '{name}' here.");

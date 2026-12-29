@@ -10,11 +10,18 @@ using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Data;
 using Pbar6.Scripting.Configuration.Data.Topics;
 using Pbar6.Scripting.DataSources;
+using Pbar6.Sql.Access;
 
 namespace Pbar6.Scripting.Assembling;
 
 public sealed class PlatformConnections(PlatformSettings settings, SourceNames names, DataSourceCatalog dataSources, CalculatedNameParts calculatedParts)
 {
+    public bool IsProduction => settings.IsProduction;
+
+    public string TaskStorage => settings.TaskStorage;
+
+    public SqlDatabase ConnectTaskStorage() => dataSources.ConnectExactly<SqlDatabase>(settings.TaskStorage);
+
     public TConnection Connect<TConnection>(string dataSource) where TConnection : class => dataSources.Connect<TConnection>(dataSource);
 
     public void EnsureMayWrite(string dataSource)

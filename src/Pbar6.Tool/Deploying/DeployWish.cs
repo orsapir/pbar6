@@ -1,8 +1,9 @@
 using System.Text.RegularExpressions;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Problems;
 using Pbar6.Core.Runs;
-using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Choosing.Dates;
+using Pbar6.Scripting.Commands.Choosing;
 
 namespace Pbar6.Tool.Deploying;
 
@@ -31,6 +32,8 @@ public sealed partial record DeployWish(string Script, IReadOnlyList<string> Wor
     public string? Folder => Own.Find(FolderOption);
 
     public string? RunName => new CommandArguments(Words).Find(NameOption);
+
+    public bool MayDelete => new CommandArguments(Words).Has(DeletePermission.Option);
 
     public bool GoesOn => Command == "watch" || (Command == "capture" && !new CommandArguments(Words).Has("once"));
 

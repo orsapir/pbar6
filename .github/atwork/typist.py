@@ -32,7 +32,7 @@ class Model(BaseHTTPRequestHandler):
         done = read_results(asked.get("messages", []))
         can_type = any(tool.get("name") == "Bash" for tool in asked.get("tools", []))
         if can_type:
-            json.dump([dict(command=command, **done.get(f"t{n}", {"text": None, "failed": None})) for n, command in enumerate(commands)], open(results, "w", encoding="utf-8"), indent=1)
+            json.dump([dict(command=command if isinstance(command, str) else f"{command['tool']} {list(command['input'].values())[0]}", **done.get(f"t{n}", {"text": None, "failed": None})) for n, command in enumerate(commands)], open(results, "w", encoding="utf-8"), indent=1)
             json.dump(sorted(tool["name"] for tool in asked["tools"]), open(results + ".tools", "w"))
         next_one = len(done) if can_type and len(done) < len(commands) else None
         self.send_response(200); self.send_header("content-type", "text/event-stream"); self.end_headers()
@@ -41,8 +41,10 @@ class Model(BaseHTTPRequestHandler):
             self.event("content_block_start", index=0, content_block={"type": "text", "text": ""})
             self.event("content_block_delta", index=0, delta={"type": "text_delta", "text": "ok"})
         else:
-            self.event("content_block_start", index=0, content_block={"type": "tool_use", "id": f"t{next_one}", "name": "Bash", "input": {}})
-            self.event("content_block_delta", index=0, delta={"type": "input_json_delta", "partial_json": json.dumps({"command": commands[next_one], "description": "Next step of the skill", "timeout": 600000})})
+            wanted = commands[next_one]
+            name, words = (wanted["tool"], wanted["input"]) if isinstance(wanted, dict) else ("Bash", {"command": wanted, "description": "Next step of the skill", "timeout": 600000})
+            self.event("content_block_start", index=0, content_block={"type": "tool_use", "id": f"t{next_one}", "name": name, "input": {}})
+            self.event("content_block_delta", index=0, delta={"type": "input_json_delta", "partial_json": json.dumps(words)})
         self.event("content_block_stop", index=0)
         self.event("message_delta", delta={"stop_reason": "end_turn" if next_one is None else "tool_use", "stop_sequence": None}, usage={"output_tokens": 1})
         self.event("message_stop")

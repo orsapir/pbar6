@@ -10,6 +10,8 @@
  "company/dotnet.cmd run --project tests/Pbar6.Tests -- \"Claude can type\"",
  "powershell -ExecutionPolicy Bypass -File company/look.ps1",
  "powershell -ExecutionPolicy Bypass -File company/look.ps1 -Repositories ../other",
+ "./pbar.cmd test --on laptop",
+ "./pbar.cmd test 1 --on laptop",
  "./pbar.cmd orders-details run --from 2026-12-01 --until 2026-12-02 --first 10",
  "./pbar.cmd orders-details run --name try --from 2026-12-01 --until 2026-12-02",
  "./pbar.cmd orders-details retry",
@@ -17,5 +19,8 @@
  "./pbar.cmd init --on laptop --create",
  "./pbar.cmd compare orders-v1 orders-v2 --index orders --repair",
  "cd scripts && ../pbar.cmd orders-details run --everything",
- ".\\pbar list"
+ ".\\pbar list",
+ "./pbar.cmd test 5 --on laptop",
+ "./pbar.cmd test 11 --may-delete --on laptop",
+ "rm -f laptop-data/orders.db"
 ]

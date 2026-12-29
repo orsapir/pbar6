@@ -6,6 +6,8 @@ using Pbar6.Core.Runs;
 using Pbar6.Scripting.Commands.Choosing.Dates;
 using Pbar6.Scripting.Commands.Output;
 using Pbar6.Tool.Repository;
+using Pbar6.Tool.Schedules;
+using Pbar6.Web.Hosting;
 using Pbar6.Web.Jobs.Running;
 using Pbar6.Web.Monitoring;
 using Pbar6.Web.Scripts;
@@ -13,7 +15,7 @@ using Pbar6.Web.Schedules.Storage;
 
 namespace Pbar6.Web.Schedules;
 
-public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, ScriptCatalog scripts, ScriptLibrary library, JobRunner runner, ILogger<ScheduleWorker> logger)
+public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, ScriptCatalog scripts, ScriptLibrary library, JobRunner runner, WebSettings settings, ILogger<ScheduleWorker> logger)
 {
     private const int MostProblemLines = 12;
 
@@ -24,7 +26,7 @@ public sealed class ScheduleWorker(ScheduleStores stores, RunReader runs, Script
     public async Task<bool> WorkOnNext(string place, CancellationToken cancellation)
     {
         var store = stores.Open(place);
-        var schedules = await store.ReadAll(cancellation);
+        var schedules = (await store.ReadAll(cancellation)).Where(schedule => settings.OnlyScript is null || schedule.Script == settings.OnlyScript).ToList();
         if (schedules.Count == 0) return false;
         var now = await store.ReadTime(cancellation);
         foreach (var schedule in schedules.Where(schedule => schedule.IsActive && schedule.TryAt <= now && schedule.IsFreeAt(now)).OrderBy(schedule => schedule.TryAt))

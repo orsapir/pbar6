@@ -28,7 +28,7 @@ Read this before you change pbar itself, or when you want to know why it does so
    - write, but only where nobody changed the record in the meantime (`GuardedWriter`)
    - read it back and compare (`ReadBackChecker`)
 4. **The proof.** `SecondPassStep` does all of that again for every record, and corrects what changed during the run.
-5. **The end.** `PhaseAdvancer` goes from one step to the next. It says PASSED only when no record is open.
+5. **The end.** `PhaseAdvancer` goes from one step to the next. It says PASSED only when no record is open. A record that only this run added, and that nobody wants any more, stays open until a person decides (`SweepStep`).
 
 A worker can die at any moment. Nothing is lost: the progress of each batch is in the tables of pbar too, and a record can be done twice without harm.
 
@@ -47,10 +47,11 @@ A worker can die at any moment. Nothing is lost: the progress of each batch is i
 | `src/Pbar6.Hermetic` | The checks that compare data sources | `ChainInspector` |
 | `src/Pbar6.Grafana` | Slows a run down when a database has much to do | `GrafanaLoadSignal` |
 | `src/Pbar6.Tool` | The command `pbar`: `new`, `check`, `deploy` and others | `DeployCommand` |
-| `src/Pbar6.Web` | The web pages and the schedules | `CommandCatalog` |
+| `src/Pbar6.Web` | The web pages, and the workers that start the schedules | `CommandCatalog` |
 | `src/Pbar6.Laptop` | Made-up databases for a laptop, and `simulate` | `SimulateCommand` |
 | `src/Pbar6.LaptopServer` | The playground | `ServeCommand` |
 | `src/Pbar6.TestData` | Made-up orders for the playground and the tests | `MadeUpData` |
+| `src/Pbar6.MadeUp` | The made-up records of `pbar test` | `MinuteSource` |
 
 ## Where to change what
 
@@ -60,14 +61,17 @@ A worker can die at any moment. Nothing is lost: the progress of each batch is i
 | The text or the options of a command | The class with its name, such as `RunCommand` or `TryCommand` |
 | `run --full` | `FullWay` |
 | Dates, and "how many records is too many" | `RunRequest`, `RunSize` |
-| Who may start something in production | `PersonGate`, `ProductionGate` |
+| Who may start something in production, and the questions before it | `PersonGate`, `PersonQuestion`, `ProductionGate` |
+| When something may be deleted | `DeletePermission`, `SweepStep` |
+| Places that must not share data | `PlacesApart` |
+| `pbar test` | `TestStep`, `RunTest`, `ScheduleTest` |
 | Speed | `ParallelismTuner`, `SpeedLimiter`, `LoadFollower` |
 | A setting | `ExecutionConfiguration` for runs, `PlatformSettings` for the rest |
 | What `fields` says about an index | `IndexFieldInspector` |
 | Which index a document belongs into | `IndexNaming`, `IndexFamilyReader` |
 | Renamed fields, a reindex | `IndexSchemas`, `NextIndexFollower` |
 | A table with partitions by date | `PartitionGuide` |
-| The own tables of pbar | `TaskTables`, `MemoryShelf` |
+| The own tables of pbar | `TaskTables`, `MemoryShelf`, and `RunShelf` for the runs |
 | What `pbar new` writes | `ScriptTemplates` |
 | Jobs in OpenShift | `JobWriter`, `OpenShiftCluster` |
 | A form on the web pages | `CommandCatalog` |

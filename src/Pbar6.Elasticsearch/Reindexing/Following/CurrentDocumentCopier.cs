@@ -14,7 +14,7 @@ public sealed class CurrentDocumentCopier(ElasticsearchClient client, IIndexFind
     private const int MostRounds = 20;
     private static readonly TimeSpan PauseBetweenRounds = TimeSpan.FromMilliseconds(50);
 
-    public async Task Copy(IReadOnlyCollection<string> ids, string oldIndex, string newIndex, CancellationToken cancellation)
+    public async Task Copy(IReadOnlyCollection<string> ids, string oldIndex, string newIndex, bool mayDelete, CancellationToken cancellation)
     {
         var open = ids.ToHashSet();
         for (var round = 1; open.Count > 0; round++)
@@ -26,7 +26,7 @@ public sealed class CurrentDocumentCopier(ElasticsearchClient client, IIndexFind
             if (inNewIndex.Keys.Any(id => !inOldIndex.ContainsKey(id))) await EnsureIsCurrent(oldIndex, cancellation);
             var request = new BulkRequest(schemas);
             foreach (var id in open.ToList())
-                if (!TryAdd(request, newIndex, id, inOldIndex.GetValueOrDefault(id), inNewIndex.GetValueOrDefault(id))) open.Remove(id);
+                if (!TryAdd(request, newIndex, id, inOldIndex.GetValueOrDefault(id), inNewIndex.GetValueOrDefault(id), mayDelete)) open.Remove(id);
             if (request.Length == 0) return;
             foreach (var (_, reply) in BulkResponse.ReadReplies(await client.PostBulk(request.Body, cancellation)))
             {
@@ -41,9 +41,9 @@ public sealed class CurrentDocumentCopier(ElasticsearchClient client, IIndexFind
         if (!(await current.FindIndicesNow(cancellation)).Contains(index)) throw new TransientProblemException($"{index} was replaced, so it no longer says which documents exist");
     }
 
-    private static bool TryAdd(BulkRequest request, string newIndex, string id, StoredRecord? current, StoredRecord? copy)
+    private static bool TryAdd(BulkRequest request, string newIndex, string id, StoredRecord? current, StoredRecord? copy, bool mayDelete)
     {
-        if (current is null && copy is null) return false;
+        if (current is null && (copy is null || !mayDelete)) return false;
         if (current is null) request.Remove(copy!);
         else if (copy is null) request.Add(id, current.Fields, new PlaceForNewRecords(newIndex, newIndex, false));
         else request.Replace(copy, current.Fields);

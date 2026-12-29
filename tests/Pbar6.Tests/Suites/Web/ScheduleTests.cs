@@ -3,6 +3,7 @@ using Pbar6.Core.Problems;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 using Pbar6.Tests.World.Web;
+using Pbar6.Tool.Schedules;
 using Pbar6.Web.Schedules;
 using Pbar6.Web.Schedules.Storage;
 
@@ -112,6 +113,8 @@ public static class ScheduleTests
         await using var pages = await TestPages.Open(isDeployed: true, hasTables: true);
         var nightly = new { everyMinutes = 5 };
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-dated", rhythm = nightly, lastHours = 24 })).Contains("Type the name of the place"), "a schedule in production to need a confirmation");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-dated", rhythm = nightly, lastHours = 24, answers = new[] { "prod" } })).Contains("Type YES"), "one answer not to be enough");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/prod/schedules/1/delete", new { answers = new[] { "prod" } })).Contains("Type YES"), "a schedule in production not to be deleted without both answers");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-old", rhythm = nightly, lastHours = 24 })).Contains(".DateField("), "dates to need a date field");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-dated", rhythm = nightly })).Contains("always needs dates"), "a schedule without dates to be refused");
         Expect.Equal(HttpStatusCode.OK, (await pages.Send(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-dated", rhythm = nightly, lastHours = 24 })).Status, "adding");
@@ -120,16 +123,16 @@ public static class ScheduleTests
         Expect.Equal("Dana, orders-dated, True", $"{added["createdBy"]}, {added["script"]}, {added["isActive"]!.GetValue<bool>()}", "new schedule");
         await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/pause");
         Expect.Equal(false, (await Read())["isActive"]!.GetValue<bool>(), "after the pause");
-        await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/resume");
+        await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/resume", new { });
         Expect.Equal(true, (await Read())["isActive"]!.GetValue<bool>(), "after going on");
-        await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/delete");
+        await pages.Send(HttpMethod.Post, $"api/places/load/schedules/{added["id"]}/delete", new { });
         Expect.Equal(0, (await pages.Send(HttpMethod.Get, "api/places/load/schedules")).Body!.AsArray().Count, "schedules at the end");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-check", rhythm = nightly })).Contains("needs one time range"), "a comparison without a time range to be refused");
         Expect.That((await pages.FindProblem(HttpMethod.Post, "api/places/load/schedules", new { script = "orders-check", rhythm = nightly, lastHours = 24, everything = true })).Contains("needs one time range"), "two answers to be refused");
         foreach (var records in new object[] { new { script = "orders-check", rhythm = nightly, lastHours = 24 }, new { script = "orders-check", rhythm = nightly, everything = true } })
             Expect.Equal(HttpStatusCode.OK, (await pages.Send(HttpMethod.Post, "api/places/load/schedules", records)).Status, "adding a comparison");
         await using var watching = await TestPages.Open(isDeployed: true, mayChangeProduction: false);
-        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-old", rhythm = nightly, confirmation = "prod" })).Contains("may only look"), "production to be only for looking");
+        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/places/prod/schedules", new { script = "orders-old", rhythm = nightly, answers = new[] { "prod", "YES" } })).Contains("may only look"), "production to be only for looking");
     }
 
     private static async Task<Schedule> Add(ScheduleStore store)

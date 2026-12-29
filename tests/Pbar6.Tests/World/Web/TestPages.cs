@@ -12,7 +12,7 @@ namespace Pbar6.Tests.World.Web;
 
 public sealed class TestPages : IAsyncDisposable
 {
-    private const string Settings = """{ "taskStorage": "db", "dataSources": { "db": { "type": "sqlite", "connection": "pages.db" } } }""";
+    private const string Settings = """{ "isProduction": false, "taskStorage": "db", "dataSources": { "db": { "type": "sqlite", "connection": "pages.db" } } }""";
 
     private readonly DirectoryInfo folder;
     private readonly WebApplication application;
@@ -28,8 +28,8 @@ public sealed class TestPages : IAsyncDisposable
         Write(folder, "config/shared.json", "{}");
         Write(folder, "config/places/load.json", Settings.Replace("pages.db", Path.Combine(folder.FullName, "pages.db").Replace('\\', '/')));
         Write(folder, "config/places/laptop.json", Settings.Replace("pages.db", Path.Combine(folder.FullName, "laptop.db").Replace('\\', '/')));
-        Write(folder, "config/places/prod.json", Settings.Replace("{ \"taskStorage\"", "{ \"isProduction\": true, \"taskStorage\""));
-        Write(folder, "config/places/broken.json", """{ "taskStorrage": "db" }""");
+        Write(folder, "config/places/prod.json", Settings.Replace("{ \"isProduction\": false,", "{ \"isProduction\": true, \"execution\": { \"maxRecordsPerSecond\": 2000 },"));
+        Write(folder, "config/places/broken.json", """{ "isProduction": false, "taskStorrage": "db" }""");
         Write(folder, "scripts/orders-old/orders-old.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
         Write(folder, "scripts/orders-old/Program.cs", "return await Reflow.Table<Order>(\"ORDERS\").Run(args);\n");
         Write(folder, "scripts/orders-old/script.json", """{ "description": "An old script", "owner": "Noa" }""");

@@ -20,6 +20,8 @@ public static class CommonInputs
 
     public static readonly CommandInput AcceptSize = new(RunSize.AcceptOption, "Start it, although it is large", InputKind.Switch) { IsRare = true };
 
+    public static readonly CommandInput MayDelete = new(DeletePermission.Option, "Delete records that only this run added and that are gone at the source. Without this, it shows them and leaves them", InputKind.Switch) { IsRare = true };
+
     public static readonly CommandInput By = new("by", "Your name", InputKind.Text) { IsRequired = true, ChoicesFrom = FromUser };
 
     public static readonly CommandInput Group = new("group", "Group", InputKind.Text) { IsRequired = true, Hint = "The ID in brackets from the list of differences" };

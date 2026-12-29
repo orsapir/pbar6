@@ -12,7 +12,8 @@ public static class PageTests
     [
         new("the pages open, and begin with the same place as the command line", PagesOpen),
         new("nothing is started for somebody without a name", NameIsNeeded),
-        new("a change in production needs the name of the place, and can be switched off", ProductionIsProtected),
+        new("the pages ask twice before something changes in production", ProductionIsProtected),
+        new("the pages ask before a command may delete, everywhere", DeletingIsAskedFor),
         new("the deployed pages write no files and change no script", DeployedPagesWriteNoFiles),
         new("a script that somebody else changed is not overwritten", OldTextIsNotSaved),
         new("a new script keeps its creator and its files stay in its folder", DraftsAreSafe),
@@ -44,12 +45,30 @@ public static class PageTests
     {
         await using (var pages = await TestPages.Open(isDeployed: true))
         {
-            Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run"))).Contains("Type the name of the place"), "a run in production to need a confirmation");
-            Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", "load"))).Contains("Type the name of the place"), "the name of another place not to be enough");
+            foreach (var answers in new string[]?[] { null, [], ["prod"], ["load", "YES"], ["prod", "no"], ["prod", "YES", "DELETE"] })
+            {
+                var problem = await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", answers));
+                Expect.That(problem.Contains("Type the name of the place") && problem.Contains("Type YES") && problem.Contains("nothing was started"), $"both questions after the answers '{string.Join(", ", answers ?? [])}', but it says: {problem}");
+            }
+            Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", ["prod", "YES"]))).Contains("is empty"), "both right answers to be enough, so that only the dates are missing");
+            var asked = (await pages.Send(HttpMethod.Get, "api/places/prod/questions?changesData=true&mayDelete=false")).Body!;
+            Expect.Equal("prod, YES", string.Join(", ", asked["questions"]!.AsArray().Select(question => question!["answer"])), "questions for production");
+            Expect.That(asked["where"]![0]!.GetValue<string>().StartsWith("db is ", StringComparison.Ordinal), "where data changes");
         }
         await using var watching = await TestPages.Open(isDeployed: true, mayChangeProduction: false);
-        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", "prod"))).Contains("may only look"), "production to be only for looking");
-        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "stop", "prod"))).Contains("may only look"), "a run in production not to be stopped");
+        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", ["prod", "YES"]))).Contains("may only look"), "production to be only for looking");
+        Expect.That((await watching.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "stop"))).Contains("may only look"), "a run in production not to be stopped");
+    }
+
+    private static async Task DeletingIsAskedFor()
+    {
+        await using var pages = await TestPages.Open(isDeployed: true);
+        var mayDelete = new Dictionary<string, string[]> { ["may-delete"] = ["yes"] };
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("load", "run"))).Contains("is empty"), "no question on load, so that only the dates are missing");
+        foreach (var answers in new string[]?[] { null, ["YES"] })
+            Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("load", "run", answers, mayDelete))).Contains("Type DELETE"), "a run that may delete to ask first, also on load");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("load", "run", ["DELETE"], mayDelete))).Contains("is empty"), "the answer to be enough on load");
+        Expect.That((await pages.FindProblem(HttpMethod.Post, "api/jobs", Start("prod", "run", ["prod", "YES"], mayDelete))).Contains("Type DELETE"), "one more question in production");
     }
 
     private static async Task DeployedPagesWriteNoFiles()
@@ -97,5 +116,5 @@ public static class PageTests
         Expect.Equal(0, (await pages.Send(HttpMethod.Get, "api/places/load/tables?source=db")).Body!.AsArray().Count, "tables after looking");
     }
 
-    private static object Start(string place, string command, string? confirmation = null, Dictionary<string, string[]>? inputs = null) => new { place, script = "orders-old", command, inputs = inputs ?? Nothing, confirmation };
+    private static object Start(string place, string command, string[]? answers = null, Dictionary<string, string[]>? inputs = null) => new { place, script = "orders-old", command, inputs = inputs ?? Nothing, answers };
 }

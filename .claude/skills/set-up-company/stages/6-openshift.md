@@ -25,16 +25,17 @@ Copy `company/templates/openshift.json` to `company/openshift.json`. Fill it fro
 3. Commit. Then look at the job before anything is created:
 
    ```bash
-   ./pbar.cmd deploy SCRIPT try --on load --folder deployment
+   ./pbar.cmd deploy pbar-test try --on load --folder deployment
    ```
 
    ```bash
    oc apply --dry-run=server -f deployment/job.json
    ```
 
-4. After the person's yes, let it look at five records. This changes nothing: `./pbar.cmd deploy SCRIPT try --on load`
-5. Then a small run that the person trusts: `./pbar.cmd deploy SCRIPT run --on load --from DATE --until DATE --first 1000`. Ask for the dates.
-6. Write into the facts that it works. Correct `docs/openshift.md` when something in it was wrong.
+4. After the person's yes, let it look at five made-up records. This changes nothing: `./pbar.cmd deploy pbar-test try --on load`
+5. Then the small run with made-up records, which writes only into the two tables of pbar6: `./pbar.cmd test 10 --on load`
+6. After that, a script of the person: first `./pbar.cmd deploy SCRIPT try --on load`, then `./pbar.cmd deploy SCRIPT run --on load --from DATE --until DATE --first 1000`. Ask for the dates.
+7. Write into the facts that it works. Correct `docs/openshift.md` when something in it was wrong.
 
 | Problem | Reason |
 | --- | --- |
@@ -57,7 +58,7 @@ Copy `company/templates/openshift.json` to `company/openshift.json`. Fill it fro
 1. Look at the result before anything is created. The chart was never installed on a real cluster, so read it with care:
 
    ```bash
-   helm template pbar6-load deploy/helm/pbar6-ui -f company/openshift.json --set image=IMAGE --set "places={load}" --set "secrets={pbar6-tasks,orders-db,search}" > pages.yaml
+   helm template pbar6-load deploy/helm/pbar6-ui -f company/openshift.json --set image=IMAGE --set "places={load}" --set "secrets={load-pbar6-tasks,load-orders-db,load-search}" > pages.yaml
    ```
 
    ```bash
@@ -76,4 +77,4 @@ Copy `company/templates/openshift.json` to `company/openshift.json`. Fill it fro
 
 ## Production
 
-Only after load works. `"isProduction": true` in the place, its own project and its own secrets. A person starts everything there. The pages get their own release, with `productionChanges` left at `false`. Then they can only look.
+Only after load works. `"isProduction": true` in the place, `execution.maxRecordsPerSecond`, its own project and its own secrets. pbar6 asks a person twice before everything that changes something there. The pages get their own release, with `productionChanges` left at `false`. Then they can only look.

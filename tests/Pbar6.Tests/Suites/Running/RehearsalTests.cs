@@ -73,7 +73,7 @@ public static class RehearsalTests
     {
         await using var world = await TestWorld.Create(OrderCount);
         var run = await RunFirst(world, 30);
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()))).State, "state");
         await Verify.NothingChanged(world);
     }

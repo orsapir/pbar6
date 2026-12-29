@@ -16,7 +16,7 @@ It works for every command of every script. pbar builds the script into an image
 | --- | --- |
 | When does it end? | By itself, when the work is done. OpenShift stops it after 24 hours at the latest. `--most-hours 72` gives it more time. A run goes on where it was with the same command, `--name RUN` instead of the dates |
 | Can it take more than I want? | No. It needs the same dates as on a computer, and pbar asks for them before it builds anything. A large run asks first, too |
-| What if it does not start? | pbar shows the reason, and removes the job again. So nothing starts by surprise later |
+| What if it does not start? | pbar shows the reason, and pauses the job. So nothing starts by surprise later. It deletes nothing, and prints the command that does |
 | Is it tried again? | When a pod dies or a database is away, yes. When pbar6 refuses something, a decision is needed or a login is wrong, no |
 | Which code runs? | Exactly the commit in your folder. So commit first. In production it must be merged |
 | How many pods? | 2 for a run, 1 for everything else. `--pods 8` changes it. All pods share the work |
@@ -29,7 +29,7 @@ A comparison that goes on works too: `pbar deploy orders-hermetic watch --on loa
 
 ## In production
 
-A person starts it. pbar asks for the name of the place, and refuses Claude Code. There are two ways:
+A person starts it. pbar [asks twice](commands.md#production-asks-twice), and Claude Code can't answer for you. There are two ways:
 
 - The same command with `--on production`, in a terminal of your own, after `oc login`.
 - A button in GitLab, for a team that deploys only there:
@@ -38,7 +38,7 @@ A person starts it. pbar asks for the name of the place, and refuses Claude Code
   .\pbar deploy orders-details run --on production --from 2026-12-01 --until 2026-12-08 --link
   ```
 
-  It starts nothing, and prints the address of a page with everything filled in. Open it and press the button. A pipeline of the branch `main` then builds the script and starts the job. It shows the log, and is green when everything passed. For `watch`, it is green when the comparison has started.
+  It starts nothing, and prints the address of a page with everything filled in. Open it, type both answers into `PBAR_CONFIRM`, such as `production YES`, and press the button. A pipeline of the branch `main` then builds the script and starts the job. It shows the log, and is green when everything passed. For `watch`, it is green when the comparison has started.
 
 GitLab needs this once:
 
@@ -60,10 +60,10 @@ Only the page starts it. A pipeline that a program or Claude Code starts with th
 
    `oc whoami --show-server` prints the address.
 2. Look at the tables that pbar6 needs with `.\pbar init --on PLACE`, and create them with `--create`, or give the file of `--sql pbar6.sql` to your database team. pbar6 creates nothing by itself.
-3. Create one secret for each data source, with the same name as its folder in `secretFile`. The task tables need one too:
+3. Create one secret for each data source, with the same name as its folder in `secretFile`. Give each place its own ones. The task tables need one too:
 
    ```powershell
-   oc create secret generic orders-db --from-file=connection=PATH-TO-THE-FILE
+   oc create secret generic load-orders-db --from-file=connection=PATH-TO-THE-FILE
    ```
 
    For Oracle the file holds the whole connection string. For Elasticsearch it is `address`, and `password` when there is one. `pbar deploy` says which secrets are missing.
@@ -97,7 +97,7 @@ pbar6 never adds or removes pods. The number of pods stays as you set it, and th
 "dataSources": {
   "orders-db": {
     "type": "oracle",
-    "secretFile": "/secrets/orders-db/connection",
+    "secretFile": "/secrets/prod1-orders-db/connection",
     "load": {
       "dashboard": "LINK-TO-THE-GRAFANA-DASHBOARD",
       "slowDown": { "CPU usage": 70 },

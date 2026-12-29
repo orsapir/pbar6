@@ -8,7 +8,7 @@ using Pbar6.Core.Values;
 
 namespace Pbar6.Core.Planning;
 
-public sealed class TargetPlanner(ReflowScript script)
+public sealed class TargetPlanner(ReflowScript script, bool mayDelete)
 {
     private readonly WriteMode mode = script.Mode;
 
@@ -28,7 +28,7 @@ public sealed class TargetPlanner(ReflowScript script)
         if (target is ISendOnlyTarget) return wanted is null ? TargetPlan.NothingToDo : PlanNewerMessage(AsStored(target, wanted.FieldsByTarget[target.Name]), seen);
 
         var isOurAddition = history?.StillHoldsWhatTheRunAdded(seen.Fields) == true;
-        if (wanted is null && isOurAddition) return new TargetPlan(RecordChange.Remove(seen));
+        if (wanted is null && isOurAddition) return mayDelete ? new TargetPlan(RecordChange.Remove(seen)) : new TargetPlan(IsLeftover: true);
 
         var wantedFields = AsStored(target, SelectWantedFields(target.Name, wanted, isOurAddition));
         var newValues = FindNewValues(wantedFields, seen.Fields);
