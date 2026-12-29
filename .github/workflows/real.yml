@@ -1,0 +1,46 @@
+name: real
+
+on:
+  push:
+    branches: [repeat]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  servers:
+    name: All tests on a real Oracle, Elasticsearch and Kafka
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Start the servers
+        run: |
+          mkdir -p "$HOME/servers"
+          cd "$HOME/servers"
+          openssl rand -hex 12 | sed 's/^/P/' > password
+          docker run -d --name oracle -p 1521:1521 -e ORACLE_PASSWORD="$(cat password)" gvenzl/oracle-free:23-slim
+          docker run -d --name search -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS=-Xmx1g elasticsearch:8.18.0
+          docker run -d --name kafka -p 9092:9092 -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 -e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=false apache/kafka:3.9.0
+          for try in $(seq 1 60); do curl -fs localhost:9200 && break; sleep 5; done
+          ready() { for try in $(seq 1 60); do [ "$(docker logs oracle 2>&1 | grep -c "DATABASE IS READY TO USE")" -ge "$1" ] && return; sleep 5; done; }
+          ready 1
+          echo "alter system set processes=600 scope=spfile;" | docker exec -i oracle sqlplus -s / as sysdba
+          docker restart oracle
+          ready 2
+          docker ps --format '{{.Names}} {{.Status}}'
+          docker logs kafka 2>&1 | tail -3
+      - run: timeout 3000 dotnet run --project tests/Pbar6.Tests
+        env:
+          TZ: UTC
+          PBAR6_TEST_DATABASES: real
+          PBAR6_CRASH_RUNS: 5
+          PBAR6_ORACLE_ADDRESS: localhost:1521/FREEPDB1
+          PBAR6_ORACLE_PASSWORD_FILE: /home/runner/servers/password
