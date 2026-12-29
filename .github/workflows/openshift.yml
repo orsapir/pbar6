@@ -143,7 +143,9 @@ jobs:
           oc get pods --namespace pbar --selector app.kubernetes.io/component=watch
           oc get "$job" --namespace pbar -o jsonpath='{.status}'
           test "$(oc get "$job" --namespace pbar -o jsonpath='{.status.active}')" = 1
-          oc delete "$job" --namespace pbar
+          eval "$(grep -o "oc patch job .*" answer)"
+          sleep 45
+          test -z "$(oc get pods --namespace pbar --selector "app.kubernetes.io/instance=${job#*/}" -o name)"
       - name: What is refused stays refused
         run: |
           refused() {
@@ -175,7 +177,8 @@ jobs:
           press() { npx --yes gitlab-ci-local@4.79.1 --force-shell-executor --ignore-predefined-vars CI_PIPELINE_SOURCE --variable CI_PIPELINE_SOURCE=web --variable "PBAR_COMMAND=$1" --variable PBAR_PLACE=cluster --variable "OPENSHIFT_TOKEN=$token" --variable "KUBECONFIG=$RUNNER_TEMP/only-certificate"; }
           press "orders-country run --from 2020-01-01 --until 2030-01-01 --new"
           press "orders-hermetic watch --last-hours 24 --minutes 60 --most-hours 2"
-          test "$(oc get jobs --namespace pbar --selector app.kubernetes.io/component=watch -o 'jsonpath={.items[0].status.active}')" = 1
+          job="$(oc get jobs --namespace pbar --selector app.kubernetes.io/component=watch --sort-by .metadata.creationTimestamp -o name | tail -1)"
+          test "$(oc get "$job" --namespace pbar -o 'jsonpath={.status.active}')" = 1
       - name: An image that the cluster can't fetch
         run: |
           docker exec kind-control-plane rm -r /etc/containerd/certs.d/localhost:5001

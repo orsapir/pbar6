@@ -1,0 +1,44 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main, repeat]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: .\pbar check
+        shell: cmd
+      - name: pbar tests itself in small steps
+        run: |
+          Start-Process cmd '/c pbar.cmd playground 2000 > playground.log 2>&1' -WindowStyle Hidden
+          foreach ($try in 1..90) { Start-Sleep 2; if (Select-String -Quiet READY playground.log) { break } }
+          Get-Content playground.log
+          foreach ($step in 1..10) { .\pbar test $step; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          .\pbar test 11
+          if ($LASTEXITCODE -ne 2) { exit 1 }
+          .\pbar test 1 --on practice
+          if ($LASTEXITCODE -ne 4) { exit 1 }
+          exit 0
+  tests:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      PBAR6_CRASH_RUNS: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tests/Pbar6.Tests -- --part ${{ matrix.part }}/4

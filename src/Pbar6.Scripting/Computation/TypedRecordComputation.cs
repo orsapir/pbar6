@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Scripts;
@@ -12,7 +13,7 @@ using Pbar6.Sql.Tables;
 
 namespace Pbar6.Scripting.Computation;
 
-public sealed class TypedRecordComputation<TRow>(FlowDefinition<TRow> definition, IReadOnlyList<IRowLookup> lookups, IReadOnlyList<IRecordTarget> targets, JsonSerializerOptions rowFormat) : IComputationWithMemory
+public sealed class TypedRecordComputation<TRow>(FlowDefinition<TRow> definition, IReadOnlyList<IRowLookup> lookups, IReadOnlyList<IRecordTarget> targets, JsonSerializerOptions rowFormat) : IComputationWithMemory, IRemembersStructure
     where TRow : class
 {
     private const int LargestSample = 4_000;
@@ -24,6 +25,11 @@ public sealed class TypedRecordComputation<TRow>(FlowDefinition<TRow> definition
 
     public IRecordComputation RememberAnswersOf(long runId, IAnswerMemory memory) =>
         new TypedRecordComputation<TRow>(definition, lookups.Select(lookup => lookup is ILookupWithMemory forgetful ? forgetful.RememberAnswersOf(runId, memory) : lookup).ToList(), targets, rowFormat);
+
+    public void ForgetStructure()
+    {
+        foreach (var lookup in lookups.OfType<IRemembersStructure>()) lookup.ForgetStructure();
+    }
 
     public IReadOnlyCollection<string> ListWrittenFields(string target)
     {

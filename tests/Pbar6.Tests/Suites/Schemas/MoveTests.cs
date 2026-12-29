@@ -1,5 +1,6 @@
 using Pbar6.Core.Databases.Fields;
 using Pbar6.Core.Databases.Fields.Inspecting;
+using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Databases.Targets;
 using Pbar6.Core.Runs;
 using Pbar6.Core.Scripts;
@@ -9,6 +10,7 @@ using Pbar6.Elasticsearch.Indices.Places;
 using Pbar6.Elasticsearch.Naming;
 using Pbar6.Elasticsearch.Naming.Calculating;
 using Pbar6.Elasticsearch.Reindexing.Following;
+using Pbar6.Elasticsearch.Requests;
 using Pbar6.Elasticsearch.Schemas;
 using Pbar6.Elasticsearch.Targets;
 using Pbar6.Scripting.Computation;
@@ -18,6 +20,7 @@ using Pbar6.Tests.Running;
 using Pbar6.Tests.Suites.Checks;
 using Pbar6.Tests.World;
 using Pbar6.Tests.World.Clocks;
+using Pbar6.Tests.World.Helpers;
 
 namespace Pbar6.Tests.Suites.Schemas;
 
@@ -34,6 +37,9 @@ public static class MoveTests
         .. from isReadable in new[] { false, true }
            from isSource in new[] { false, true }
            select new TestCase($"a run waits for the job that moves old documents to {(isReadable ? "an index that is readable already" : "a new index")}, and brings back its values{(isSource ? ", when it reads the index too" : "")}", () => RunOutlivesMove(isReadable, isSource)),
+        new("three pods bring back the values of a run also when the job keeps the old index", () => RunOutlivesMove(isReadable: false, isSource: false, keepsOldIndex: true, pods: 3)),
+        new("three pods that read the index too bring back their values also when the job keeps the old index", () => RunOutlivesMove(isReadable: false, isSource: true, keepsOldIndex: true, pods: 3)),
+        new("a job that ends between two questions of a run is noticed", EndOfJobIsNoticed),
         new("a run that wants few documents puts no other one aside while a job moves them", OthersAreLeftAlone),
         new("an index with other documents does not hold a run up", StrangerDoesNotHoldUp),
         new("fields says when an index fits to no name in the settings", StrangeNamesAreSaid),
@@ -57,23 +63,42 @@ public static class MoveTests
         string? FindHome(string time) => homes.Find(new JsonObject { ["createdAt"] = time }).Home?.NameFor(null);
     }
 
-    private static async Task RunOutlivesMove(bool isReadable, bool isSource)
+    private static async Task RunOutlivesMove(bool isReadable, bool isSource, bool keepsOldIndex = false, int pods = 1)
     {
         await using var world = await TestWorld.Create(OrderCount);
         var (old, moved, copies) = await PrepareMove(world, isReadable);
         foreach (var (id, document) in copies.Take(OrderCount / 2)) await world.Index.Put(moved, id, document);
-        var script = CreateScript(world, isSource);
-        var engine = world.CreateEngine(script, TestWorld.QuickSettings with { OpenPercentBeforeStop = 100, OpenRecordsBeforeStop = OrderCount });
-        var working = Task.Run(async () => await engine.WorkOn(await engine.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None));
-        await WaitUntilOnlyTheJobIsMissing(world, script.Name);
+        var settings = TestWorld.QuickSettings with { OpenPercentBeforeStop = 100, OpenRecordsBeforeStop = OrderCount };
+        var opened = await world.CreateEngine(CreateScript(world, isSource), settings).OpenOrJoin(new RunRequest(), CancellationToken.None);
+        var working = Task.WhenAll(Enumerable.Range(1, pods).Select(_ => Task.Run(() => world.CreateEngine(CreateScript(world, isSource), settings).WorkOn(opened, CancellationToken.None))));
+        await WaitUntilOnlyTheJobIsMissing(world, opened.ScriptName);
         foreach (var (id, document) in copies) await world.Index.Put(moved, id, document);
         Expect.That(!working.IsCompleted, "the run to wait for the job");
         if (!isReadable) await world.Index.SwitchAlias(old, moved);
-        await world.Index.DeleteIndex(old);
-        var run = await working;
+        if (!keepsOldIndex) await world.Index.DeleteIndex(old);
+        var run = (await working)[0];
         Expect.Equal(RunState.Passed, run.State, $"state after the job. {run.Reason} {(await world.ReportOn(run)).FirstItems.FirstOrDefault()?.Reason}");
         var lost = (await world.Index.ReadAll(moved)).Values.Count(document => document["note"]?.ToString() != NewNote);
         Expect.Equal(0, lost, "documents that lost their new value");
+    }
+
+    private static async Task EndOfJobIsNoticed()
+    {
+        const string Old = "x-2026.09.01-y", Moved = "x-old-2026-09", Alias = "read-x";
+        var hasEnded = false;
+        using var server = new HttpClient(new AnsweringHandler(request =>
+        {
+            if (!request.RequestUri!.AbsolutePath.EndsWith("/_alias", StringComparison.Ordinal))
+            {
+                hasEnded = true;
+                return """{ "hits": { "hits": [] } }""";
+            }
+            return hasEnded ? $$$"""{ "{{{Moved}}}": { "aliases": { "{{{Alias}}}": {} } } }""" : $$$"""{ "{{{Old}}}": { "aliases": { "{{{Alias}}}": {} } }, "{{{Moved}}}": { "aliases": {} } }""";
+        })) { BaseAddress = new Uri("http://search/") };
+        var client = new ElasticsearchClient(server);
+        var naming = new IndexNaming([new IndexNameRule(new IndexNamePattern("x-{yyyy}.{mm}.{dd}-y"), LastDays: 90), new IndexNameRule(new IndexNamePattern("x-old-{yyyy}-{mm}"))]);
+        var index = new ElasticsearchIndex(client, Alias, new IndexFamilyReader(client, Alias, naming), new IndexSchemas(naming, new Dictionary<string, IReadOnlyDictionary<string, string>>()), new NoFollower(), new SamePlaceForAll(client, Alias, null));
+        Expect.Equal(new StructureState(Moved, null), await new ElasticsearchTarget("search", index, ElasticsearchValueFormat.Default).ReadStructure(CancellationToken.None), "the new index, because the old one was gone when the run asked for its documents");
     }
 
     private static async Task OthersAreLeftAlone()

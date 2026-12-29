@@ -10,8 +10,8 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
 
     private readonly SemaphoreSlim reading = new(1);
     private readonly Stopwatch clock = Stopwatch.StartNew();
-    private IndexFamily? remembered;
-    private TimeSpan rememberedUntil;
+    private Answer? newest;
+    private long forgottenAt = -1;
 
     public IndexNaming Naming => naming;
 
@@ -26,7 +26,7 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
         await reading.WaitAsync(cancellation);
         try
         {
-            return remembered is not null && clock.Elapsed < rememberedUntil ? remembered : await ReadNow(cancellation);
+            return newest is { } known && known.AskedAt > Interlocked.Read(ref forgottenAt) && Stopwatch.GetElapsedTime(known.AskedAt, clock.ElapsedTicks) < TimeToRemember ? known.Family : await ReadNow(cancellation);
         }
         finally
         {
@@ -36,12 +36,14 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
 
     public async Task<IndexFamily> ReadNow(CancellationToken cancellation)
     {
-        var startedAt = clock.Elapsed;
+        var askedAt = clock.ElapsedTicks;
         var aliasesByIndex = await client.Get($"{string.Join(',', naming.Wildcards.Prepend(alias))}/_alias", cancellation);
         var family = Describe(aliasesByIndex);
-        (remembered, rememberedUntil) = (family, startedAt + TimeToRemember);
+        if (newest is not { } known || known.AskedAt < askedAt) newest = new(family, askedAt);
         return family;
     }
+
+    public void Forget() => Interlocked.Exchange(ref forgottenAt, clock.ElapsedTicks);
 
     private IndexFamily Describe(JsonObject aliasesByIndex)
     {
@@ -55,4 +57,6 @@ public sealed class IndexFamilyReader(ElasticsearchClient client, string alias, 
         var replaced = others.Where(other => readable.Any(current => naming.IsNewerVersion(current, other))).ToList();
         return new IndexFamily(readable, nextByCurrent, replaced, others.Except(replaced).Except(nextByCurrent.Values).ToList());
     }
+
+    private sealed record Answer(IndexFamily Family, long AskedAt);
 }

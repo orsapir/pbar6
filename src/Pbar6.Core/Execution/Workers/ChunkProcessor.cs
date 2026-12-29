@@ -1,3 +1,4 @@
+using Pbar6.Core.Databases.Structure;
 using Pbar6.Core.Execution.Observing;
 using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Execution.Steps;
@@ -13,6 +14,7 @@ public sealed class ChunkProcessor(
     IChunkQueue queue,
     LeaseHolder leases,
     PhaseSteps steps,
+    TargetStructures structures,
     BatchGate gate,
     SpeedLimiter speedLimiter,
     WorkMeter work,
@@ -26,6 +28,7 @@ public sealed class ChunkProcessor(
     {
         await observer.Reached(ExecutionPoint.ChunkClaimed);
         leases.EnsureHeld(chunk);
+        structures.ForgetWhatWasRead();
         var caution = new CarefulMode(settings, await retry.Run(() => queue.ReadStarts(chunk, cancellation), cancellation) + 1);
         var startIsCounted = false;
 
