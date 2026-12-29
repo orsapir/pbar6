@@ -33,7 +33,7 @@ Claude Code stops for a person at three points:
 
 Claude types them. Two things are yours:
 
-- **A run in production.** When Claude starts it, a new window opens on your screen. It shows the whole command and asks you twice. Nothing starts before you answered, and closing the window cancels it. When no window can open, Claude gives you the line for a terminal of your own. When OpenShift does the work, it can also give you the page in GitLab, where you press a button.
+- **A run in production.** When Claude starts it, a new window opens on your screen. It shows the whole command and asks you twice. Nothing starts before you answered, and closing the window cancels it. When it has ended, tell Claude: it reads what the window said in `window.txt`, on your computer. When no window can open, Claude gives you the line for a terminal of your own. When OpenShift does the work, it can also give you the page in GitLab, where you press a button.
 - **Deleting,** in every place. The same window asks you to type DELETE. See [commands.md](commands.md#nothing-is-deleted-without-your-word).
 - **What stays open until you stop it,** such as `.\pbar playground` and `.\pbar ui`.
 

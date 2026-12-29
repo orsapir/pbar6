@@ -47,7 +47,7 @@ It shows the whole command before, and which servers it can change. With another
 | Where | How you answer |
 | --- | --- |
 | In a terminal | You type both answers |
-| With Claude Code | It can't answer for you. On Windows a new window opens with both questions. Elsewhere Claude shows you the command, and you type it in a terminal of your own |
+| With Claude Code | It can't answer for you. On Windows a new window opens with both questions. When it has ended, tell Claude: it reads `window.txt`, a copy of what the last window said. Elsewhere Claude shows you the command, and you type it in a terminal of your own |
 | In the pages | Two windows, one after the other. The server checks both answers again |
 | In GitLab | You type both into `PBAR_CONFIRM`, such as `prod1 YES` |
 

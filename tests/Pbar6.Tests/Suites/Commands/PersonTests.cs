@@ -50,7 +50,7 @@ public static class PersonTests
         var window = new MadeUpWindow { CanOpen = true };
         var problem = await Expect.Throws<UserDecisionNeededException>(() => Start("run", isProduction: true, isClaude: true, window: window));
         Expect.Equal("orders-fix run --on prod1", string.Join(' ', window.Opened.Single()), "words that the window takes over");
-        Expect.That(problem.Message.Contains("A new window opened on their screen, with 2 questions"), $"who answers now, but it says: {problem.Message}");
+        Expect.That(problem.Message.Contains("A new window opened on their screen, with 2 questions") && problem.Message.Contains("read window.txt"), $"who answers now, but it says: {problem.Message}");
         problem = await Expect.Throws<UserDecisionNeededException>(() => Start("run", isProduction: true, isClaude: true));
         Expect.That(problem.Message.Contains("'run'") && problem.Message.Contains("nothing was started") && problem.Message.Contains("terminal of their own"), $"what the person does without a window, but it says: {problem.Message}");
     }

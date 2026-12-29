@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration;
 using Serilog;
 using Serilog.Events;
@@ -13,12 +14,12 @@ public static class LoggingServices
     public static ILoggingBuilder AddPbar6Logging(this ILoggingBuilder logging, LoggingSettings settings)
     {
         ITextFormatter formatter = settings.Format == LoggingSettings.JsonFormat ? new JsonLineFormatter() : new PlainTextFormatter();
-        var logger = new LoggerConfiguration()
+        var configuration = new LoggerConfiguration()
             .MinimumLevel.Is(Enum.Parse<LogEventLevel>(settings.Level, ignoreCase: true))
             .MinimumLevel.Override(FrameworkCategory, LogEventLevel.Warning)
-            .WriteTo.Console(formatter, standardErrorFromLevel: LogEventLevel.Warning)
-            .CreateLogger();
+            .WriteTo.Console(formatter, standardErrorFromLevel: LogEventLevel.Warning);
+        if (Environment.GetEnvironmentVariable(PersonWindow.Variable) is { Length: > 0 } file) configuration.WriteTo.Sink(new WindowCopy(file));
         logging.SetMinimumLevel(LogLevel.Trace);
-        return logging.AddSerilog(logger, dispose: true);
+        return logging.AddSerilog(configuration.CreateLogger(), dispose: true);
     }
 }

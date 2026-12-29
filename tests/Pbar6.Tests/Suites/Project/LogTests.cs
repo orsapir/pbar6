@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Hosting.Logs;
 using Pbar6.Tests.Running;
+using Pbar6.Tests.World.Helpers;
 using Pbar6.Web.Jobs.Running;
 using Serilog;
 using Serilog.Core;
@@ -19,6 +21,8 @@ public static class LogTests
         new("a log line for a log system is one JSON object with every detail", LogSystemsReadJson),
         new("a log line of a worker says which run and which worker", WorkersAreNamed),
         new("a program that a worker starts keeps the level and the fields of its log lines", ProgramLinesKeepFields),
+        new("people always read text, and only a pod writes JSON", OnlyPodsWriteJson),
+        new("a window for the person leaves a copy of everything it said", WindowLeavesCopy),
     ];
 
     private static Task PeopleReadMessages()
@@ -60,6 +64,27 @@ public static class LogTests
         foreach (var text in new[] { "only text", "[1, 2]", "{ \"a\": 1 }", "{ broken" })
             Expect.Equal((LogLevel.Warning, text, 0), (ProgramLogLine.Read(text, true).Level, ProgramLogLine.Read(text, true).Message, ProgramLogLine.Read(text, true).Fields.Count), "any other line");
         return Task.CompletedTask;
+    }
+
+    private static Task OnlyPodsWriteJson()
+    {
+        var settings = new LoggingSettings { Format = LoggingSettings.JsonFormat, Level = "Debug" };
+        Expect.Equal((LoggingSettings.PlainFormat, "Debug"), (LoggingChoice.Choose(settings, null, isInPod: false).Format, LoggingChoice.Choose(settings, null, isInPod: false).Level), "format and level on a computer");
+        Expect.Equal(LoggingSettings.JsonFormat, LoggingChoice.Choose(settings, null, isInPod: true).Format, "format in a pod");
+        Expect.Equal(LoggingSettings.PlainFormat, LoggingChoice.Choose(settings, LoggingSettings.PlainFormat, isInPod: true).Format, "format that a program asked for");
+        return Task.CompletedTask;
+    }
+
+    private static async Task WindowLeavesCopy()
+    {
+        using var folder = new TemporaryFolder();
+        var file = Path.Combine(folder.Path, "window.txt");
+        await File.WriteAllTextAsync(file, "");
+        using (var serilog = new LoggerConfiguration().WriteTo.Sink(new WindowCopy(file)).CreateLogger())
+            await Task.WhenAll(Enumerable.Range(1, 40).Select(number => Task.Run(() => serilog.Information("Line {Number} of Übergröße", number))));
+        var lines = await File.ReadAllLinesAsync(file);
+        Expect.Equal(40, lines.Distinct().Count(), "different lines");
+        Expect.That(lines.All(line => line.StartsWith("Line ", StringComparison.Ordinal) && line.EndsWith(" of Übergröße", StringComparison.Ordinal)), $"whole lines, but there is {string.Join(" | ", lines.Take(3))}");
     }
 
     private static string Write(ITextFormatter formatter, LogEventLevel level, Exception? exception = null)

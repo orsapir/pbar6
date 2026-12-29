@@ -12,7 +12,7 @@ The person should see that pbar works, and never be scared. One small step at a 
 3. **Steps 1 to 4 only look.** Do them one after the other: `./pbar.cmd test 1 --on load`, then `test 2`, `test 3` and `test 4`. After each one, say in one sentence what it showed.
 4. **Steps 5 to 9 write only into the two tables of pbar.** Before each one, say in one sentence what it does, and then start it. Claude Code asks the person each time. Steps 8 and 9 wait for a schedule and take up to 2 minutes, so give the command 10 minutes of time.
 5. **Step 10 starts one job in OpenShift.** Ask before. Leave it out when the person does not use OpenShift.
-6. **The end.** `./pbar.cmd test 11 --on load` shows what the test left behind, and deletes nothing. Ask: "Shall I delete exactly this? It harms nobody." Only after a yes, run `./pbar.cmd test 11 --may-delete --on load`. pbar then asks the person once more, in a window on their screen.
+6. **The end.** `./pbar.cmd test 11 --on load` shows what the test left behind, and deletes nothing. Ask: "Shall I delete exactly this? It harms nobody." Only after a yes, run `./pbar.cmd test 11 --may-delete --on load`. pbar then asks the person once more, in a window on their screen. When they say that it has ended, read `window.txt`.
 7. **Tell the result in a small table:** the step, and passed or not. Then offer the next small step: `./pbar.cmd SCRIPT try --on load` with a script and dates of their choice, which also changes nothing.
 
 Rules:

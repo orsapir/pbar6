@@ -25,7 +25,7 @@ When wrong or missing data in production must be repaired, read `docs/repair.md`
     - Ask for the dates again. For production they are often others than on load
     - Say in one sentence what will change, how many records, and on which servers. Say clearly that there is no undo: a mistake is corrected with a better script
     - Start `./pbar.cmd NAME run --on PRODUCTION DATES --full` once. A window opens on their screen, shows this command, and asks them twice. In production it stops after the small run
-    - Wait until they say that the window has ended. Then run `./pbar.cmd NAME status --on PRODUCTION`, and look at the changed records together, without pbar6
+    - Wait until they say that the window has ended. Then read `window.txt`: it has the result, and the first ten changed records with their old and new values. Show them to the person, and look at these records together, without pbar6
     - Only after their yes, start `./pbar.cmd NAME run --on PRODUCTION DATES`. The window asks them twice again
     - When pbar6 says that no window could open, show them the same commands with `.\pbar`, for PowerShell and outside of Claude Code
     - When `rehearse` suggested OpenShift, use `./pbar.cmd deploy NAME run --on PRODUCTION DATES --full` instead, and after a look the same without `--full`. Do they prefer a button? Add `--link`: it starts nothing, and prints the page in GitLab where they press it

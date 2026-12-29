@@ -1,4 +1,5 @@
 using Pbar6.Core.Problems;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Loading;
 
@@ -8,11 +9,10 @@ public static class LoggingChoice
 {
     public const string FormatVariable = "PBAR6_LOG_FORMAT";
 
-    public static LoggingSettings Read()
-    {
-        var chosen = ReadSettings();
-        return Environment.GetEnvironmentVariable(FormatVariable) is { Length: > 0 } format ? chosen with { Format = format } : chosen;
-    }
+    public static LoggingSettings Read() => Choose(ReadSettings(), Environment.GetEnvironmentVariable(FormatVariable), CommandStarter.IsInPod);
+
+    public static LoggingSettings Choose(LoggingSettings settings, string? wantedFormat, bool isInPod) =>
+        settings with { Format = wantedFormat is { Length: > 0 } ? wantedFormat : isInPod ? settings.Format : LoggingSettings.PlainFormat };
 
     private static LoggingSettings ReadSettings()
     {

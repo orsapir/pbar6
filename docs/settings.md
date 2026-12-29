@@ -97,6 +97,6 @@ Then [test pbar](test.md) in this place, in small steps.
 | `isProduction` | Every place says it. In production there are no simulations, a small run comes first, and a person is asked twice |
 | `topics.NAME.store.keepDays` | Old messages in the table of a store should be deleted. Without it, `capture` deletes nothing |
 | `dataSources.NAME.readOnly` | Scripts may only read there, such as the other production. See [repair.md](repair.md#the-other-production) |
-| `logging.format` | `json` for a log system |
+| `logging.format` | `json` for a log system. It counts only in OpenShift: on a computer, pbar6 always writes text for people |
 
 Everything else has a value that fits most runs.
