@@ -34,9 +34,9 @@ Do one stage at a time, in this order. Read its file first. When its proof works
 | 1. It builds | `stages/1-packages.md` | `./pbar.cmd check` says `right` for every script. First with the packages that were brought along, then with Artifactory |
 | 2. It works on this computer | `stages/2-computer.md` | All tests pass, and `./pbar.cmd orders-details try` shows made-up orders |
 | 3. GitLab checks it | `stages/3-gitlab.md` | The pipeline of `main` is green |
-| 4. It knows the servers | `stages/4-servers.md` | `./pbar.cmd sources --on PLACE` shows a version for each data source |
+| 4. It knows the servers | `stages/4-servers.md` | Steps 1 to 9 of `./pbar.cmd test --on load` pass |
 | 5. There is an image | `stages/5-image.md` | The image is in the registry |
-| 6. It runs on OpenShift | `stages/6-openshift.md` | A small run on load has passed with `pbar deploy` |
+| 6. It runs on OpenShift | `stages/6-openshift.md` | Step 10 of `./pbar.cmd test --on load` passes |
 
 When somebody else has to do something first, such as adding a package, go on with another stage that does not need it.
 

@@ -76,8 +76,10 @@ The run goes at half its speed when the group `billing` has more than 50,000 unr
 ## Keep messages longer than Kafka
 
 ```json
-"store": { "dataSource": "orders-db", "table": "ORDER_EVENTS_LOG", "keepDays": 14 }
+"store": { "dataSource": "orders-db", "table": "ORDER_EVENTS_LOG" }
 ```
+
+**Nothing is deleted from this table,** so it grows. Your database team can clean it. Or say it here, with `"keepDays": 14`: then `capture` deletes older messages by itself.
 
 ```csharp
 return await MessageStore.Of("order-events").Run(args);
@@ -109,7 +111,7 @@ return await Hermeticity.Chain<OrderFacts>("orders")
     .Run(args);
 ```
 
-A message without a body means that the record was deleted. The table only knows the last `keepDays` days, so compare it with records of that time.
+A message without a body means that the record was deleted. With `keepDays`, the table only knows that many days, so compare it with records of that time.
 
 ## On a laptop
 

@@ -1,6 +1,6 @@
 using Pbar6.Core.Runs;
 using Pbar6.Core.Runs.Monitoring;
-using Pbar6.Sql.Storage.RunTables;
+using Pbar6.Sql.Storage.Runs;
 using Pbar6.Tests.Running;
 using Pbar6.Tests.World;
 using Pbar6.Web.Monitoring;

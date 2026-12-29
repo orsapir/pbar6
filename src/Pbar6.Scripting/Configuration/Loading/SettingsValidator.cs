@@ -35,6 +35,8 @@ public static class SettingsValidator
             if (topic.Store is { } store && !settings.DataSources.ContainsKey(store.DataSource)) yield return $"the store of the topic '{name}' names the data source '{store.DataSource}', which does not exist";
             if (topic.Consumers.Count > 0 && settings.Execution.MaxRecordsPerSecond is null) yield return $"the topic '{name}' has 'consumers', so execution needs maxRecordsPerSecond as the highest speed";
         }
+        if (settings.IsProduction && settings.Execution.MaxRecordsPerSecond is null)
+            yield return "this place is production, so execution needs maxRecordsPerSecond: how many records per second its databases can take besides their own work. Begin with 2000";
         if (settings.DataSources.Values.Any(source => source.Load is not null) && settings.Execution.MaxRecordsPerSecond is null)
             yield return "a data source has 'load', so execution needs maxRecordsPerSecond as the highest speed";
     }

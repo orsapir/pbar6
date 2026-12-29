@@ -6,18 +6,16 @@ using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Rows;
 
-namespace Pbar6.Sql.Storage.RunTables;
+namespace Pbar6.Sql.Storage.Runs;
 
 public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
 {
     private const int MillisecondsPerSecond = 1_000;
     private const int ChunksPerPoint = 3;
 
-    public Task<IReadOnlyList<StartedRun>> ListNewest(int count, CancellationToken cancellation) => Query<IReadOnlyList<StartedRun>>([], async session =>
-        await session.Read(session.Dialect.LimitRows($"{RunRows.Select} order by ID desc", count), ReadRun), cancellation);
+    public Task<IReadOnlyList<StartedRun>> ListNewest(int count, CancellationToken cancellation) => Query<IReadOnlyList<StartedRun>>([], session => new RunShelf(session).FindNewest(count), cancellation);
 
-    public Task<StartedRun?> Find(long runId, CancellationToken cancellation) => Query<StartedRun?>(null, async session =>
-        (await session.Read($"{RunRows.Select} where ID = :run_id", ReadRun, ("run_id", runId))).SingleOrDefault(), cancellation);
+    public Task<StartedRun?> Find(long runId, CancellationToken cancellation) => Query<StartedRun?>(null, async session => (await new RunShelf(session).Find([runId])).SingleOrDefault(), cancellation);
 
     public Task<IReadOnlyList<RunOverview>> Describe(IReadOnlyList<StartedRun> runs, TimeSpan seenWithin, CancellationToken cancellation) =>
         runs.Count == 0 ? Task.FromResult<IReadOnlyList<RunOverview>>([]) : Query<IReadOnlyList<RunOverview>>([], session => Describe(session, runs, seenWithin), cancellation);
@@ -32,17 +30,18 @@ public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
     public Task<SpeedHistory> ReadSpeed(long runId, int mostPoints, CancellationToken cancellation) => Query(SpeedHistory.Empty, async session =>
     {
         SqlArgument run = ("run_id", runId);
-        var borders = (await session.Read($"select CREATED_AT, coalesce((select max(FINISHED_AT) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished}), CREATED_AT) from {RunRows.Table} where ID = :run_id", row => (Start: row.Number(0), End: row.Number(1)), run)).SingleOrDefault();
+        var start = (await new RunShelf(session).Find([runId])).SingleOrDefault()?.StartedAt.ToUnixTimeMilliseconds() ?? 0;
+        var end = Math.Max(start, await session.ReadNumber($"select max(FINISHED_AT) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished}", run));
         var finishedChunks = await session.ReadNumber($"select count(*) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished}", run);
         var usefulPoints = Math.Clamp(finishedChunks / ChunksPerPoint, 1, mostPoints);
-        var width = (int)Math.Max(MillisecondsPerSecond, Math.Ceiling((borders.End - borders.Start + 1) / (double)usefulPoints / MillisecondsPerSecond) * MillisecondsPerSecond);
-        var from = $"FINISHED_AT - {session.Dialect.Remainder($"(FINISHED_AT - {borders.Start})", width)}";
-        var points = await session.Read($"select {from}, PHASE, sum(READ_COUNT) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished} and FINISHED_AT >= {borders.Start} group by {from}, PHASE order by 1, 2", row => new SpeedPoint(ToTime(row.Number(0)), (RunPhase)row.Number(1), row.Number(2)), run);
+        var width = (int)Math.Max(MillisecondsPerSecond, Math.Ceiling((end - start + 1) / (double)usefulPoints / MillisecondsPerSecond) * MillisecondsPerSecond);
+        var from = $"FINISHED_AT - {session.Dialect.Remainder($"(FINISHED_AT - {start})", width)}";
+        var points = await session.Read($"select {from}, PHASE, sum(READ_COUNT) from {TaskTable.Name} where RUN_ID = :run_id and {TaskTable.IsFinished} and FINISHED_AT >= {start} group by {from}, PHASE order by 1, 2", row => new SpeedPoint(ToTime(row.Number(0)), (RunPhase)row.Number(1), row.Number(2)), run);
         return new SpeedHistory(width / MillisecondsPerSecond, points);
     }, cancellation);
 
     private Task<T> Query<T>(T answerWithoutTables, Func<SqlSession, Task<T>> work, CancellationToken cancellation) => database.Query(async session =>
-        (await session.Read(session.Dialect.SelectTableNames, row => row.Text(0))).Contains(RunRows.Table) ? await work(session) : answerWithoutTables, cancellation);
+        await MemoryTable.Exists(session) ? await work(session) : answerWithoutTables, cancellation);
 
     private static async Task<IReadOnlyList<RunOverview>> Describe(SqlSession session, IReadOnlyList<StartedRun> runs, TimeSpan seenWithin)
     {
@@ -65,8 +64,6 @@ public sealed class SqlRunMonitor(SqlDatabase database) : IRunMonitor
 
     private static async Task<Dictionary<long, long>> ReadNumbers(SqlSession session, string sql, SqlArgument[] arguments) =>
         (await session.Read(sql, row => (RunId: row.Number(0), Number: row.Number(1)), arguments)).ToDictionary(row => row.RunId, row => row.Number);
-
-    private static StartedRun ReadRun(SqlRow row) => new(RunRows.Read(row), ToTime(row.Number(RunRows.CreatedAtColumn)));
 
     private static DateTimeOffset ToTime(long milliseconds) => DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
 }

@@ -35,7 +35,7 @@ public static class AttentionTests
         var run = await world.RunToEnd(script);
         Expect.Equal(RunState.NeedsDecision, run.State, "state before the retry");
         foreach (var id in (string[])["70", "420"]) await world.Tables.Save(world.OriginalOrders[id], CancellationToken.None);
-        Expect.Equal(2, await world.Storage.Control.RetryOpenRecords(run.Id, CancellationToken.None), "records sent back");
+        Expect.Equal(2, await world.Storage.Control.RetryOpenRecords(run.Id, mayDelete: false, CancellationToken.None), "records sent back");
         Expect.Equal(RunState.Passed, (await world.RunToEnd(script)).State, "state after the retry");
         await Verify.EveryCountryIsFilled(world);
     }

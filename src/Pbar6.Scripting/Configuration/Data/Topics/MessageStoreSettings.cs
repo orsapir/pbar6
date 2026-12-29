@@ -10,6 +10,6 @@ public sealed record MessageStoreSettings
     [Description("The table. pbar6 creates it. It must not be a table of somebody else")]
     public required string Table { get; init; }
 
-    [Description("Messages are deleted after this many days")]
-    public int KeepDays { get; init; } = 14;
+    [Description("Messages that are older than this many days are deleted from this table. Without it, nothing is ever deleted, and the table grows")]
+    public int? KeepDays { get; init; }
 }

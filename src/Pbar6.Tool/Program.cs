@@ -1,20 +1,27 @@
 using Microsoft.Extensions.DependencyInjection;
+using Pbar6.MadeUp;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration;
 using Pbar6.Scripting.Configuration.Loading;
 using Pbar6.Scripting.Hosting;
+using Pbar6.Sql.Storage;
 using Pbar6.Tool;
 using Pbar6.Tool.Commands.Data;
 using Pbar6.Tool.Commands.Deploying;
 using Pbar6.Tool.Commands.Scripts;
+using Pbar6.Tool.Commands.Testing;
 using Pbar6.Tool.Deploying;
 using Pbar6.Tool.Deploying.Outside;
 using Pbar6.Tool.Repository;
 using Pbar6.Tool.Repository.Programs;
+using Pbar6.Tool.Schedules;
 using Pbar6.Tool.Templates;
 using Pbar6.Tool.Templates.Tables;
+using Pbar6.Tool.Testing;
 
+CommandStarter.RememberWords(args);
 var choice = PlaceChoice.Read(args);
 if (choice.Place is not null) Environment.SetEnvironmentVariable(SettingsFiles.PlaceVariable, choice.Place);
 
@@ -42,5 +49,14 @@ return await CommandHost.Run([.. choice.OtherWords], services =>
     services.AddCommand<PlaygroundCommand>();
     services.AddCommand<UiCommand>();
     services.AddCommand<DeployCommand>();
+    services.AddTaskStorage();
+    services.AddSingleton(provider => new ScheduleStore(provider.GetRequiredService<TaskDatabase>().Database));
+    services.AddSingleton(provider => new NotesTarget(provider.GetRequiredService<TaskDatabase>().Database));
+    services.AddSingleton<TestWorker>();
+    services.AddSingleton<RunTest>();
+    services.AddSingleton<ScheduleTest>();
+    services.AddSingleton<TestLeftovers>();
+    services.AddSingleton<TestSteps>();
+    services.AddCommand<TestCommand>();
     services.AddFallbackCommand<RunScriptCommand>();
 }, new LoggingSettings());

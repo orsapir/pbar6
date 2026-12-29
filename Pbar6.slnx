@@ -8,6 +8,7 @@
     <Project Path="scripts/orders-hermetic/orders-hermetic.csproj" />
     <Project Path="scripts/orders-missing/orders-missing.csproj" />
     <Project Path="scripts/orders-risk/orders-risk.csproj" />
+    <Project Path="scripts/pbar-test/pbar-test.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Pbar6.Core/Pbar6.Core.csproj" />
@@ -19,6 +20,7 @@
     <Project Path="src/Pbar6.Kafka/Pbar6.Kafka.csproj" />
     <Project Path="src/Pbar6.Laptop/Pbar6.Laptop.csproj" />
     <Project Path="src/Pbar6.LaptopServer/Pbar6.LaptopServer.csproj" />
+    <Project Path="src/Pbar6.MadeUp/Pbar6.MadeUp.csproj" />
     <Project Path="src/Pbar6.Oracle/Pbar6.Oracle.csproj" />
     <Project Path="src/Pbar6.Scripting/Pbar6.Scripting.csproj" />
     <Project Path="src/Pbar6.Sql/Pbar6.Sql.csproj" />

@@ -8,6 +8,7 @@ settings.json
 .vs/
 .idea/
 company/found.txt
+/window.txt
 company/sdk/
 pbar6-for-work/
 pbar6-for-work.zip

@@ -55,7 +55,7 @@ public static class DateTests
         var ended = await helper.WorkOn(await helper.OpenOrJoin(new RunRequest(), CancellationToken.None), CancellationToken.None);
         Expect.Equal(run.Id, ended.Id, "run that was helped");
         Expect.Equal((long)inside.Count, (await world.ReportOn(ended)).CountsOf(RunPhase.Work).Read, "records that the helper read");
-        await world.Storage.Control.StartUndo(run.Id, script.Version, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, script.Version, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await helper.WorkOn(await world.Storage.Runs.Get(run.Id, CancellationToken.None), CancellationToken.None)).State, "state after undo");
     }
 

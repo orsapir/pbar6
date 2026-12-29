@@ -34,7 +34,7 @@ public static class RepairTests
         await using var world = await TestWorld.Create(OrderCount);
         var run = await Repair(world);
         await Verify.EveryCountryIsFilled(world);
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(world.CreateScript(FillEmptyCountries()))).State, "state after undo");
         await Verify.NothingChanged(world);
     }

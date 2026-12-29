@@ -2,6 +2,7 @@ import { post } from '../common/api.js';
 import { h, show } from '../common/dom.js';
 import { findPlace, loadContents, session } from '../common/session.js';
 import { notice, openDialog, showProblem } from '../parts/dialogs.js';
+import { askPerson } from '../parts/questions.js';
 import { openJob } from './activity.js';
 import { createField, readField } from './commandFields.js';
 import { createDateFields } from './dateFields.js';
@@ -9,6 +10,7 @@ import { createDateFields } from './dateFields.js';
 const effects = ['nothing', 'files', 'ownTables', 'yourData'];
 const personInputs = ['by', 'owner'];
 const everything = 'everything';
+const mayDelete = 'may-delete';
 
 export async function openCommand({ place, form, script, variants = [], variant, values = {}, hasDates = true }) {
   const sources = await loadContents(place).catch(() => ({ indices: [], topics: [], datasets: [], dataSources: [] }));
@@ -19,8 +21,6 @@ export async function openCommand({ place, form, script, variants = [], variant,
   const effect = h('div');
   const problem = h('div');
   const submit = h('button', { class: 'button main' }, form.title);
-  const confirmation = h('input', { type: 'text', id: 'confirmation', autocomplete: 'off', spellcheck: 'false' });
-  const confirmField = h('div', { class: 'field', hidden: true }, h('label', { for: 'confirmation' }, `Type ${place} to confirm`), confirmation);
   const variantSelect = h('select', { id: 'variant' }, h('option', { value: '' }, 'None, the normal data sources'), variants.map(name => h('option', { value: name }, name)));
   variantSelect.value = variant ?? '';
 
@@ -33,7 +33,7 @@ export async function openCommand({ place, form, script, variants = [], variant,
     lacksDates && notice('A run needs dates, and this script does not say which field holds them. Add .DateField(row => row.SomeDate) to the script first.', true),
     !hasDates && !lacksDates && form.inputs.some(input => input.kind === 'time' || input.name === 'last-hours') && h('p', { class: 'quiet small' }, `To choose dates here, add ${canTakeEverything ? 'date: row => row.SomeDate to each table in the script' : '.DateField(row => row.SomeDate) to the script'}.`),
     rare.length > 0 && h('details', {}, h('summary', {}, 'More options'), rare.map(input => createField(input, sources, values[input.name]))),
-    effect, confirmField, problem,
+    effect, problem,
     h('footer', {}, h('button', { class: 'button', type: 'button', onclick: () => dialog.close() }, 'Cancel'), submit));
   const dialog = openDialog(body);
   refresh();
@@ -45,18 +45,25 @@ export async function openCommand({ place, form, script, variants = [], variant,
     const changesData = strongest === 'yourData';
     const isForbidden = isProduction && effects.indexOf(strongest) >= effects.indexOf('ownTables') && !session.mayChangeProduction;
     const isFinal = chosen.includes('yourData');
-    const needsName = isProduction && changesData;
-    confirmField.hidden = !needsName || isForbidden;
-    submit.disabled = isForbidden || lacksDates || (needsName && confirmation.value !== place);
-    submit.className = `button ${isFinal || needsName ? 'danger' : 'main'}`;
+    submit.disabled = isForbidden || lacksDates;
+    submit.className = `button ${isFinal || (isProduction && changesData) ? 'danger' : 'main'}`;
     show(effect, describe(strongest, isForbidden, isFinal));
   }
 
   function describe(strongest, isForbidden, isFinal) {
     if (isForbidden) return notice(`This page may only look at ${place}, because it is production.`);
     if (isFinal) return notice("This can't be undone.", true);
-    if (strongest === 'yourData') return notice(`This changes data on ${place}.`);
+    if (strongest === 'yourData') return notice(`This changes data on ${place}.${findPlace(place)?.isProduction ? ' You are asked twice before it starts.' : ''}`);
     return strongest === 'nothing' && h('p', { class: 'quiet small' }, 'This only reads. Nothing is changed.');
+  }
+
+  function needsPerson(given) {
+    return form.needsPerson || form.effect === 'yourData' || inputs.some(input => given[input.name] && (input.needsPerson || input.effect === 'yourData'));
+  }
+
+  function describeWish(given) {
+    const chosen = inputs.filter(input => given[input.name]).map(input => (input.kind === 'switch' ? input.label : `${input.label}: ${(input.kind === 'time' ? given[input.name].map(moment => new Date(Number(moment)).toLocaleString()) : given[input.name]).join(', ')}`));
+    return `${script ? `${form.title}: ${script}` : form.title}, on ${place}. ${chosen.join('. ')}`;
   }
 
   async function start(event) {
@@ -70,7 +77,12 @@ export async function openCommand({ place, form, script, variants = [], variant,
     submit.disabled = true;
     try {
       const given = Object.fromEntries(inputs.map(input => [input.name, readField(body, input)]).filter(([, value]) => value.length > 0));
-      const job = await post('/api/jobs', { place, script, variant: variantSelect.value || null, command: form.name, inputs: given, confirmation: confirmation.value || null });
+      const answers = await askPerson(place, describeWish(given), { changesData: needsPerson(given), mayDelete: Boolean(given[mayDelete]), onlyOwnTables: form.effect !== 'yourData' && !inputs.some(input => given[input.name] && input.effect === 'yourData') });
+      if (answers === null) {
+        refresh();
+        return;
+      }
+      const job = await post('/api/jobs', { place, script, variant: variantSelect.value || null, command: form.name, inputs: given, answers });
       dialog.close();
       openJob(job.id);
     } catch (failure) {

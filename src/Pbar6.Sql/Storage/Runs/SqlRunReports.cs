@@ -5,7 +5,7 @@ using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Rows;
 
-namespace Pbar6.Sql.Storage.RunTables;
+namespace Pbar6.Sql.Storage.Runs;
 
 public sealed class SqlRunReports(SqlDatabase database, IRunRepository runs) : IRunReports
 {

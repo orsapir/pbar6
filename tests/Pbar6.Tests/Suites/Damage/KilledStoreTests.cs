@@ -77,6 +77,7 @@ public static class KilledStoreTests
     {
         var settings = new
         {
+            IsProduction = false,
             TaskStorage = "orders-db",
             DataSources = new Dictionary<string, object>
             {

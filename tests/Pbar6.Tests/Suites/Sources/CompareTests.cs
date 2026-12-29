@@ -23,6 +23,7 @@ public static class CompareTests
     [
         new("comparing two indices shows every kind of difference and changes nothing", ComparingChangesNothing),
         new("two indices are repaired only before the switch, in the right order, and for the right month", WrongRepairsAreRefused),
+        new("a repair of an index deletes nothing by itself, and says what is left", RepairDeletesOnlyWhenAsked),
         new("a repair stops when the switch happens in the middle", RepairStopsAtSwitch),
         new("the comparison of an index that does not exist says so", UnknownIndexIsExplained),
     ];
@@ -38,7 +39,7 @@ public static class CompareTests
 
         var output = new RecordedOutput();
         new ComparisonPrinter(output).Print(result, world.Index.MainIndex, world.Index.NextIndex);
-        Expect.That(output.Lines.Any(line => line.Contains(ExtraOrder) && line.Contains("DELETE")), $"a warning about {ExtraOrder}, but it says: {string.Join("; ", output.Lines)}");
+        Expect.That(output.Lines.Any(line => line.Contains(ExtraOrder) && line.Contains("A repair leaves them there")), $"a warning about {ExtraOrder}, but it says: {string.Join("; ", output.Lines)}");
 
         var after = await world.Index.ReadAll(world.Index.NextIndex);
         Expect.That(before.Count == after.Count && before.All(document => JsonValues.AreSame(document.Value, after[document.Key])), "the new index to be as before");
@@ -57,13 +58,28 @@ public static class CompareTests
         await ExpectRefusal(world, current, next, "the switch has happened");
     }
 
+    private static async Task RepairDeletesOnlyWhenAsked()
+    {
+        await using var world = await CreateDifferentIndices();
+        var (current, next) = (world.Index.MainIndex, world.Index.NextIndex);
+        var careful = await IndexComparisons.CreateRepair(world).Repair(current, next, mayDelete: false, CancellationToken.None);
+        Expect.Equal((2L, ExtraOrder, true, false), (careful.Repaired, careful.OnlyInNew.Single(), careful.IsDone, careful.AreEqual), "result without a permission to delete");
+        Expect.Equal(OrderCount + 1, (await world.Index.ReadAll(next)).Count, "documents, with the one that only the new index has");
+        var output = new RecordedOutput();
+        new ComparisonPrinter(output).Print(careful, next, "pbar compare A B --index orders --repair");
+        Expect.That(output.Lines.Single() is var line && line.Contains(ExtraOrder) && line.Contains("--repair --may-delete"), $"what to type when it should go, but it says: {output.Lines.Single()}");
+        var allowed = await IndexComparisons.CreateRepair(world).Repair(current, next, mayDelete: true, CancellationToken.None);
+        Expect.Equal((1L, true), (allowed.Repaired, allowed.AreEqual), "result with the permission");
+        Expect.Equal(OrderCount, (await world.Index.ReadAll(next)).Count, "documents after that");
+    }
+
     private static async Task RepairStopsAtSwitch()
     {
         var moment = new ActsDuringFirstWrite();
         await using var world = await TestWorld.Create(OrdersOfTwoParts, faults: moment);
         await world.Index.CreateIndexWithoutAlias(world.Index.NextIndex);
         moment.Act = () => world.Index.SwitchAlias(world.Index.MainIndex, world.Index.NextIndex);
-        var problem = await Expect.Throws<UserDecisionNeededException>(() => IndexComparisons.CreateRepair(world).Repair(world.Index.MainIndex, world.Index.NextIndex, CancellationToken.None));
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => IndexComparisons.CreateRepair(world).Repair(world.Index.MainIndex, world.Index.NextIndex, mayDelete: false, CancellationToken.None));
         Expect.That(problem.Message.Contains("the switch has happened"), $"the reason, but it says: {problem.Message}");
         var copied = (await world.Index.ReadAll(world.Index.NextIndex)).Count;
         Expect.That(copied is > 0 and < OrdersOfTwoParts, $"only the part before the switch, but {copied} documents were copied");
@@ -79,7 +95,7 @@ public static class CompareTests
     private static async Task ExpectRefusal(TestWorld world, string oldIndex, string newIndex, string reason)
     {
         var before = await world.Index.ReadAll(world.Index.NextIndex);
-        var problem = await Expect.Throws<UserDecisionNeededException>(() => IndexComparisons.CreateRepair(world).Repair(oldIndex, newIndex, CancellationToken.None));
+        var problem = await Expect.Throws<UserDecisionNeededException>(() => IndexComparisons.CreateRepair(world).Repair(oldIndex, newIndex, mayDelete: true, CancellationToken.None));
         Expect.That(problem.Message.Contains(reason), $"'{reason}', but it says: {problem.Message}");
         Expect.Equal(before.Count, (await world.Index.ReadAll(world.Index.NextIndex)).Count, "documents after the refusal");
     }

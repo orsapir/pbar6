@@ -22,6 +22,7 @@ public static class MessageStoreTests
         new("stored messages keep the contract of a source", StoredMessagesKeepContract),
         new("the newest message of a record counts, and a deleted record is gone", NewestMessageCounts),
         new("old messages are deleted from the table, and the store goes on after them", OldMessagesAreDeleted),
+        new("no message is deleted from the table, unless the settings say keepDays", NothingIsDeletedByItself),
         new("a message that is not text stops the store and is not lost", BinaryMessageStopsStore),
     ];
 
@@ -97,6 +98,18 @@ public static class MessageStoreTests
         Expect.Equal(40L, await world.Log.DeleteOlderThan(TimeSpan.FromMilliseconds(10), CancellationToken.None), "deleted messages");
         await OrderEvents.Send(world.Address, world.Topic, MadeUpData.CreateOrders(20, 6));
         Expect.Equal(20L, await world.CreateCapture().Run(true, CancellationToken.None), "messages copied after that");
+    }
+
+    private static async Task NothingIsDeletedByItself()
+    {
+        await using var world = await TopicWorld.Create(10);
+        await world.CreateCapture().Run(true, CancellationToken.None);
+        await world.Inner.ExecuteSql($"update {TopicWorld.StoreTable} set CAPTURED_AT = CAPTURED_AT - {(long)TimeSpan.FromDays(100).TotalMilliseconds}");
+        await OrderEvents.Send(world.Address, world.Topic, MadeUpData.CreateOrders(20, 6));
+        await world.CreateCapture().Run(true, CancellationToken.None);
+        Expect.Equal(60L, await Count(world), "messages without keepDays, although 40 of them are 100 days old");
+        await world.CreateCapture(world.Settings with { Store = world.Settings.Store! with { KeepDays = 14 } }).Run(true, CancellationToken.None);
+        Expect.Equal(20L, await Count(world), "messages with keepDays");
     }
 
     private static async Task BinaryMessageStopsStore()

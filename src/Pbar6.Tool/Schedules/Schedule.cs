@@ -1,6 +1,6 @@
 using Pbar6.Core.Records.Reading;
 
-namespace Pbar6.Web.Schedules;
+namespace Pbar6.Tool.Schedules;
 
 public sealed record Schedule(
     long Id, string Script, string? Variant, Rhythm Rhythm, int? LastHours, bool IsActive, string CreatedBy,

@@ -13,6 +13,8 @@ public sealed record RunRequest(string? Name = null, bool StartNew = false, int?
 
     public bool KeepOldValues { get; init; }
 
+    public bool MayDelete { get; init; }
+
     public bool CostIsAccepted { get; init; }
 
     public bool SizeIsAccepted { get; init; }

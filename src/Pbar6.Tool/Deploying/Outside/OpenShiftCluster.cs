@@ -9,6 +9,7 @@ namespace Pbar6.Tool.Deploying.Outside;
 public sealed class OpenShiftCluster(PlatformSettings settings) : ICluster
 {
     private const int MostLines = 5_000;
+    private const string Paused = """{"spec":{"suspend":true}}""";
 
     private OpenShiftSettings Place => FindPlace(settings);
 
@@ -55,7 +56,8 @@ public sealed class OpenShiftCluster(PlatformSettings settings) : ICluster
     public async Task<string> FindTrouble(string job, CancellationToken cancellation) =>
         ReadItems(await Require(null, cancellation, "get", "events", "--namespace", Place.Project, "--field-selector", $"involvedObject.name={job}", "--sort-by", ".lastTimestamp", "-o", "json")).LastOrDefault()?["message"]?.GetValue<string>() ?? "";
 
-    public Task Remove(string job, CancellationToken cancellation) => Require(null, cancellation, "delete", "job", job, "--namespace", Place.Project, "--wait=false");
+    public async Task<bool> TryPause(string job, CancellationToken cancellation) =>
+        (await Call(null, cancellation, "patch", "job", job, "--namespace", Place.Project, "--type", "merge", "--patch", Paused, "-o", "jsonpath={.spec.suspend}")).Output == "true";
 
     private static IEnumerable<JsonObject> ReadItems(string json) => JsonNode.Parse(json)!["items"]!.AsArray().Select(item => item!.AsObject());
 

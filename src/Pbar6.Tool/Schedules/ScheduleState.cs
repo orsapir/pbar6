@@ -1,3 +1,3 @@
-namespace Pbar6.Web.Schedules;
+namespace Pbar6.Tool.Schedules;
 
 public enum ScheduleState { Succeeded, NeedsDecision, Stopped, Failed }

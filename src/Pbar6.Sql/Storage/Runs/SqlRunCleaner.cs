@@ -4,7 +4,7 @@ using Pbar6.Core.Storage.RunStorage;
 using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 
-namespace Pbar6.Sql.Storage.RunTables;
+namespace Pbar6.Sql.Storage.Runs;
 
 public sealed class SqlRunCleaner(SqlDatabase database) : IRunCleaner
 {
@@ -32,9 +32,10 @@ public sealed class SqlRunCleaner(SqlDatabase database) : IRunCleaner
 
     private Task MarkAsForgotten(long runId, CancellationToken cancellation) => database.Change(async session =>
     {
-        var marked = await session.Execute($"update {RunRows.Table} set RUN_STATE = :forgotten where ID = :run_id and RUN_STATE in (:passed, :undone, :forgotten_before)",
-            ("forgotten", nameof(RunState.Forgotten)), ("run_id", runId), ("passed", nameof(RunState.Passed)), ("undone", nameof(RunState.Undone)), ("forgotten_before", nameof(RunState.Forgotten)));
-        if (marked == 0) throw new UserDecisionNeededException("Only a run that passed or was undone can be forgotten.");
+        var runs = new RunShelf(session);
+        var run = await runs.Open(runId);
+        if (run.State is not (RunState.Passed or RunState.Undone or RunState.Forgotten)) throw new UserDecisionNeededException("Only a run that passed or was undone can be forgotten.");
+        await runs.Save(run with { State = RunState.Forgotten });
     }, cancellation);
 
     private async Task<long> DeleteInParts(string kind, string place, long runId, CancellationToken cancellation)

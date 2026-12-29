@@ -5,6 +5,7 @@ import { h, show } from '../common/dom.js';
 import { count, duration, secondsBetween, time } from '../common/format.js';
 import { icon } from '../common/icons.js';
 import { poll } from '../common/poll.js';
+import { findPlace } from '../common/session.js';
 import { showProblem } from '../parts/dialogs.js';
 import { facts, observe, passes } from '../parts/runProgress.js';
 import { isAbandoned, isActive, stateMark } from '../parts/runStates.js';
@@ -103,5 +104,8 @@ function section(title, number, content) {
 }
 
 function nothingYet(place) {
-  return h('div', { class: 'panel empty' }, h('h2', {}, `No run on ${place} yet`), h('p', {}, 'Choose a script, try it on a few records, and start a small run.'), h('a', { class: 'button', href: link(place, 'scripts') }, 'Choose a script'));
+  const { isProduction } = findPlace(place);
+  return h('div', { class: 'panel empty' }, h('h2', {}, `No run on ${place} yet`),
+    h('p', {}, isProduction ? 'Choose a script, try it on a few records, and start a small run.' : 'Is pbar new here? Test it first, in small steps with made-up records. Then choose a script and try it on a few records.'),
+    h('div', { class: 'buttons' }, !isProduction && h('a', { class: 'button main', href: link(place, 'test') }, 'Test pbar'), h('a', { class: `button ${isProduction ? 'main' : ''}`, href: link(place, 'scripts') }, 'Choose a script')));
 }

@@ -9,6 +9,7 @@ One address for the whole team: see every run, start every command, and create s
 | Schedules | Scripts that start by themselves, every few minutes or at a time of the day |
 | New script | Choose the tables and the index. pbar6 reads the real columns and writes the first version |
 | Tools | Test the data sources, check every script, look at indices, compare two indices |
+| Test | [Tests pbar itself](test.md) in small steps, with made-up records. Not in production |
 
 The first visit asks for your name. Your team sees it on the scripts you create and the commands you start. **There is no password.** Everybody who can open the address can use it.
 
@@ -21,6 +22,12 @@ The page of a script shows its steps, in order. For a reflow: compare the fields
 - The marks of the safe steps are forgotten when the pod of the pages restarts. Runs are remembered.
 
 The steps are in `src/Pbar6.Web/Commands/Catalog/Workflows.cs`.
+
+## What the pages ask before they start something
+
+- **In production, two questions,** one after the other: the name of the place, and if you are sure. This is for everything that changes data, and for adding, resuming and deleting a schedule. The server checks both answers again.
+- **For deleting, one more question, in every place.** Nothing is deleted without the option "delete" in the window and your answer. See [commands.md](commands.md#nothing-is-deleted-without-your-word).
+- Pausing a schedule and stopping a run ask nothing.
 
 ## Only some dates
 
@@ -42,6 +49,8 @@ A schedule belongs to one place. It says which script, how often, and which reco
 - When a start fails, for example because the database is away, it is tried again after 10 minutes with the same dates. The page shows the reason.
 - No records in the dates is not a failure.
 - In production, a new version of a script needs one passed small run before its schedule works again.
+- A schedule never deletes records. What only an older run added and nobody wants any more is shown as an open record.
+- To see one work first, [test pbar](test.md): steps 7 to 9 add a schedule, watch it start twice, and pause it.
 
 Besides scripts that change data, checks can compare again and again, and message stores can copy new messages. For a check, choose the last hours too, or every record there is.
 
@@ -70,7 +79,7 @@ Besides scripts that change data, checks can compare again and again, and messag
 3. Install it:
 
    ```powershell
-   helm upgrade --install pbar6-load deploy\helm\pbar6-ui --set image=YOUR-REGISTRY/pbar6/ui:COMMIT --set "places={load}" --set "secrets={pbar6-tasks,orders-db,search}"
+   helm upgrade --install pbar6-load deploy\helm\pbar6-ui --set image=YOUR-REGISTRY/pbar6/ui:COMMIT --set "places={load}" --set "secrets={load-pbar6-tasks,load-orders-db,load-search}"
    ```
 
 4. Find the address:
@@ -84,7 +93,7 @@ Do steps 2 and 3 again after every merge to `main`. A new script shows up then.
 | Setting | Meaning |
 | --- | --- |
 | `places` | The places that the pages show. Use one release for each environment |
-| `productionChanges` | `false` means that production can only be looked at. With `true`, everybody who can open the address can change production data, after typing the name of the place |
+| `productionChanges` | `false` means that production can only be looked at. With `true`, everybody who can open the address can change production data, after answering both questions |
 | `workers` | Number of worker pods. They hold their CPU and memory also while they rest |
 | `mostCommandsAtOnce` | More commands wait until one has ended |
 | `host` | The address. Without it, OpenShift chooses one |

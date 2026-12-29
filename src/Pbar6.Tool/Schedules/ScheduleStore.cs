@@ -3,7 +3,7 @@ using Pbar6.Sql.Access;
 using Pbar6.Sql.Storage.Memory;
 using Pbar6.Sql.Storage.Tables;
 
-namespace Pbar6.Web.Schedules.Storage;
+namespace Pbar6.Tool.Schedules;
 
 public sealed class ScheduleStore(SqlDatabase database)
 {
@@ -71,5 +71,5 @@ public sealed class ScheduleStore(SqlDatabase database)
 
     private static Schedule Read(MemoryRow row) => JsonSerializer.Deserialize<Schedule>(row.Body!, Format)!;
 
-    private static async Task<DateTimeOffset> ReadTime(SqlSession session) => DateTimeOffset.FromUnixTimeMilliseconds(await session.ReadNumber($"select {session.Dialect.CurrentTimeInMilliseconds} {session.Dialect.FromNothing}"));
+    private static async Task<DateTimeOffset> ReadTime(SqlSession session) => DateTimeOffset.FromUnixTimeMilliseconds(await session.ReadTime());
 }

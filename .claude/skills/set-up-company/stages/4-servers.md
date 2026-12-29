@@ -16,7 +16,7 @@ Start with load, or the place that is most like production but may break. Use th
 
 ## The database for the task tables
 
-pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. The connection goes into the secret `pbar6-tasks`. Name it as `taskStorage` in the file of the place. Never name one of the data sources of the team there.
+pbar6 keeps its work lists in an Oracle of its own user, never in a production schema. Ask the person who manages the databases for a user `PBAR6` with `create session`, `create table`, and room in a tablespace: 20 GB is a good start. Each place needs a user of its own. The connection of load goes into the secret `load-pbar6-tasks`. Name the data source as `taskStorage` in the file of the place. Never name one of the data sources of the team there.
 
 pbar6 creates nothing by itself. Ask before anything is created:
 
@@ -34,7 +34,9 @@ pbar6 creates nothing by itself. Ask before anything is created:
 | Elasticsearch | `username` and `passwordFile`. It needs to read, write and refresh the indices, and to see aliases and mappings. Ask for a user that may **not** create indices, because Elasticsearch makes a missing index by itself when somebody writes to it |
 | Kafka | `username` and `passwordFile` mean `SASL_SSL` with `SCRAM-SHA-512`. Copy anything else from the other project into `options`, such as `security.protocol`, `sasl.mechanism` and `ssl.ca.location`. See `docs/kafka.md` |
 
-The person writes the files with passwords. Tell them the exact path. `/secrets/orders-db/connection` is `C:\secrets\orders-db\connection` on Windows.
+The person writes the files with passwords. Tell them the exact path. `/secrets/load-orders-db/connection` is `C:\secrets\load-orders-db\connection` on Windows. Every place has its own files, so that a mistake on load can never reach production.
+
+`docs/needs.md` lists all rights, and what pbar6 asks each server. It is made to be sent to the database team.
 
 ## Certificates
 
@@ -47,3 +49,7 @@ The person writes the files with passwords. Tell them the exact path. `/secrets/
 ## Index names
 
 Use the skill `index-names`, and give it the code of the pipelines, and of the job that reindexes, if there is one. Then `./pbar.cmd indexes NAME --on PLACE` must say that all documents belong where they are.
+
+## Prove it
+
+Use the skill `test-pbar` on load. It goes in small steps, with made-up records: steps 1 to 4 only look, 5 and 6 are a run, 7 to 9 are a schedule. The records of the team stay as they are.

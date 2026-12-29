@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Pbar6.Tests.Running;
+using Pbar6.Tool.Commands.Testing;
 using Pbar6.Tool.Repository;
+using Pbar6.Tool.Testing;
 
 namespace Pbar6.Tests.Suites.Project;
 
@@ -10,11 +12,12 @@ public static partial class ClaudeTests
 
     private static readonly string Root = RepositoryFolder.Find(Environment.CurrentDirectory).Path;
     private static readonly string[] AllowedAlthoughTheyWrite = ["new", "stop", "propose"];
+    private static readonly string[] AlwaysAsked = ["Bash(*pbar* --may-delete*)", "Bash(*pbar* test 10*)", "Bash(rm *)", "Bash(oc delete *)", "Bash(curl *DELETE*)", "Edit(/config/places/**)"];
 
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("Claude can type every command of its texts in Bash", CommandsFitToBash),
-        new("Claude looks without a question, and asks before every command that changes data", PermissionsFitToCommands),
+        new("Claude looks without a question, and asks before every command that changes or deletes data", PermissionsFitToCommands),
     ];
 
     private static Task CommandsFitToBash()
@@ -39,9 +42,12 @@ public static partial class ClaudeTests
         }
         foreach (var rule in allowed)
         {
-            var name = rule.TrimEnd('*', ')', ' ').Split(' ')[^1];
+            var parts = AllowedCommand().Match(rule).Groups;
+            var (name, step) = (parts[1].Value, parts[2].Value);
             Expect.That(AllowedAlthoughTheyWrite.Contains(name) || commands.Any(command => command.Name == name && command.Changes.StartsWith("nothing", StringComparison.Ordinal)), $"only commands that read under allow, but there is {rule}");
+            Expect.That(name != TestCommand.Name || step.Length == 0 || TestStep.All[int.Parse(step) - 1].OnlyLooks, $"only steps of the test that look under allow, but there is {rule}");
         }
+        Expect.That(AlwaysAsked.All(asked.Contains), $"a question before anything is deleted, and before a place changes, but these are missing under ask: {string.Join(", ", AlwaysAsked.Except(asked))}");
         return Task.CompletedTask;
     }
 
@@ -75,6 +81,9 @@ public static partial class ClaudeTests
     [GeneratedRegex(@"^\| `(?:pbar SCRIPT )?([a-z]+)` \|.*\| ([^|]+) \|$")]
     private static partial Regex CommandRow();
 
-    [GeneratedRegex(@"--[a-z]+")]
+    [GeneratedRegex(@"^Bash\(\./pbar\.cmd (?:\* )?([a-z]+)(?: (\d+))?")]
+    private static partial Regex AllowedCommand();
+
+    [GeneratedRegex(@"--[a-z-]+")]
     private static partial Regex Option();
 }

@@ -1,7 +1,7 @@
 using System.Globalization;
 using Pbar6.Core.Problems;
 
-namespace Pbar6.Web.Schedules;
+namespace Pbar6.Tool.Schedules;
 
 public sealed record Rhythm(int? EveryMinutes, string? At, IReadOnlyList<DayOfWeek>? Days, string? TimeZone)
 {

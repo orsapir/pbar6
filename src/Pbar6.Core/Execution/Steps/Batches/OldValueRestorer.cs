@@ -11,7 +11,7 @@ using Pbar6.Core.Scripts;
 
 namespace Pbar6.Core.Execution.Steps.Batches;
 
-public sealed class OldValueRestorer(ReflowScript script, ReadBackChecker checker, LeaseHolder leases, Backoff backoff, IExecutionObserver observer)
+public sealed class OldValueRestorer(ReflowScript script, ReadBackChecker checker, LeaseHolder leases, CurrentRun current, Backoff backoff, IExecutionObserver observer)
 {
     private const int MostRounds = 50;
 
@@ -65,10 +65,10 @@ public sealed class OldValueRestorer(ReflowScript script, ReadBackChecker checke
         return written.Where(change => !wrongIds.Contains(change.Id)).ToList();
     }
 
-    private static RecordChange? PlanRestore(RecordHistory history, StoredRecord? seen)
+    private RecordChange? PlanRestore(RecordHistory history, StoredRecord? seen)
     {
         if (seen is null) return null;
-        if (history.AddedByRun) return history.StillHoldsWhatTheRunAdded(seen.Fields) ? RecordChange.Remove(seen) : null;
+        if (history.AddedByRun) return current.Info.MayDelete && history.StillHoldsWhatTheRunAdded(seen.Fields) ? RecordChange.Remove(seen) : null;
 
         var writtenByRun = history.Fields.Where(field => field.Value.WasPlanned(seen.Fields[field.Key]) && !field.Value.IsBackToBefore(seen.Fields, field.Key)).ToList();
         var oldValues = new JsonObject(writtenByRun.Where(field => field.Value.ExistedBeforeRun).Select(field => KeyValuePair.Create(field.Key, field.Value.ValueBeforeRun?.DeepClone())));

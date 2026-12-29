@@ -38,6 +38,7 @@
 .steps > li.done::before { content: "✓"; border-color: var(--good); color: var(--good-ink); }
 .steps > li[aria-current="step"]::before { border-color: var(--accent); color: var(--accent); }
 .steps .result { display: grid; justify-items: end; text-align: right; }
+.steps .answer { margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
 .bare.link { padding: 0; color: var(--accent); }
 .bare.link:hover { text-decoration: underline; }
 .words { display: grid; gap: 2px; min-width: 0; }

@@ -19,13 +19,39 @@ What a command can change:
 | `pbar SCRIPT retry` | The same, for the open records | **No**. Correct the script and [run it again](#there-is-no-undo) |
 | `pbar SCRIPT continue` | The same, for a run that was stopped | **No**. Correct the script and [run it again](#there-is-no-undo) |
 | `pbar SCRIPT update` | The same, with the new version of the script | **No**. Correct the script and [run it again](#there-is-no-undo) |
-| `pbar compare OLD NEW --repair` | Adds, overwrites and **deletes** documents in the index NEW, until it is equal to OLD | **No** |
+| `pbar compare OLD NEW --repair` | Adds and overwrites documents in the index NEW, until it has everything that OLD has | **No** |
+| Any of these with `--may-delete` | [Also deletes](#nothing-is-deleted-without-your-word) | **No** |
 
 `capture` writes only to its own table of messages.
 
-### In production, only a person changes data
+### Nothing is deleted without your word
 
-These commands, `accept`, `forget`, `init --create` and every `deploy` ask for the name of the place when a person starts them in a production place. They refuse to start when Claude Code or another program started them, and wherever pbar6 can't ask a person. Claude Code can still use `fields`, `try`, `rehearse`, `status` and `stop` there. The web pages have their own question, and pods in OpenShift work without one.
+A script fills and repairs. It deletes nothing, also not to make things equal:
+
+- **A record that only this run added,** whose source was deleted meanwhile, stays there. The run ends with it as an open record. `accept` leaves it, and `retry --may-delete` deletes it.
+- **A document that only the new index has** stays there. `compare` counts them, and `compare --repair --may-delete` deletes them.
+- **Messages in the table of a store** stay there, unless its settings say `keepDays`.
+- **A job that can't start** in OpenShift is paused, and not deleted.
+
+`--may-delete` counts for this one command, or for this one run. pbar6 asks you before it starts, in every place, and you type DELETE. It never adds the option by itself, and neither does Claude Code.
+
+### Production asks twice
+
+Everything in the table above asks two questions before it starts in a production place. So do `accept`, `forget`, `init --create` and every `deploy`:
+
+1. The name of the place
+2. Are you sure? Then type YES
+
+It shows the whole command before, and which servers it can change. With another answer, nothing is started.
+
+| Where | How you answer |
+| --- | --- |
+| In a terminal | You type both answers |
+| With Claude Code | It can't answer for you. On Windows a new window opens with both questions. When it has ended, tell Claude: it reads `window.txt`, a copy of what the last window said. Elsewhere Claude shows you the command, and you type it in a terminal of your own |
+| In the pages | Two windows, one after the other. The server checks both answers again |
+| In GitLab | You type both into `PBAR_CONFIRM`, such as `prod1 YES` |
+
+Where pbar6 can't ask a person, it starts nothing. Claude Code can still use `fields`, `try`, `rehearse`, `status` and `stop` in production, without a question.
 
 ### A run always needs dates
 
@@ -119,7 +145,7 @@ A run keeps no old values, so nothing can bring them back.
 - **Every run shows the first ten records that it changed,** with old and new values. Look them up in the database after a small run. Keep this text: nothing else still knows the old values.
 - **The second pass corrects by itself.** When it finds another value, it reads the source again and writes the right one. The result says how many, and the log shows ten examples.
 - **What the script no longer wants stays.** This is a field that only an earlier version wrote, or a record that stopped fitting the filter during the run.
-- **Added records are remembered during the run,** because a record that is deleted at the source must not come back. These rows are deleted when the run has passed.
+- **Added records are remembered during the run.** When such a record is deleted at the source meanwhile, the run shows it at the end, and [you decide](#nothing-is-deleted-without-your-word). These notes of pbar6 are gone when the run has passed.
 
 A place can turn undo on, with `"execution": { "allowUndo": true }` in its file. That should be very rare: before each change, a run then writes one more row, about 365 bytes for each record and each table or index, and takes about 15% longer. A run keeps its old values only with `--keep-old-values --accept-cost`. With only the first of them, pbar6 shows the cost and starts nothing. `undo` brings the old values back, and `forget` deletes them.
 
@@ -131,14 +157,14 @@ A place can turn undo on, with `"execution": { "allowUndo": true }` in its file.
 | `try` | Reads 5 records, computes the new values and shows old -> new. `--id ID` chooses the record, `--failed` takes the open ones | nothing |
 | `rehearse` | Computes 2,000 records from everywhere in the source and counts what would change | nothing |
 | `simulate` | Copies 300 records into memory, and plays crashes, live changes and odd values there. Refused in production | nothing |
-| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`, or `--everything`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work). `--accept-size` is the yes to a [large run](#a-large-run-asks-first) | **YOUR DATA**, own tables |
+| `run` | Splits the work into parts that all pods share. For each record it writes and reads back. A second pass then checks everything again. Needs `--from` and `--until`, or `--everything`. `--first 1000` does a small run with the first 1,000 records that the script wants, which production needs first. `--full` does the [whole way](#the-whole-way-with-one-command). `--remote` lets [OpenShift do the work](#start-here-and-let-openshift-work). `--accept-size` is the yes to a [large run](#a-large-run-asks-first), and `--may-delete` the one to [deleting](#nothing-is-deleted-without-your-word) | **YOUR DATA**, own tables |
 | `status` | Reads the progress and the open records of the newest run, and of all active ones | nothing |
 | `stop` | Marks the run as stopped. All pods finish the batch they are writing, and end | own tables |
 | `continue` | Goes on with a stopped run at the same place, with the same script | **YOUR DATA**, own tables |
-| `retry` | Does the open records again, with the same version of the script | **YOUR DATA**, own tables |
+| `retry` | Does the open records again, with the same version of the script. With `--may-delete`, it deletes those that only this run added and that nobody wants any more | **YOUR DATA**, own tables |
 | `accept` | Marks the open records as accepted. Needs `--by` and `--reason` | own tables |
 | `update` | Stops all pods, gives the run your new version of the script, and goes on | **YOUR DATA**, own tables |
-| `undo` | [Turned off](#there-is-no-undo), unless a place allows it. Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value | **YOUR DATA**, own tables |
+| `undo` | [Turned off](#there-is-no-undo), unless a place allows it. Stops all pods and puts the old values back. A field that somebody changed after the run keeps its new value. For a script that adds records it needs `--may-delete` | **YOUR DATA**, own tables |
 | `forget` | Deletes the saved old values of one run. Needs `--name` | own tables |
 
 - `try`, `rehearse`, `simulate` and `run` really ask the APIs of a script. Use only APIs that change nothing when they are asked.
@@ -175,7 +201,7 @@ With more than a million records, they [ask first](#a-large-run-asks-first), jus
 | Command | How it works | Changes |
 | --- | --- | --- |
 | `fields` | The same as above | nothing |
-| `capture` | Copies new messages into its table, and saves its position together with them. Deletes messages from the table that are older than `keepDays`. Never changes the topic | own tables, and the table in `store` |
+| `capture` | Copies new messages into its table, and saves its position together with them. Only when the settings say `keepDays`, it deletes older messages from the table. Never changes the topic | own tables, and the table in `store` |
 | `status` | Counts the messages that are stored, waiting or lost | nothing |
 
 ## The tool
@@ -190,7 +216,8 @@ With more than a million records, they [ask first](#a-large-run-asks-first), jus
 | `init` | Shows which tables pbar6 needs for itself, what is missing, and the exact statements. `--create` creates them, `--only TABLE` takes just this one, `--sql FILE` writes them into a file for your database team | nothing, or own tables with `--create`, or files with `--sql` |
 | `settings` | Shows every setting, what it does and its value. `--file FILE` writes them into one file for OpenShift, and `--schema` writes the help for editors | nothing, or files |
 | `indexes` | Finds the real indices behind a name, and looks at 100 documents of each. `--documents NUMBER` looks at more, up to 10,000 | nothing |
-| `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW, and deletes documents from NEW that OLD does not have | nothing, or **YOUR DATA** with `--repair` |
+| `compare` | Reads both indices completely and shows what differs. Only `--repair` changes something: it copies every document that differs from OLD to NEW. Documents that only NEW has stay there. `--repair --may-delete` deletes them | nothing, or **YOUR DATA** with `--repair` |
+| `test` | Tests pbar itself in small steps, with made-up records, and never in production. Without a number it only lists the steps. See [test.md](test.md) | nothing, or own tables |
 | `panels` | Reads the panels and their newest values from Grafana | nothing |
 | `playground` | Starts databases with made-up data in the folder `laptop-data`. With `--real`, it deletes and fills its own demo users, indices and topic on the servers of this computer | files |
 | `deploy` | Builds a script into an image and lets OpenShift do what comes after it: `pbar deploy orders-details run ...`. The job ends by itself, after 24 hours at the latest. `--pods` and `--most-hours` change that, `--link` only prints the page in GitLab that does the same, and `--folder` builds the image and writes the job into a file. See [openshift.md](openshift.md) | nothing, or **YOUR DATA**: the same as the command after it |
@@ -198,6 +225,6 @@ With more than a million records, they [ask first](#a-large-run-asks-first), jus
 
 About `compare --repair`:
 
-- Run `compare` without `--repair` first. It shows how many documents would be added, overwritten and deleted.
+- Run `compare` without `--repair` first. It shows how many documents are missing in NEW, how many differ, and how many only NEW has.
 - It works only before the switch to the new index. It refuses when NEW is in use already, when OLD is not in use, and when NEW is not the next version of OLD by the names in the settings.
 - It looks again before every 1,000 documents, and stops when the switch happened. Still, do not switch while it works.

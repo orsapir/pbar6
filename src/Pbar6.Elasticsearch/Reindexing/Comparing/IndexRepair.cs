@@ -7,21 +7,22 @@ public sealed class IndexRepair(IndexComparison comparison, CurrentDocumentCopie
     private const int MostPasses = 10;
     private const int DocumentsPerPart = 1_000;
 
-    public async Task<RepairResult> Repair(string oldIndex, string newIndex, CancellationToken cancellation)
+    public async Task<RepairResult> Repair(string oldIndex, string newIndex, bool mayDelete, CancellationToken cancellation)
     {
         await guard.EnsureMayRepair(oldIndex, newIndex, cancellation);
         var repaired = 0L;
         for (var pass = 1; pass <= MostPasses; pass++)
         {
             var result = await comparison.Compare(oldIndex, newIndex, cancellation);
-            if (result.AreEqual) return new RepairResult(result.Documents, repaired, true);
-            foreach (var part in result.Differences.Select(difference => difference.Id).Chunk(DocumentsPerPart))
+            var repairable = result.Differences.Where(difference => mayDelete || difference.Kind != DifferenceKind.OnlyInNew).Select(difference => difference.Id).ToList();
+            if (repairable.Count == 0) return new RepairResult(result.Documents, repaired, result.Differences.Select(difference => difference.Id).ToList(), true);
+            foreach (var part in repairable.Chunk(DocumentsPerPart))
             {
                 await guard.EnsureMayRepair(oldIndex, newIndex, cancellation);
-                await copier.Copy(part, oldIndex, newIndex, cancellation);
+                await copier.Copy(part, oldIndex, newIndex, mayDelete, cancellation);
                 repaired += part.Length;
             }
         }
-        return new RepairResult(0, repaired, false);
+        return new RepairResult(0, repaired, [], false);
     }
 }

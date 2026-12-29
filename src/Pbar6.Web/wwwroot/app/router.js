@@ -7,6 +7,7 @@ import { runsPage } from './pages/runs.js';
 import { schedulesPage } from './pages/schedules.js';
 import { scriptPage } from './pages/script.js';
 import { scriptsPage } from './pages/scripts.js';
+import { testPage } from './pages/test.js';
 import { toolsPage } from './pages/tools.js';
 import { notice } from './parts/dialogs.js';
 import { markCurrent } from './shell.js';
@@ -17,6 +18,7 @@ const pages = {
   schedules: ({ place, detail, target }) => schedulesPage(place, detail, target),
   new: ({ place, target }) => newScriptPage(place, target),
   tools: ({ place, target }) => toolsPage(place, target),
+  test: ({ place, target }) => testPage(place, target),
 };
 
 export function link(...parts) {

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
 using Pbar6.Core.Problems;
 using Pbar6.Hermetic.Commands.Looking;
 using Pbar6.Kafka.Storing;
@@ -6,7 +7,9 @@ using Pbar6.Laptop.Simulation;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Finishing;
 using Pbar6.Scripting.Commands.Running;
+using Pbar6.Scripting.Hosting;
 using Pbar6.Tests.Running;
+using Pbar6.Tests.World;
 using Pbar6.Tool.Commands.Deploying;
 using Pbar6.Tool.Commands.Scripts;
 using Pbar6.Web.Commands;
@@ -25,6 +28,7 @@ public static class CommandFormTests
         new("the forms ask for the time range of a comparison", ComparisonsNeedTimeRange),
         new("a value can't become another option", ValuesStayValues),
         new("the pages know what changes data", EffectsAreKnown),
+        new("the pages ask in production for the same commands as the command line", SameCommandsAsk),
     ];
 
     private static Task EveryCommandHasForm()
@@ -73,6 +77,19 @@ public static class CommandFormTests
         var compare = Catalog.Find(null, "compare");
         Expect.Equal(CommandEffect.Nothing, compare.FindEffect(new CommandInputs(null)), "effect of comparing");
         Expect.Equal(CommandEffect.YourData, compare.FindEffect(Give(new() { ["repair"] = ["yes"] })), "effect of repairing");
+        return Task.CompletedTask;
+    }
+
+    private static Task SameCommandsAsk()
+    {
+        var services = new ServiceCollection();
+        services.AddScript(TestWorld.FillCountry());
+        var asking = services.Select(service => service.ImplementationInstance).OfType<CommandEntry>().Where(entry => entry.NeedsPersonInProduction(new CommandArguments([entry.Name]))).Select(entry => entry.Name).Except([UndoCommand.Name, ForgetCommand.Name]);
+        var forms = Catalog.OfScripts[ScriptKind.Reflow];
+        Expect.Equal(string.Join(' ', asking.Order()), string.Join(' ', forms.Where(form => form.AsksInProduction(new CommandInputs(null))).Select(form => form.Name).Order()), "commands of a script that ask in production");
+        var (compare, init) = (Catalog.Find(null, "compare"), Catalog.Find(null, "init"));
+        Expect.That(compare.AsksInProduction(Give(new() { ["repair"] = ["yes"] })) && !compare.AsksInProduction(new CommandInputs(null)), "a repair to ask, and a comparison not to");
+        Expect.That(init.AsksInProduction(Give(new() { ["create"] = ["yes"] })) && !init.AsksInProduction(new CommandInputs(null)), "new tables to ask, and a look not to");
         return Task.CompletedTask;
     }
 

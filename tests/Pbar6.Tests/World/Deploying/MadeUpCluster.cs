@@ -18,7 +18,9 @@ public sealed class MadeUpCluster : ICluster, IScriptImages
 
     public List<JsonObject> Created { get; } = [];
 
-    public List<string> Removed { get; } = [];
+    public List<string> Paused { get; } = [];
+
+    public bool CanPause { get; init; } = true;
 
     public bool? MustBeMerged { get; private set; }
 
@@ -38,10 +40,10 @@ public sealed class MadeUpCluster : ICluster, IScriptImages
 
     public Task<string> FindTrouble(string job, CancellationToken cancellation) => Task.FromResult(Trouble);
 
-    public Task Remove(string job, CancellationToken cancellation)
+    public Task<bool> TryPause(string job, CancellationToken cancellation)
     {
-        Removed.Add(job);
-        return Task.CompletedTask;
+        Paused.Add(job);
+        return Task.FromResult(CanPause);
     }
 
     public Task<string> Build(ScriptFolder script, bool mustBeMerged, CancellationToken cancellation)

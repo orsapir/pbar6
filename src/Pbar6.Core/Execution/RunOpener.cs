@@ -53,7 +53,7 @@ public sealed class RunOpener(AssembledScript assembled, TaskStorage storage, Fi
         var formats = await LearnFormatsFromSamples(source, plan, cancellation);
         var runName = request.Name ?? $"{script.Name}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
         logger.LogInformation("Opening run {Run} with {Records} records in {Chunks} chunks, {Dates}. {Undo}", runName, plan.RecordCount, plan.Ranges.Count, request.Window, request.KeepOldValues ? "Old values are kept, so it can be undone" : "No old values are kept, so it can't be undone");
-        return EnsureSameVersion(await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan, request.KeepOldValues), cancellation));
+        return EnsureSameVersion(await storage.Runs.CreateOrJoinActive(new NewRun(runName, script.Name, script.Version, formats.ToJson(), scope, request.Window, plan, request.KeepOldValues, request.MayDelete), cancellation));
     }
 
     private async Task<KeyRange> FindScopeOfFirst(IRecordSource source, int records, CancellationToken cancellation)

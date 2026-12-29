@@ -1,3 +1,5 @@
+using Pbar6.Core.Execution.Safety;
+
 namespace Pbar6.Web.Commands.Catalog;
 
 public static class ToolCommands
@@ -8,7 +10,7 @@ public static class ToolCommands
         new("check", "Check everything", "Checks the settings of every place, builds every script, and compares the fields with this place.", CommandEffect.Nothing, []),
         new("init", "Set up pbar6's own tables", "Shows which tables pbar6 needs for itself. It creates nothing unless you say so.", CommandEffect.Nothing,
         [
-            new("create", "Create what is missing", InputKind.Switch) { Effect = CommandEffect.OwnTables },
+            new("create", "Create what is missing", InputKind.Switch) { Effect = CommandEffect.OwnTables, NeedsPerson = true },
             new("only", "Only these tables", InputKind.List) { Hint = "One per line. Leave it empty for all" },
             new("sql", "Write the statements into this file", InputKind.Text) { Hint = "For your database team, such as pbar6.sql", Effect = CommandEffect.Files },
         ]),
@@ -23,8 +25,10 @@ public static class ToolCommands
             new("old", "Old index", InputKind.Text) { IsWord = true, IsRequired = true, Hint = "The real name, such as orders-v4-2026-12" },
             new("next", "New index", InputKind.Text) { IsWord = true, IsRequired = true, Hint = "The real name, such as orders-v5-2026-12" },
             new("index", "Name in the settings", InputKind.Choice) { IsRequired = true, ChoicesFrom = CommonInputs.FromIndices },
-            new("repair", "Repair: make the new index equal. Deletes documents there, and can't be undone", InputKind.Switch) { Effect = CommandEffect.YourData },
+            new("repair", "Repair: copy every document that differs into the new index. This can't be undone", InputKind.Switch) { Effect = CommandEffect.YourData },
+            new(DeletePermission.Option, "With the repair, also delete the documents that only the new index has", InputKind.Switch) { Effect = CommandEffect.YourData },
         ]),
+        new("test", "Test pbar", "Tests pbar itself in small steps, with made-up records.", CommandEffect.OwnTables, [new("step", "Step", InputKind.Number) { IsWord = true, IsRequired = true }, CommonInputs.MayDelete]),
         new("panels", "Read Grafana panels", "Shows the Grafana panels of a data source with their values.", CommandEffect.Nothing, [new("source", "Data source", InputKind.Choice) { IsWord = true, IsRequired = true, ChoicesFrom = CommonInputs.FromDataSources }]),
         new("settings", "Show settings", "Shows every setting, what it does, and its value.", CommandEffect.Nothing,
         [

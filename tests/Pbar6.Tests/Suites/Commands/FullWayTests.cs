@@ -107,7 +107,7 @@ public static class FullWayTests
         await Go(world, TestWorld.FillCountry(), TestWorld.KeepingOldValues with { FirstRecords = 20 }, isProduction: true);
         var run = await world.Storage.Runs.FindNewest("orders-country", CancellationToken.None);
         Expect.That(run!.KeepsOldValues, "the small run to keep old values");
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(world.CreateScript(TestWorld.FillCountry()))).State, "state after undo");
         await Verify.NothingChanged(world);
     }
@@ -177,7 +177,7 @@ public static class FullWayTests
         var progress = Make<ProgressLog>();
         var watcher = Make<RunWatcher>(progress, new ReportPrinter(output), WatchingPace.Usual, output);
         var worker = Make<RunWorker>(progress, watcher, arguments, new ReportPrinter(output), output);
-        var advice = Make<DeployAdvice>(settings, new CommandStarter(false, false, "load", null), arguments, output);
+        var advice = Make<DeployAdvice>(settings, new CommandStarter(false, false, "load", [], null), arguments, output);
         var starter = Make<RunStarter>(gate, worker, advice, output);
         var way = Make<FullWay>(Make<TryCommand>(finder, arguments, output), Make<RehearseCommand>(Make<RehearsalPrinter>(output), advice, request.Window, arguments), starter, settings, output);
         return (await way.Go(request, CancellationToken.None), string.Join('\n', output.Lines));

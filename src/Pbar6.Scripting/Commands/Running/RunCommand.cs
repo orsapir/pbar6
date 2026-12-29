@@ -2,8 +2,8 @@ using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Histories;
 using Pbar6.Core.Records.Reading;
 using Pbar6.Core.Runs;
-using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Choosing.Dates;
+using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Running.Starting;
 
 namespace Pbar6.Scripting.Commands.Running;
@@ -18,7 +18,7 @@ public sealed class RunCommand(RunStarter starter, FullWay fullWay, RunFinder fi
 
     public async Task<int> Execute(CancellationToken cancellation)
     {
-        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { MustHaveDates = true, TakesEverything = arguments.Has(CheckDates.EverythingOption), Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption), SizeIsAccepted = arguments.Has(RunSize.AcceptOption) };
+        var request = new RunRequest(finder.RunName, arguments.Has("new"), arguments.FindNumber("first")) { MustHaveDates = true, TakesEverything = arguments.Has(CheckDates.EverythingOption), Window = window, KeepOldValues = arguments.Has(OldValueCost.KeepOption), CostIsAccepted = arguments.Has(OldValueCost.AcceptOption), SizeIsAccepted = arguments.Has(RunSize.AcceptOption), MayDelete = arguments.Has(DeletePermission.Option) };
         return arguments.Has("full") ? await fullWay.Go(request, cancellation) : (await starter.Start(request, cancellation)).ExitCode;
     }
 }

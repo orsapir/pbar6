@@ -12,6 +12,11 @@ public sealed class MemoryShelf(SqlSession session, string kind, string place = 
 
     public async Task<IReadOnlyList<MemoryRow>> ReadAll() => await session.Read(Select, ReadRow, shelf);
 
+    public async Task<IReadOnlyList<MemoryRow>> ReadLast(int count, string? before = null) => await session.Read(
+        session.Dialect.LimitRows($"{Select}{(before is null ? "" : " and ITEM < :before")} order by ITEM desc", count), ReadRow, before is null ? shelf : [.. shelf, ("before", before)]);
+
+    public async Task<bool> Lock(string item) => await session.Execute($"update {MemoryTable.Name} set NUMBER_VALUE = NUMBER_VALUE where {ThisShelf} and ITEM = :item", [.. shelf, ("item", item)]) == 1;
+
     public async Task<MemoryRow?> Find(string item) => (await Find([item])).SingleOrDefault();
 
     public async Task<IReadOnlyList<MemoryRow>> Find(IEnumerable<string> items)
@@ -41,6 +46,8 @@ public sealed class MemoryShelf(SqlSession session, string kind, string place = 
         foreach (var part in SqlIdList.Split(items))
             await session.Execute($"delete from {MemoryTable.Name} where {ThisShelf} and ITEM in ({SqlIdList.Placeholders(part)})", [.. shelf, .. SqlIdList.Arguments(part)]);
     }
+
+    public Task SetState(string item, string state) => session.Execute($"update {MemoryTable.Name} set STATE = :state where {ThisShelf} and ITEM = :item", [("state", state), .. shelf, ("item", item)]);
 
     public async Task<bool> TryMove(string item, long expectedNumber, long nextNumber, string? body = null) => await session.Execute(
         $"update {MemoryTable.Name} set NUMBER_VALUE = :next_number, BODY = :body where {ThisShelf} and ITEM = :item and NUMBER_VALUE = :expected_number",

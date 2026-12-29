@@ -21,17 +21,20 @@ When wrong or missing data in production must be repaired, read `docs/repair.md`
     - The last run must say PASSED. Run it once more with `--new`: now everything must be "already right".
 8. **Prove it another way.** Read 20 records from the target without pbar6 and compare them with the source by hand.
 9. **Pull request.** Run `./pbar.cmd check --on LOAD`, then open a pull request with the table of step 6 and the results of steps 4, 5, 7 and 8.
-10. **Production.** After the merge, run `./pbar.cmd NAME fields --on PRODUCTION` and `./pbar.cmd NAME rehearse --on PRODUCTION DATES`. Both change nothing. They find a schema that changed since the test on load, and say how many tasks it is there: often many more than on load. Then give the person these commands and stop:
-    - `.\pbar NAME run --on PRODUCTION DATES --full`. They paste it into PowerShell, in this folder, outside of Claude Code. In production it stops after the small run, so that they look at the result, and only then start the next one
-    - `.\pbar NAME run --on PRODUCTION DATES`, also in PowerShell
-    - When `rehearse` suggested OpenShift, `.\pbar deploy NAME run --on PRODUCTION DATES --full` in PowerShell instead, and after a look the same without `--full`. Do they prefer a button? Run `./pbar.cmd deploy NAME run --on PRODUCTION DATES --full --link` yourself: it starts nothing, and prints the page in GitLab where they press it
-    - Write the real dates into the commands. For production, ask for them again: they are often others than on load
-    - What to do if something is wrong: correct the script and run it again. Say clearly that there is no undo
+10. **Production.** After the merge, run `./pbar.cmd NAME fields --on PRODUCTION` and `./pbar.cmd NAME rehearse --on PRODUCTION DATES`. Both change nothing. They find a schema that changed since the test on load, and say how many tasks it is there: often many more than on load. Then:
+    - Ask for the dates again. For production they are often others than on load
+    - Say in one sentence what will change, how many records, and on which servers. Say clearly that there is no undo: a mistake is corrected with a better script
+    - Start `./pbar.cmd NAME run --on PRODUCTION DATES --full` once. A window opens on their screen, shows this command, and asks them twice. In production it stops after the small run
+    - Wait until they say that the window has ended. Then read `window.txt`: it has the result, and the first ten changed records with their old and new values. Show them to the person, and look at these records together, without pbar6
+    - Only after their yes, start `./pbar.cmd NAME run --on PRODUCTION DATES`. The window asks them twice again
+    - When pbar6 says that no window could open, show them the same commands with `.\pbar`, for PowerShell and outside of Claude Code
+    - When `rehearse` suggested OpenShift, use `./pbar.cmd deploy NAME run --on PRODUCTION DATES --full` instead, and after a look the same without `--full`. Do they prefer a button? Add `--link`: it starts nothing, and prints the page in GitLab where they press it
 
 Rules:
 - When pbar6 says LARGE, show the person the numbers and stop. Add `--accept-size` only after their yes to exactly these numbers.
 - Never use `watch`, `capture` without `--once`, or a schedule unless the person asked for exactly that.
-- Never start anything on production yourself. pbar6 refuses it. Never try another way around that.
+- In production, only the person answers the two questions. Never look for a way around them.
+- When a run ends with records that only it added and that nobody wants any more, show the person how many and some of their IDs. Leave them there with `accept`, or delete them with `retry --may-delete`. Only the person decides that.
 - There is no undo. Never offer one, and never turn on `allowUndo` in the settings.
 - Never use `--without-small-run`, `accept`, `forget` or `AllowNewFormat` unless the person asked for it.
 - Never change `src` for one script.

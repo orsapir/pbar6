@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Scripting.Commands.Choosing;
 using Pbar6.Scripting.Commands.Output;
+using Pbar6.Scripting.Commands.Permitting;
 using Pbar6.Scripting.Configuration.Data;
 using Pbar6.Scripting.Configuration.Loading;
-using Pbar6.Tool.Deploying;
 using Pbar6.Tool.Deploying.Outside;
+using Pbar6.Tool.Deploying;
 using Pbar6.Tool.Repository;
 
 namespace Pbar6.Tool.Commands.Deploying;
@@ -20,12 +22,16 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
 
     public static bool NeedsPersonInProduction(CommandArguments arguments) => ReadWish(arguments) is { IsOnlyLink: false, Folder: null };
 
+    public static bool MayDelete(CommandArguments arguments) => NeedsPersonInProduction(arguments) && arguments.Has(DeletePermission.Option);
+
     public async Task<int> Execute(CancellationToken cancellation)
     {
         var wish = ReadWish(arguments);
         var script = catalog.Get(wish.Script);
         wish.EnsureHasTimeRange();
-        if (wish.IsOnlyLink) return await ShowPage(wish, cancellation);
+        var questions = PersonQuestion.List(SettingsFiles.CurrentPlace, loaded.Settings.IsProduction, wish.MayDelete);
+        if (wish.IsOnlyLink) return await ShowPage(wish, questions, cancellation);
+        GitLabPage.EnsureConfirmed(Environment.GetEnvironmentVariable, questions);
         var (place, company, secrets) = (OpenShiftCluster.FindPlace(loaded.Settings), CompanyPods.Read(repository), SecretNames.FindIn(loaded.Json));
         if (wish.Folder is null) await ShowMissing(secrets, place, cancellation);
         var name = $"{Shorten(wish.Script)}-{wish.Command}-{clock.GetUtcNow().ToString("yyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
@@ -43,10 +49,11 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
 
     private static string Shorten(string script) => string.Concat(script.ToLowerInvariant().Take(LettersOfScript).Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : '-')).Trim('-');
 
-    private async Task<int> ShowPage(DeployWish wish, CancellationToken cancellation)
+    private async Task<int> ShowPage(DeployWish wish, IReadOnlyList<PersonQuestion> questions, CancellationToken cancellation)
     {
         var remotes = await ExternalProgram.Run(new ProcessStartInfo("git", ["remote", "-v"]) { WorkingDirectory = repository.Path }, null, cancellation);
         output.Show($"A person opens this page and presses the button. GitLab then builds the script and starts it in OpenShift:\n{GitLabPage.Describe(remotes.Output, wish, SettingsFiles.CurrentPlace)}");
+        if (questions.Count > 0) output.Show($"Before that, they type this into the field {GitLabPage.ConfirmVariable} themselves: {GitLabPage.ListAnswers(questions)}");
         return ExitCode.Success;
     }
 
@@ -67,10 +74,10 @@ public sealed class DeployCommand(RepositoryFolder repository, ScriptCatalog cat
 
     private void ShowNextSteps(string name, DeployWish wish, OpenShiftSettings place)
     {
-        output.Show($"""
-            {(wish.GoesOn ? $"It goes on for {wish.MostHours} hours. Then OpenShift ends it." : $"It ends by itself, after {wish.MostHours} hours at the latest.")}
-            Its log:    oc logs --follow job/{name} --namespace {place.Project}
-            Remove it:  oc delete job {name} --namespace {place.Project}
+        output.Show($$"""
+            {{(wish.GoesOn ? $"It goes on for {wish.MostHours} hours. Then OpenShift ends it." : $"It ends by itself, after {wish.MostHours} hours at the latest.")}}
+            Its log:    oc logs --follow job/{{name}} --namespace {{place.Project}}
+            Pause it:   oc patch job {{name}} --namespace {{place.Project}} --type merge --patch 'spec: {suspend: true}'
             """);
         if (wish.Command != DeployWish.RunCommand) return;
         var run = $"--on {SettingsFiles.CurrentPlace}{(wish.GoesWholeWay ? "" : $" --name {wish.RunName ?? name}")}";

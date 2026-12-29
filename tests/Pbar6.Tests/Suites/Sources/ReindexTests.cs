@@ -34,6 +34,7 @@ public static class ReindexTests
         new($"the reindex job switches and deletes the index during {JobRuns} runs, and every document is right", JobDuringRunLosesNothing),
         new("an index that was deleted a moment ago is never read as empty", DeletedIndexIsNotEmpty),
         new("an old index that came back empty hides no document", ReturnedIndexHidesNothing),
+        new("a run never deletes a document of the next index", FollowerDeletesNothing),
         new("an old index that came back empty deletes nothing from the new one", ReturnedIndexDeletesNothing),
         new("a write after the switch goes to nobody and does not bring the old index back", LateWriteIsRepeated),
         new("a write that meets the switch is done again in the new index", WriteDuringSwitchIsRepeated),
@@ -87,7 +88,8 @@ public static class ReindexTests
         {
             foreach (var (id, document) in oldCopies) await world.Index.Put(world.Index.NextIndex, id, NewSchema.Convert(document));
             await world.Index.Put(world.Index.NextIndex, "999999", NewSchema.Convert(OrderDocuments.ToOldDocument(world.OriginalOrders["70"] with { OrderId = 999_999 })));
-            Expect.Equal(new RepairResult(OrderCount, OrderCount + 1, true), await Repair(world), "result");
+            var result = await Repair(world);
+            Expect.Equal(((long)OrderCount, OrderCount + 1L, true), (result.Documents, result.Repaired, result.AreEqual), "documents, repaired and equal");
             await ExpectEqualIndices(world);
         });
     }
@@ -222,9 +224,19 @@ public static class ReindexTests
             Expect.Equal(MadeUpData.CountryOf(world.OriginalOrders[id].CustomerId), document["geo"]?["country"]?.GetValue<string>(), $"geo.country of {id}");
             Expect.That(!document.ContainsKey("country"), $"document {id} not to have the old field");
         }
-        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, CancellationToken.None);
+        await world.Storage.Control.StartUndo(run.Id, run.ScriptVersion, mayDelete: false, CancellationToken.None);
         Expect.Equal(RunState.Undone, (await world.RunToEnd(CreateScript(world))).State, "state after undo");
         foreach (var (id, document) in await world.Index.ReadAll(world.Index.NextIndex)) Expect.That(JsonValues.AreSame(before[id], document), $"document {id} to be as before");
+    }
+
+    private static async Task FollowerDeletesNothing()
+    {
+        await using var world = await CreateWorldWithNextIndex();
+        await world.Index.CopyAll(world.Index.MainIndex, world.Index.NextIndex);
+        await world.Index.Remove("70");
+        var index = world.ConnectIndex(writesToNextIndex: true);
+        await index.Follower.AfterWrite(world.Index.MainIndex, ["70", "80"], await index.Family.ReadNow(CancellationToken.None), CancellationToken.None);
+        Expect.That((await world.Index.ReadAll(world.Index.NextIndex)).ContainsKey("70"), "the copy of a deleted document to stay in the next index");
     }
 
     private static async Task RunningReindexIsReported()
@@ -240,7 +252,7 @@ public static class ReindexTests
         Expect.That((await target.FindWarnings(CancellationToken.None)).Single().Contains("is empty"), "a warning about the index that came back");
     }
 
-    private static Task<RepairResult> Repair(TestWorld world) => IndexComparisons.CreateRepair(world).Repair(world.Index.MainIndex, world.Index.NextIndex, CancellationToken.None);
+    private static Task<RepairResult> Repair(TestWorld world) => IndexComparisons.CreateRepair(world).Repair(world.Index.MainIndex, world.Index.NextIndex, mayDelete: true, CancellationToken.None);
 
     private static async Task<TestWorld> CreateWorldWithNextIndex()
     {

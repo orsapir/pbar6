@@ -34,10 +34,11 @@ public static class DeployTests
         new("a deployed command needs its dates before anything is built", DatesComeFirst),
         new("a deployed command is a job that ends by itself, and a refusal is not tried again", JobEndsByItself),
         new("a deployed job has everything that the company wants from a pod", CompanyWishesAreInJob),
-        new("a job that OpenShift can't start is removed again, with the reason", JobWithoutStartIsRemoved),
+        new("a job that OpenShift can't start is paused and not deleted, with the reason", JobWithoutStartIsPaused),
         new("a deployment shows the first result and how to go on", FirstResultIsShown),
         new("in production a person starts a deployment, and only from the main branch", ProductionNeedsPersonAndMerge),
         new("the page in GitLab has the whole command in it", PageHasCommand),
+        new("a person confirms in GitLab what changes production or may delete", PageNeedsConfirmation),
         new("many tasks suggest OpenShift, with a command that it understands", ManyTasksSuggestOpenShift),
     ];
 
@@ -66,7 +67,7 @@ public static class DeployTests
         {
             var output = new RecordedOutput();
             var settings = new PlatformSettings { TaskStorage = "tasks", DataSources = new Dictionary<string, DataSourceSettings>(), OpenShift = isSetUp ? new OpenShiftSettings { Server = "https://api:6443", Project = "here" } : null };
-            var advice = new DeployAdvice(settings, new ExecutionSettings { RecordsPerChunk = 100 }, new CommandStarter(false, isPod, "laptop", null), new AssembledScript(world.CreateScript(TestWorld.FillCountry(), name: "orders-country@archive")), new CommandArguments(typed.Split(' ')), output);
+            var advice = new DeployAdvice(settings, new ExecutionSettings { RecordsPerChunk = 100 }, new CommandStarter(false, isPod, "laptop", [], null), new AssembledScript(world.CreateScript(TestWorld.FillCountry(), name: "orders-country@archive")), new CommandArguments(typed.Split(' ')), output);
             if (run is null) advice.ShowBeforeRun(tasks);
             else advice.ShowAtStart(run with { RecordCount = tasks * 100 });
             return output.Lines;
@@ -146,7 +147,7 @@ public static class DeployTests
         Expect.That(elsewhere.Message.Contains("dataSources.search.passwordFile is laptop-secrets/search"), $"the setting that no pod can read, but it says: {elsewhere.Message}");
     }
 
-    private static async Task JobWithoutStartIsRemoved()
+    private static async Task JobWithoutStartIsPaused()
     {
         var cases = new (MadeUpCluster Cluster, string Reason)[]
         {
@@ -158,11 +159,14 @@ public static class DeployTests
         {
             var problem = await Expect.Throws<UserDecisionNeededException>(() => Deploy(cluster, "fill-country status"));
             Expect.That(problem.Message.Contains(reason) && problem.Message.Contains("Nothing was changed"), $"the reason '{reason}', but it says: {problem.Message}");
-            Expect.Equal(cluster.Created.Single()["metadata"]!["name"]!.GetValue<string>(), cluster.Removed.Single(), "removed job");
+            Expect.Equal(cluster.Created.Single()["metadata"]!["name"]!.GetValue<string>(), cluster.Paused.Single(), "paused job");
+            Expect.That(problem.Message.Contains("pbar paused the job") && problem.Message.Contains($"oc delete job {cluster.Paused.Single()}"), $"that the job is still there, but it says: {problem.Message}");
         }
+        var old = await Expect.Throws<UserDecisionNeededException>(() => Deploy(new MadeUpCluster { Trouble = "exceeded quota: pods", CanPause = false }, "fill-country status"));
+        Expect.That(old.Message.Contains("can start later by surprise"), $"a warning where a job can't be paused, but it says: {old.Message}");
         var slow = new MadeUpCluster { Pods = [Read("""{ "waiting": { "reason": "ContainerCreating" } }""")] };
         var output = await Deploy(slow, "fill-country status");
-        Expect.That(slow.Removed.Count == 0 && output.Contains("still fetching the image"), $"a slow start to be left alone, but it says: {output}");
+        Expect.That(slow.Paused.Count == 0 && output.Contains("still fetching the image"), $"a slow start to be left alone, but it says: {output}");
     }
 
     private static async Task FirstResultIsShown()
@@ -179,10 +183,27 @@ public static class DeployTests
             var ended = new MadeUpCluster { Pods = [Read($$"""{ "terminated": { "exitCode": {{exitCode}} } }""")], Log = "the last lines" };
             output = await Deploy(ended, "compare-orders diffs --everything", expectedExitCode: exitCode);
             Expect.That(output.Contains(part) && output.Contains("the last lines") && !output.Contains("Stop it:"), $"'{part}' after exit code {exitCode}, but it says: {output}");
-            Expect.Equal(exitCode == ExitCode.Problem, output.Contains("oc delete job"), $"help to remove a job that OpenShift starts again, after exit code {exitCode}");
+            Expect.Equal(exitCode == ExitCode.Problem, output.Contains("oc patch job") && output.Contains("{suspend: true}"), $"help to pause a job that OpenShift starts again, after exit code {exitCode}");
         }
         output = await Deploy(new MadeUpCluster { Pods = [Read("""{ "terminated": { "exitCode": 0 } }""")], Log = string.Join('\n', Enumerable.Range(1, 300).Select(number => $"line {number};")) }, "compare-orders diffs --everything");
         Expect.That(output.Contains("line 1;") && output.Contains("200 more lines") && output.Contains("line 300;") && !output.Contains("line 61;") && !output.Contains("line 260;"), "the beginning and the end of a long log");
+    }
+
+    private static async Task PageNeedsConfirmation()
+    {
+        foreach (var (isProduction, mayDelete, right) in new[] { (true, false, "prod1 YES"), (true, true, "prod1 YES DELETE"), (false, true, "DELETE"), (false, false, "") })
+        {
+            var questions = PersonQuestion.List("prod1", isProduction, mayDelete);
+            GitLabPage.EnsureConfirmed(Read("fill-country run", right), questions);
+            GitLabPage.EnsureConfirmed(Read(null, null), questions);
+            foreach (var wrong in new[] { "prod1", "YES", "prod2 YES", "prod1 YES DELETE now" }.Where(text => text != right))
+            {
+                var problem = await Expect.Throws<UserDecisionNeededException>(() => Task.Run(() => GitLabPage.EnsureConfirmed(Read("fill-country run", wrong), questions)));
+                Expect.That(problem.Message.Contains("PBAR_CONFIRM") && problem.Message.Contains(right), $"what to type instead of '{wrong}', but it says: {problem.Message}");
+            }
+        }
+
+        static Func<string, string?> Read(string? command, string? confirmation) => name => name switch { "PBAR_COMMAND" => command, "PBAR_CONFIRM" => confirmation, _ => null };
     }
 
     private static async Task ProductionNeedsPersonAndMerge()

@@ -1,6 +1,7 @@
 {
   "$schema": "../pbar6.schema.json",
   "isProduction": true,
+  "execution": { "maxRecordsPerSecond": 20000 },
   "taskStorage": "orders-db",
   "dataSources": {
     "orders-db": {

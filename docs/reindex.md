@@ -108,7 +108,7 @@ The job compares only the counts, and equal counts do not prove equal data. This
 .\pbar compare orders-v4-2026-12 orders-v5-2026-12 --index orders --on production
 ```
 
-The same line with `--repair` makes the new index equal to the old one. It also deletes documents that only the new index has, and there is no undo. It refuses after the switch.
+The same line with `--repair` copies every document that differs into the new index. There is no undo, and it refuses after the switch. Documents that only the new index has stay there, and it says how many. Only `--repair --may-delete` deletes them, after you typed DELETE.
 
 ## Rights in Elasticsearch
 

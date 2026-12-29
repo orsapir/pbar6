@@ -7,10 +7,12 @@ Every script is one folder in `scripts`. Everyone can run every script.
 | I want to | Read |
 | --- | --- |
 | Try it on my laptop | [Start](#start) |
+| See that it works on load, in small steps | [docs/test.md](docs/test.md) |
 | Write a script | [docs/scripts.md](docs/scripts.md) |
 | Know what each command does, and which ones change data | [docs/commands.md](docs/commands.md) |
 | Repair data in production, also in an emergency | [docs/repair.md](docs/repair.md) |
 | Add a data source or change a setting | [docs/settings.md](docs/settings.md) |
+| Know which tables and rights it needs, and what it asks our servers | [docs/needs.md](docs/needs.md) |
 | Compare data sources all the time | [docs/checks.md](docs/checks.md) |
 | Work with changing index names and a reindex job | [docs/reindex.md](docs/reindex.md) |
 | Change a schema without breaking old scripts | [docs/schema-changes.md](docs/schema-changes.md) |
@@ -50,9 +52,10 @@ Terminal 2 uses a script:
 | `pbar fields NAME` | Shows which scripts use a field, a table or an index |
 | `pbar SCRIPT COMMAND` | Runs a command of a script |
 | `pbar sources` | Connects to every data source and shows its version |
+| `pbar test` | Tests pbar itself in small steps, with made-up records, see [docs/test.md](docs/test.md) |
 | `pbar settings` | Explains every setting and shows its value |
 | `pbar indexes INDEX` | Shows the real indices behind a name, and if their documents are in the right one |
-| `pbar compare OLD NEW --index INDEX` | Shows what differs between an old and a new index. `--repair` makes the new one equal |
+| `pbar compare OLD NEW --index INDEX` | Shows what differs between an old and a new index. `--repair` copies what differs into the new one |
 | `pbar panels SOURCE` | Lists the Grafana panels of a data source with their values |
 | `pbar playground` | Starts databases with made-up data |
 | `pbar deploy SCRIPT COMMAND` | Lets OpenShift do the work instead of this computer, see [docs/openshift.md](docs/openshift.md) |

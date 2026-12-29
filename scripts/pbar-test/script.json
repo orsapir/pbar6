@@ -1,0 +1,4 @@
+{
+  "description": "Tests pbar itself, see docs/test.md. Its records are made up, one for each minute, and it writes only into the tables of pbar",
+  "owner": "pbar"
+}

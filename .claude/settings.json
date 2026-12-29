@@ -15,6 +15,12 @@
       "Bash(./pbar.cmd indexes *)",
       "Bash(./pbar.cmd compare *)",
       "Bash(./pbar.cmd panels *)",
+      "Bash(./pbar.cmd test)",
+      "Bash(./pbar.cmd test --on *)",
+      "Bash(./pbar.cmd test 1 *)",
+      "Bash(./pbar.cmd test 2 *)",
+      "Bash(./pbar.cmd test 3 *)",
+      "Bash(./pbar.cmd test 4 *)",
       "Bash(./pbar.cmd * fields*)",
       "Bash(./pbar.cmd * try*)",
       "Bash(./pbar.cmd * rehearse*)",
@@ -40,7 +46,19 @@
       "Bash(*pbar* watch*)",
       "Bash(*pbar* deploy*)",
       "Bash(*pbar* --create*)",
-      "Bash(*pbar* --repair*)"
+      "Bash(*pbar* --repair*)",
+      "Bash(*pbar* --may-delete*)",
+      "Bash(*pbar* test 10*)",
+      "Bash(rm *)",
+      "Bash(find * -delete*)",
+      "Bash(oc delete *)",
+      "Bash(oc * delete *)",
+      "Bash(helm uninstall *)",
+      "Bash(curl *DELETE*)",
+      "Bash(curl *_delete*)",
+      "Bash(git clean *)",
+      "Bash(git reset --hard*)",
+      "Edit(/config/places/**)"
     ]
   }
 }

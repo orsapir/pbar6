@@ -305,10 +305,11 @@
                 "type": "string"
               },
               "keepDays": {
-                "description": "Messages are deleted after this many days",
+                "description": "Messages that are older than this many days are deleted from this table. Without it, nothing is ever deleted, and the table grows",
                 "type": [
                   "string",
-                  "integer"
+                  "integer",
+                  "null"
                 ],
                 "pattern": "^-?(?:0|[1-9]\\d*)$"
               }

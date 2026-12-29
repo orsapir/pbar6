@@ -1,3 +1,4 @@
+using Pbar6.Core.Execution.Safety;
 using Pbar6.Core.Problems;
 using Pbar6.Tool.Repository;
 using Pbar6.Web.Commands.Catalog;
@@ -48,7 +49,7 @@ public sealed class JobPlanner(CommandCatalog commands, ScriptLibrary scripts, S
         var effect = form.FindEffect(inputs);
         if (effect == CommandEffect.Files && settings.IsDeployed) throw new UserDecisionNeededException($"'{form.Title}' writes files, so it only works on the computer of a developer.");
         if (isProduction && effect >= CommandEffect.OwnTables && !settings.MayChangeProduction) throw new UserDecisionNeededException($"This UI may only look at {request.Place}, because it is production. Whoever deploys the UI can allow changes there.");
-        if (isProduction && effect == CommandEffect.YourData && request.Confirmation != request.Place) throw new UserDecisionNeededException($"Type the name of the place to confirm: {request.Place}");
+        places.EnsureAnswered(request.Place, form.AsksInProduction(inputs), inputs.Has(DeletePermission.Option), request.Answers);
     }
 
     private static IEnumerable<string> DescribeVariant(ScriptView script, string? variant)
