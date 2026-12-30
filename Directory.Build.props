@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <SdkNumber>$([System.Text.RegularExpressions.Regex]::Match('$(MSBuildToolsPath)', '[\\/]sdk[\\/](\d+)\.').Groups[1].Value)</SdkNumber>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <TargetFramework Condition="'$(SdkNumber)' != ''">net$(SdkNumber).0</TargetFramework>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Nullable>enable</Nullable>
@@ -11,8 +11,8 @@
     <OracleDriverVersion>23.26.401</OracleDriverVersion>
     <KafkaClientVersion>2.16.0</KafkaClientVersion>
     <SerilogVersion>4.4.2</SerilogVersion>
-    <SerilogExtensionsVersion>10.0.0</SerilogExtensionsVersion>
-    <SerilogExtensionsVersion Condition="'$(SdkNumber)' == '8' or '$(SdkNumber)' == '9'">8.0.0</SerilogExtensionsVersion>
+    <SerilogExtensionsVersion>8.0.0</SerilogExtensionsVersion>
+    <SerilogExtensionsVersion Condition="'$(SdkNumber)' != '' and '$(SdkNumber)' &gt;= '10'">10.0.0</SerilogExtensionsVersion>
     <SerilogConsoleVersion>6.1.2</SerilogConsoleVersion>
     <ImageFolder>pbar6</ImageFolder>
     <NoWarn>$(NoWarn);NU1603</NoWarn>

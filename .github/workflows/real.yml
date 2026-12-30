@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 8.0.x
       - name: Start the servers
         run: |
           mkdir -p "$HOME/servers"
@@ -39,7 +39,8 @@ jobs:
           docker logs kafka 2>&1 | tail -3
       - run: |
           dotnet build tests/Pbar6.Tests --nologo -v q
-          for round in $(seq 1 14); do echo "=== round $round"; timeout 600 tests/Pbar6.Tests/bin/Debug/Pbar6.Tests "job" "reindex" "two indices" | grep -E "^passed|^FAILED|tests passed|  " | grep -v '^{' | cut -c1-300; done
+          dotnet --version
+          timeout 3600 tests/Pbar6.Tests/bin/Debug/Pbar6.Tests | grep -E "^passed|^FAILED|tests passed|  " | grep -v '^{' | cut -c1-300
         env:
           TZ: UTC
           PBAR6_TEST_DATABASES: real

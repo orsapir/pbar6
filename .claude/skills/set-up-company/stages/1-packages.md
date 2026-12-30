@@ -1,6 +1,6 @@
 # Stage 1: it builds
 
-First with the packages that were brought along, then with Artifactory. So the person can practice today, whatever Artifactory has.
+Is there a folder `packages` next to the folder `pbar6`? Then begin with it, so that the person can practice today, whatever Artifactory has. **No such folder? That is fine.** The code was brought without compiled files. Leave out the part "First", and go on with "Then: Artifactory".
 
 ## The .NET SDK
 
@@ -8,8 +8,9 @@ First with the packages that were brought along, then with Artifactory. So the p
 
 | What is there | Do this |
 | --- | --- |
-| A zip `dotnet-sdk-...` was brought along | `mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf PATH/dotnet-sdk-*.zip -C company/sdk`. Git Bash has no `unzip`. pbar6 finds the .NET there by itself, and the .NET of the computer stays as it is. Use it also when the computer has .NET 8 or 9: the packages that were brought along fit to .NET 10 |
-| .NET 8 or newer on the computer | Nothing. pbar6 takes the newest one, and fits itself to it |
+| A zip `dotnet-sdk-...` was brought along | `mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf PATH/dotnet-sdk-*.zip -C company/sdk`. Git Bash has no `unzip`. pbar6 finds the .NET there by itself, and the .NET of the computer stays as it is. |
+| .NET 8 on the computer | Nothing. pbar6 takes it, also when there are newer ones |
+| Only a newer one than .NET 8 | Nothing. pbar6 fits itself to it. The versions of some packages are others then, and `company/packages.txt` is for .NET 8. What counts is that `./pbar.cmd check` builds |
 | Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for a newer .NET SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
 
 Write into the facts which one builds pbar6. The image in stage 5 and the pipeline need the same one.
@@ -30,7 +31,7 @@ Write into the facts which one builds pbar6. The image in stage 5 and the pipeli
 2. Run `./pbar.cmd check`. Is every script `right`? Then do stage 2 now, and come back here after it.
 3. Never commit this `nuget.config`. Other computers do not have the folder.
 
-When a package is missing here too, you build with another .NET than 10. Go on with Artifactory.
+When a package is missing here too, you build with another .NET than 8. Go on with Artifactory.
 
 ## Then: Artifactory
 
@@ -51,7 +52,7 @@ GitLab and the other computers need the packages from there.
 | --- | --- |
 | `there`, or a newer one that fits | Nothing |
 | `ANOTHER VERSION` | Below the list, it writes the lines for `company/company.props`. Copy them exactly |
-| `MISSING` | Use the file that was brought along, see below |
+| `MISSING` | See "A package is missing" below |
 | A `System.*` package is `MISSING`, or there are `only older ones` | Go on. The Oracle driver brings these packages, and an older driver needs older ones. Only when `./pbar.cmd check` fails with `NU1101` or `NU1102`, the package is really needed |
 | `NOT KNOWN` | The login is missing, or the address or the login is wrong. It says which. This does not mean that a package is missing |
 
@@ -61,8 +62,9 @@ The three `Serilog` packages belong together, so an older one of them often need
 
 ## A package is missing
 
-1. Someone who may upload puts the missing `.nupkg` files from the folder `packages` into Artifactory. Write them a message with the exact names. Ask first if the company must check new packages.
-2. Until then, the computers go on with the packages that were brought along. A shared folder in `value` works for the whole team. GitLab can't use it, so stage 3 waits. Go on with stage 4.
+1. No folder `packages`? Then somebody with internet downloads exactly these files from nuget.org, with the versions in `company/packages.txt`. Show the person the list, only with the ones that are missing.
+2. Someone who may upload puts the missing `.nupkg` files into Artifactory. Write them a message with the exact names. Ask first if the company must check new packages.
+3. Until then, the computers can use a folder with these files. A shared folder in `value` works for the whole team. GitLab can't use it, so stage 3 waits. Go on with stage 4.
 
 ## When the build fails
 
