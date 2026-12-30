@@ -34,7 +34,7 @@ jobs:
       - name: Have only this SDK, like a computer at work
         shell: bash
         run: |
-          sed -i 's/"8.0.100"/"${{ matrix.sdk }}.100"/; s/latestMajor/latestFeature/' global.json
+          sed -i 's/"8.0.100"/"${{ matrix.sdk }}.100"/; s/"major"/"latestFeature"/' global.json
           dotnet --version
           dotnet msbuild src/Pbar6.Core -getProperty:TargetFramework
       - name: Choose the versions of the libraries like a company does
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        home: [10, 11]
+        home: [8, 10]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,11 +77,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-            11.0.x
       - name: Pack at home
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          (Get-Content global.json) -replace '8.0.100', '${{ matrix.home }}.0.100' -replace 'latestMajor', 'latestFeature' | Set-Content global.json
+          (Get-Content global.json) -replace '8.0.100', '${{ matrix.home }}.0.100' -replace '"major"', '"latestFeature"' | Set-Content global.json
           git -c user.name=test -c user.email=test@example.com commit -q -a -m "Have only .NET ${{ matrix.home }} at home"
           dotnet --version
           powershell -ExecutionPolicy Bypass -File company\pack.ps1 -To "$env:RUNNER_TEMP\for-work" -WithSdk
@@ -98,16 +97,16 @@ jobs:
           $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:ProgramFiles\Git\cmd"
           if (Get-Command dotnet -ErrorAction SilentlyContinue) { throw 'This computer still has a .NET of its own.' }
           Expand-Archive (Get-Item ..\sdk\*.zip) company\sdk
-          (Get-Content global.json) -replace '${{ matrix.home }}.0.100', '8.0.100' -replace 'latestFeature', 'latestMajor' | Set-Content global.json
+          (Get-Content global.json) -replace '${{ matrix.home }}.0.100', '8.0.100' -replace 'latestFeature', 'major' | Set-Content global.json
           Set-Content nuget.config '<configuration><packageSources><clear /><add key="brought-along" value="..\packages" /></packageSources></configuration>'
           .\pbar check
           powershell -ExecutionPolicy Bypass -File company\look.ps1 | Select-String 'pbar6 uses', 'there|MISSING|ANOTHER'
-      - name: Computers with only .NET 8 or 10, with nothing but what was brought along
+      - name: Computers with only .NET 8, or only .NET 10, with nothing but what was brought along
         env:
           NUGET_PACKAGES: ${{ runner.temp }}\empty-too
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          foreach ($only in '8', '10') {
+          foreach ($only in @('8', '10') | Where-Object { [int] $_ -le ${{ matrix.home }} }) {
             Set-Location "$env:RUNNER_TEMP\work"
             git clone pbar6.bundle "pbar6-with-$only" --branch ${{ github.ref_name }}
             Set-Location "pbar6-with-$only"
@@ -135,7 +134,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 8.0.x
       - name: Start the servers
         run: |
           mkdir -p "$HOME/servers"

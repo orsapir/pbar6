@@ -64,4 +64,4 @@ Each data source needs one secret with its login, and the images need a place in
 
 ## To build it
 
-The .NET SDK 10, git, and the packages in `company/packages.txt`. See [company/README.md](../company/README.md).
+The .NET SDK 8, git, and the packages in `company/packages.txt`. See [company/README.md](../company/README.md).

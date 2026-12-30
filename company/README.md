@@ -8,9 +8,9 @@ Everything that is different in your company goes into this folder. The code sta
 powershell -ExecutionPolicy Bypass -File company\pack.ps1
 ```
 
-This makes `pbar6-for-work.zip`, with the code, its history, and every NuGet package. Bring it in the way your company allows.
+This makes `pbar6-for-work.zip`, with the code, its history, and every NuGet package for .NET 8. Bring it in the way your company allows.
 
-**Your computers at work have only .NET 7 or older?** Add `-WithSdk` to the command. Then the .NET of this computer is inside too, about 300 MB more, and nothing has to be installed. With .NET 8 or newer at work, you do not need this.
+**Your computers at work have only .NET 7 or older?** Add `-WithSdk` to the command. Then the .NET of this computer is inside too, about 300 MB more, and nothing has to be installed. With .NET 8 at work, you do not need this.
 
 A base image with ASP.NET Core is not inside. Only OpenShift needs it, and most companies have one.
 

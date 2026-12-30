@@ -23,7 +23,7 @@ public static partial class CompanyTests
     {
         var used = Directory.GetFiles(Root, "project.assets.json", SearchOption.AllDirectories).Where(file => !file.Contains("pbar6-for-work")).SelectMany(ReadPackages).Distinct().Order(StringComparer.Ordinal);
         var listed = File.ReadLines(Path.Combine(Root, "company", "packages.txt")).Where(line => line.Length > 0).Order(StringComparer.Ordinal);
-        var isWrittenForThis = Environment.Version.Major == 10 && !File.Exists(Path.Combine(Root, "company", "company.props"));
+        var isWrittenForThis = Environment.Version.Major == 8 && !File.Exists(Path.Combine(Root, "company", "company.props"));
         if (isWrittenForThis) Expect.Equal(string.Join(", ", used), string.Join(", ", listed), "packages in company/packages.txt, which company/pack.ps1 writes");
         return Task.CompletedTask;
     }

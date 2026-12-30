@@ -35,7 +35,8 @@ Oracle 19c was not there to test. It lies between 18, which passed with an old d
 | .NET 8, 9, 10 and 11 | The newest libraries |
 | .NET 10 | Old libraries: Oracle driver 2.19, Kafka client 1.9, Serilog 2.12 |
 
-- pbar6 takes the newest .NET SDK of the computer, and fits itself to it. There is nothing to set.
+- pbar6 takes the .NET SDK 8 of the computer. Only when there is none, it takes the next newer one, and fits itself to it. There is nothing to set.
+- Microsoft ended the support of .NET 8 in November 2026, so it gets no more security updates. To move on, write the new number into `global.json`, for example `10.0.100`.
 - **.NET 7 and older cannot build it.** Your services can stay on .NET 7, because pbar6 is a program of its own. `company\pack.ps1 -WithSdk` brings a .NET along that needs no installation, see [company/README.md](../company/README.md).
 - Choose other versions of a library in `company/company.props`. The skill `set-up-company` does that.
 

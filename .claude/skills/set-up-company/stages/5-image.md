@@ -8,12 +8,12 @@ The build makes the image by itself. It needs no Docker, no Dockerfile and no in
 
    | Base image | Good to know |
    | --- | --- |
-   | The company's own ASP.NET Core 10 image | Usually UBI with the company certificate |
-   | Red Hat's UBI image for ASP.NET Core 10 | It has SQLite |
-   | `mcr.microsoft.com/dotnet/aspnet:10.0` through the registry | It has no SQLite, so "Simulate" on the pages says that it is missing. Everything else works |
+   | The company's own ASP.NET Core 8 image | Usually UBI with the company certificate |
+   | Red Hat's UBI image for ASP.NET Core 8 | It has SQLite |
+   | `mcr.microsoft.com/dotnet/aspnet:8.0` through the registry | It has no SQLite, so "Simulate" on the pages says that it is missing. Everything else works |
    | None of them | Ask for one. Write a message with these names |
 
-   The image needs the .NET version that you build with. The names above are for .NET 10. For another one, take the image with that number from the same places.
+   The image needs the .NET version that you build with. The names above are for .NET 8. For another one, take the image with that number from the same places.
    `pbar deploy` builds the image of a script by itself, from the same file. What follows here builds the image of the pages. It is also the test that the registry works.
 3. The person logs in once, in their own terminal, with `podman login` or `docker login`. Without both of them, they set `DOTNET_CONTAINER_REGISTRY_UNAME` and `DOTNET_CONTAINER_REGISTRY_PWORD` in their terminal. In GitLab, these two are masked variables.
 4. After their yes, build and send it. `COMMIT` is the output of `git rev-parse --short HEAD`:

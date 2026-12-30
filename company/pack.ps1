@@ -11,6 +11,13 @@ function Invoke-Checked([string] $what, [scriptblock] $work) {
     if ($LASTEXITCODE -ne 0) { throw "$what did not work." }
 }
 
+function Restore-Projects([string] $what) {
+    $options = $args
+    foreach ($project in Get-ChildItem scripts, src, tests -Recurse -Filter '*.csproj') {
+        Invoke-Checked "Restoring the packages $what" { dotnet restore $project.FullName --verbosity quiet @options }
+    }
+}
+
 function Save-Sdk([string] $folder) {
     $version = (dotnet --version).Trim()
     New-Item -ItemType Directory $folder | Out-Null
@@ -36,14 +43,16 @@ Push-Location $root
 try {
     if (git status --porcelain) { throw 'There are changes that are not committed. Commit them first, because only commits are packed.' }
 
-    Invoke-Checked 'Restoring the packages for .NET 8' { dotnet restore Pbar6.slnx --verbosity quiet '-p:TargetFramework=net8.0' '-p:SerilogExtensionsVersion=8.0.0' }
-    $files = @((Read-Packages).Values)
-    Invoke-Checked 'Restoring the packages for .NET 10' { dotnet restore Pbar6.slnx --verbosity quiet '-p:TargetFramework=net10.0' '-p:SerilogExtensionsVersion=10.0.0' }
+    Restore-Projects 'for .NET 8' '-p:TargetFramework=net8.0' '-p:SerilogExtensionsVersion=8.0.0'
     $packages = Read-Packages
-    $files += $packages.Values
+    $files = @($packages.Values)
+    if ([int] ((dotnet --version) -split '\.')[0] -ge 10) {
+        Restore-Projects 'for .NET 10' '-p:TargetFramework=net10.0' '-p:SerilogExtensionsVersion=10.0.0'
+        $files += (Read-Packages).Values
+    }
     [IO.File]::WriteAllText($list, (($packages.Keys | Sort-Object) -join "`n") + "`n")
     if (git status --porcelain) { Write-Host 'The list of packages has changed. Commit company/packages.txt when you can. Everything that is needed is packed anyway.' }
-    Invoke-Checked 'Restoring the packages for the .NET of this computer' { dotnet restore Pbar6.slnx --verbosity quiet }
+    Restore-Projects 'for the .NET of this computer'
     $files = @($files + @((Read-Packages).Values) | Sort-Object -Unique)
 
     if (Test-Path $To) { throw "$To exists already. Delete it or choose another folder with -To." }

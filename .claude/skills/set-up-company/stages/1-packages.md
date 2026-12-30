@@ -8,8 +8,9 @@ Is there a folder `packages` next to the folder `pbar6`? Then begin with it, so 
 
 | What is there | Do this |
 | --- | --- |
-| A zip `dotnet-sdk-...` was brought along | `mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf PATH/dotnet-sdk-*.zip -C company/sdk`. Git Bash has no `unzip`. pbar6 finds the .NET there by itself, and the .NET of the computer stays as it is. Use it also when the computer has .NET 8 or 9: the packages that were brought along fit to .NET 10 |
-| .NET 8 or newer on the computer | Nothing. pbar6 takes the newest one, and fits itself to it |
+| A zip `dotnet-sdk-...` was brought along | `mkdir -p company/sdk && /c/Windows/System32/tar.exe -xf PATH/dotnet-sdk-*.zip -C company/sdk`. Git Bash has no `unzip`. pbar6 finds the .NET there by itself, and the .NET of the computer stays as it is. |
+| .NET 8 on the computer | Nothing. pbar6 takes it, also when there are newer ones |
+| Only a newer one than .NET 8 | Nothing. pbar6 fits itself to it. The versions of some packages are others then, and `company/packages.txt` is for .NET 8. What counts is that `./pbar.cmd check` builds |
 | Only .NET 7 or older, and nothing was brought along | .NET 7 cannot build pbar6. Look in Artifactory and in the software center of the company for a newer .NET SDK. Otherwise pack again at home with `-WithSdk`, see `company/README.md` |
 
 Write into the facts which one builds pbar6. The image in stage 5 and the pipeline need the same one.
@@ -30,7 +31,7 @@ Write into the facts which one builds pbar6. The image in stage 5 and the pipeli
 2. Run `./pbar.cmd check`. Is every script `right`? Then do stage 2 now, and come back here after it.
 3. Never commit this `nuget.config`. Other computers do not have the folder.
 
-When a package is missing here too, you build with another .NET than 10. Go on with Artifactory.
+When a package is missing here too, you build with another .NET than 8. Go on with Artifactory.
 
 ## Then: Artifactory
 

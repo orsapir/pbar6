@@ -24,7 +24,7 @@ public static class GitLabPage
 
     private static string FindProject(string remotes)
     {
-        var address = remotes.Split('\n').Select(line => line.Split(['\t', ' '], StringSplitOptions.RemoveEmptyEntries)).Where(words => words.Length > 1).Select(words => words[1]).FirstOrDefault(address => !address.Contains("github.com", StringComparison.OrdinalIgnoreCase))
+        var address = remotes.Split('\n').Select(line => line.Replace('\t', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(words => words.Length > 1).Select(words => words[1]).FirstOrDefault(address => !address.Contains("github.com", StringComparison.OrdinalIgnoreCase))
             ?? throw new UserDecisionNeededException("This folder has no remote in GitLab, so there is no page to show. 'git remote -v' lists them.");
         if (!address.Contains("://", StringComparison.Ordinal)) address = "ssh://" + address.Replace(':', '/');
         var parts = new Uri(address);

@@ -1,5 +1,5 @@
 default:
-  image: REGISTRY-HOST/FOLDER/DOTNET-SDK-IMAGE:10.0
+  image: REGISTRY-HOST/FOLDER/DOTNET-SDK-IMAGE:8.0
   tags: [RUNNER-TAG]
 
 deploy:
